@@ -229,8 +229,10 @@ export function practiseRepeats(lesson: Lesson, mistakes: Mistakes, ctx: Context
   const normal = lesson.generate(ctx)
   if (!items.length || !normal) return null
   // On their own, these notes have nothing held under them.
-  const others = normal.steps.map(({ notes, label }): Step => ({ notes, label }))
+  const others = normal.steps.map(({ notes, label, fingers }): Step => ({ notes, label, fingers }))
   const same = (a: Step | undefined, b: Step) => !!a && a.notes.map((n) => n.midi).join() === b.notes.map((n) => n.midi).join()
+  // Saved mistakes don't include fingers. The lesson gives them again if it happens to ask for the same thing.
+  const fingersFor = (s: Step) => others.find((o) => same(o, s))?.fingers
   const steps: Step[] = []
   for (let i = 0; i < Math.max(6, items.length * 2); i++) {
     const { step, instead } = items[i % items.length]
@@ -238,11 +240,11 @@ export function practiseRepeats(lesson: Lesson, mistakes: Mistakes, ctx: Context
     const near = instead && Math.abs(position(instead) - position(step.notes[0])) <= 4 && (lesson.clef !== 'grand' || instead.midi >= 60 === step.notes[0].midi >= 60)
     for (let gap = 1 + Math.floor(ctx.random() * 2); gap > 0; gap--) {
       const choices = others.filter((c) => !same(steps.at(-1), c) && !same(step, c))
-      const confused: Step | undefined = near && ctx.random() < 0.4 ? { notes: [instead] } : undefined
+      const confused: Step | undefined = near && ctx.random() < 0.4 ? { notes: [instead], fingers: fingersFor({ notes: [instead] }) } : undefined
       const between = confused && fits(confused) && !same(steps.at(-1), confused) ? confused : choices[Math.floor(ctx.random() * choices.length)]
       if (between) steps.push(between)
     }
-    if (!same(steps.at(-1), step)) steps.push(step)
+    if (!same(steps.at(-1), step)) steps.push({ ...step, fingers: fingersFor(step) })
   }
   return { key: normal.key, steps }
 }

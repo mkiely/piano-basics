@@ -92,6 +92,6 @@ function Session({ lesson, first, repeats, onExit, onProgress }: SessionProps) {
       onMissed={() => begin({
         key: run.exercise.key,
         // On its own, a missed note has nothing held under it.
-        steps: results.filter((r) => !r.clean).map(({ step: { notes, label } }) => ({ notes, label })) }, true)} />
+        steps: results.filter((r) => !r.clean).map(({ step: { notes, label, fingers } }) => ({ notes, label, fingers })) }, true)} />
   )
 }
