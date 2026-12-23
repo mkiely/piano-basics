@@ -60,7 +60,8 @@ export function Chart({ title, note, runs, values, ticks, format, short = format
         {width > 0 && (
           <svg width={width} height={HEIGHT} role="img"
             aria-label={`${title} over ${runs.length} runs, from ${format(values[first]!)} to ${format(values[last]!)}. The table below has every run.`}
-            onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setPicked(null)}>
+            onPointerMove={pick} onPointerDown={pick} // A finger always leaves when it lifts, so after a tap the run stays picked.
+            onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPicked(null) }}>
             {ticks.map((t) => (
               <g key={t}>
                 <line className="grid" x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} />
