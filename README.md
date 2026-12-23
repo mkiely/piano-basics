@@ -30,6 +30,7 @@ same detector the microphone uses. This is left out of production builds.
 - `src/music/theory.ts`: pitches, chords and scales with correct spelling
 - `src/music/lessons.ts`: the lessons and their groups; add new lessons to the list near the bottom
 - `src/music/topics.ts`: the list of theory pages; `src/ui/Theory.tsx` has their content
+- `src/music/keys.ts`: key names, black key groups and key positions, drawn by `src/ui/KeyDiagram.tsx` with a label on any key
 - `src/music/rhythm.ts`: note lengths and the example bars on the theory pages, drawn by `src/ui/Rhythm.tsx`
 - `src/progress.ts`: what a run shows: step times, how far off wrong notes were, repeated mistakes and trends
 - `src/route.ts`: the app's addresses, and which pages an update may reload

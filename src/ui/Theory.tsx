@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
 import { topics, type Topic } from '../music/topics.ts'
-import { alphabetFrom } from '../music/theory.ts'
+import { blackGroups, keyNames, keysBetween, spokenKey } from '../music/keys.ts'
+import { alphabetFrom, isBlack, note } from '../music/theory.ts'
 import { COUNTING, DOTS, TIMES, VALUES } from '../music/rhythm.ts'
 import { Card } from './Card.tsx'
 import { CircleOfFifths } from './CircleOfFifths.tsx'
+import { KeyDiagram } from './KeyDiagram.tsx'
 import { BarExample, Symbol } from './Rhythm.tsx'
 
 /** The list of theory pages. */
@@ -66,6 +68,55 @@ const Alphabet = () => (
         <li><strong>Bass staff</strong>, from the bottom up: the lines are G&nbsp;B&nbsp;D&nbsp;F&nbsp;A and the spaces are A&nbsp;C&nbsp;E&nbsp;G.</li>
         <li><strong>Chords:</strong> any three letters in a row here make a basic chord, such as C&nbsp;E&nbsp;G or F&nbsp;A&nbsp;C.</li>
       </ul>
+    </section>
+  </>
+)
+
+const MIDDLE_C = note('C4').midi
+const OCTAVE = { from: MIDDLE_C, to: note('B4').midi }
+const THREE_OCTAVES = { from: note('C3').midi, to: note('B5').midi }
+const groups = ({ from, to }: typeof OCTAVE, text: (size: number) => string) =>
+  blackGroups(from, to).map((g) => ({ ...g, text: text((g.to - g.from) / 2 + 1) }))
+
+const KeyboardMap = () => (
+  <>
+    <section>
+      <p>The black keys come in groups of two and three. Those groups tell you which white key is which.</p>
+      <KeyDiagram
+        {...OCTAVE}
+        label={keyNames}
+        above={groups(OCTAVE, (size) => `Group of ${size}`)}
+        description={`The keys from C up to B, left to right: ${keysBetween(OCTAVE.from, OCTAVE.to).map((m) => `${spokenKey(m)}${isBlack(m) ? ' (black)' : ''}`).join(', ')}. The first two black keys are a group, and the other three are a group.`}
+      />
+      <ul>
+        <li><strong>C</strong> is just left of each group of two. D is between those two black keys, and E is just right of them.</li>
+        <li><strong>F</strong> is just left of each group of three. G and A are between those three black keys, and B is just right of them.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>The pattern repeats</h2>
+      <p>The same twelve keys repeat all the way along the piano. From any note to the next one with the same name is an octave.</p>
+      <KeyDiagram
+        {...THREE_OCTAVES}
+        label={(m) => (isBlack(m) ? [] : keyNames(m))}
+        above={groups(THREE_OCTAVES, String)}
+        below={[{ from: MIDDLE_C, to: MIDDLE_C, text: 'Middle C' }]}
+        description="Three octaves of keys. The black keys go two, three, two, three, two, three, and the white keys go C D E F G A B three times. The C that starts the second octave is middle C."
+      />
+      <p><strong>Middle C</strong> is the C nearest the middle of the piano. On a full-size piano with 88 keys, it is the fourth C from the left.</p>
+    </section>
+    <section>
+      <h2>Black keys have two names</h2>
+      <p>A sharp (♯) is the very next key to the right, and a flat (♭) is the very next key to the left. The black key between C and D is both C♯ and D♭. The written music shows which name to use.</p>
+    </section>
+    <section>
+      <h2>Find a note</h2>
+      <ol>
+        <li><strong>Pick the group.</strong> C, D and E go with two black keys. F, G, A and B go with three.</li>
+        <li><strong>Start just left of it</strong>, on C or F, and say the letters as you move right along the white keys.</li>
+        <li><strong>For a sharp or flat</strong>, find the letter first, then move one key right for ♯ or left for ♭.</li>
+      </ol>
+      <p>To find B♭, go to a group of three. Say F, G, A, B, then move left to the black key.</p>
     </section>
   </>
 )
@@ -156,5 +207,5 @@ const TimeSignatures = () => (
 )
 
 const CONTENT: Record<Topic['id'], () => ReactNode> = {
-  alphabet: Alphabet, 'circle-of-fifths': Circle, 'note-values': NoteValues, 'time-signatures': TimeSignatures,
+  alphabet: Alphabet, 'keyboard-map': KeyboardMap, 'circle-of-fifths': Circle, 'note-values': NoteValues, 'time-signatures': TimeSignatures,
 }
