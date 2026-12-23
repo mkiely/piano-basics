@@ -7,6 +7,7 @@ import { pianoRange } from '../piano.ts'
 import { update, useData } from '../store.ts'
 import { Card } from './Card.tsx'
 import { Preview } from './Preview.tsx'
+import { Timer } from './Timer.tsx'
 
 /** The lessons of one group. */
 export function Group({ group, onPick, onProgress, onExit }: { group: LessonGroup; onPick: (l: Lesson) => void; onProgress: (l: Lesson) => void; onExit: () => void }) {
@@ -23,7 +24,7 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
       <header className="bar">
         <button className="quiet" onClick={onExit}>← Home</button>
         <h1>{group.name}</h1>
-        <span />
+        <span className="end"><Timer /></span>
       </header>
       {items.some((i) => i.lesson.keyed) && (
         <label className="key-choice">Key

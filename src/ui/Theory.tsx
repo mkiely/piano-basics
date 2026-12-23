@@ -7,6 +7,7 @@ import { Card } from './Card.tsx'
 import { CircleOfFifths } from './CircleOfFifths.tsx'
 import { KeyDiagram } from './KeyDiagram.tsx'
 import { BarExample, Symbol } from './Rhythm.tsx'
+import { Timer } from './Timer.tsx'
 
 /** The list of theory pages. */
 export function Theory({ onPick, onExit }: { onPick: (t: Topic) => void; onExit: () => void }) {
@@ -15,7 +16,7 @@ export function Theory({ onPick, onExit }: { onPick: (t: Topic) => void; onExit:
       <header className="bar">
         <button className="quiet" onClick={onExit}>← Home</button>
         <h1>Theory</h1>
-        <span />
+        <span className="end"><Timer /></span>
       </header>
       <ul className="list">
         {topics.map((t) => <Card key={t.id} name={t.name} onPick={() => onPick(t)}><span>{t.blurb}</span></Card>)}
@@ -30,7 +31,7 @@ export function TheoryPage({ topic, onExit }: { topic: Topic; onExit: () => void
       <header className="bar">
         <button className="quiet" onClick={onExit}>← Theory</button>
         <h1>{topic.name}</h1>
-        <button className="end" onClick={() => print()}>Print</button>
+        <span className="end"><button onClick={() => print()}>Print</button><Timer /></span>
       </header>
       {CONTENT[topic.id]()}
     </main>

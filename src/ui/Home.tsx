@@ -3,17 +3,17 @@ import { groups, lessons, sample, type Group } from '../music/lessons.ts'
 import { topics } from '../music/topics.ts'
 import { pianoRange } from '../piano.ts'
 import { savingPaused, switchProfile, useData, useProfiles } from '../store.ts'
-import { minutesLeft, useTimer } from '../timer.ts'
 import { Card } from './Card.tsx'
 import { Preview } from './Preview.tsx'
-import { ThemeSelect } from './ThemeSelect.tsx'
+import { DiskIcon, GearIcon, PersonIcon } from './icons.tsx'
+import { ThemeMenu } from './ThemeMenu.tsx'
+import { Timer } from './Timer.tsx'
 import { useBackup } from './useBackup.ts'
 
-export function Home({ onPick, onTheory, onTime, onSettings }: { onPick: (g: Group) => void; onTheory: () => void; onTime: () => void; onSettings: () => void }) {
+export function Home({ onPick, onTheory, onSettings }: { onPick: (g: Group) => void; onTheory: () => void; onSettings: () => void }) {
   const { low, high } = pianoRange(useData())
   const backup = useBackup()
   const { profiles, current } = useProfiles()
-  const timer = useTimer(current)
   const items = useMemo(() => groups.map((group) => {
     const all = lessons.filter((l) => l.group === group.id)
     const playable = all.flatMap((lesson) => {
@@ -25,24 +25,22 @@ export function Home({ onPick, onTheory, onTime, onSettings }: { onPick: (g: Gro
   return (
     <main>
       <header className="top">
-        <div>
-          <h1>Piano Basics</h1>
-          <p>Pick a lesson and play it on your piano. The music waits until you get each note right.</p>
+        <h1>Piano Basics</h1>
+        <div className="tools">
           {profiles.length > 1 && (
-            <label className="who">Playing as
-              <select value={current} onChange={(e) => switchProfile(e.target.value)} disabled={savingPaused()}>
+            <label className="who" title="Playing as"><PersonIcon />
+              <select aria-label="Playing as" value={current} onChange={(e) => switchProfile(e.target.value)} disabled={savingPaused()}>
                 {profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
           )}
+          <Timer />
+          <ThemeMenu />
+          <button className={backup.due ? 'icon primary' : 'icon'} onClick={backup.save} disabled={backup.paused} aria-label="Back up" title="Back up"><DiskIcon /></button>
+          <button className="icon" onClick={onSettings} aria-label="Settings" title="Settings"><GearIcon /></button>
         </div>
-        <div className="tools">
-          <ThemeSelect />
-          <button className={backup.due ? 'primary' : undefined} onClick={backup.save} disabled={backup.paused}>Back up</button>
-          <button onClick={onTime}>{!timer ? 'Practice time' : minutesLeft(timer) ? `Timer: ${minutesLeft(timer)} min left` : "Timer: time's up"}</button>
-          <button onClick={onSettings}>Settings</button>
-          <p role="status">{backup.due ?? backup.status}</p>
-        </div>
+        <p>Pick a lesson and play it on your piano. The music waits until you get each note right.</p>
+        <p role="status">{backup.due ?? backup.status}</p>
       </header>
       <ul className="list">
         {items.map(({ group, total, fitting, preview }) => (

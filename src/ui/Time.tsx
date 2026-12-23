@@ -2,14 +2,12 @@ import { Fragment } from 'react'
 import { groups, lessons } from '../music/lessons.ts'
 import { duration, spansFor, sumSpans, type Spans } from '../practice-time.ts'
 import { useData, useProfiles } from '../store.ts'
-import { minutesLeft, startTimer, stopTimer, TIMER_CHOICES, useTimer } from '../timer.ts'
+import { Timer } from './Timer.tsx'
 
-/** Setting a time to practise, and where the time so far went. */
+/** Where the practice time so far went. */
 export function Time({ onExit }: { onExit: () => void }) {
   const data = useData()
   const { profiles, current } = useProfiles()
-  const timer = useTimer(current)
-  const left = timer && minutesLeft(timer)
   const now = new Date()
   const known = new Set(lessons.map((l) => l.id))
   const rows = [
@@ -25,22 +23,8 @@ export function Time({ onExit }: { onExit: () => void }) {
       <header className="bar">
         <button className="quiet" onClick={onExit}>← Home</button>
         <h1>Practice time{profiles.length > 1 && `: ${profiles.find((p) => p.id === current)!.name}`}</h1>
-        <span />
+        <span className="end"><Timer /></span>
       </header>
-      <section>
-        <h2>Timer</h2>
-        {timer ? (
-          <>
-            <p role="status">{left ? `${left} of ${timer.minutes} minutes left. Pick any lesson: the time carries on from one to the next.` : `Your ${timer.minutes} minutes are up.`}</p>
-            <div className="actions start"><button onClick={stopTimer}>{left ? 'Stop timer' : 'Clear timer'}</button></div>
-          </>
-        ) : (
-          <>
-            <p>Choose how long to practise. The time left shows quietly during lessons, and nothing is cut off at the end.</p>
-            <div className="actions start">{TIMER_CHOICES.map((m) => <button key={m} onClick={() => startTimer(current, m)}>{m} min</button>)}</div>
-          </>
-        )}
-      </section>
       <section>
         <h2>Time practised</h2>
         {rows.length ? (
