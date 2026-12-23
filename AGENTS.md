@@ -19,6 +19,14 @@ A web app that teaches music reading by listening to a real piano through the mi
 - `npm test`: about 7 s. Files run in parallel, so split slow tests into separate files.
 - `npm run build`: includes the type-check. It can run at the same time as the tests.
 
+## Branches
+
+- Build each roadmap item on its own new branch, started from an up-to-date `main` and named for the item, such as
+  `feature/keyboard-map`. Don't mix items, and don't reuse a branch once it is merged.
+- Merge into `main` only when Matt says so, with `git merge --no-ff`. The merge commit keeps the item together, so
+  `git revert -m 1 <merge>` undoes all of it.
+- Pushing a feature branch doesn't publish anything. Pushing `main` does.
+
 ## Testing the microphone
 
 - `/?sim` (dev only) plays the on-screen keys into the detector and **never opens the microphone**.
