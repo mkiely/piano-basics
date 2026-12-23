@@ -46,6 +46,8 @@ describe.each(Object.keys(THEMES).filter((t) => t !== 'device'))('%s theme', (th
   test('text and notes stand out', () => {
     for (const text of ['ink', 'muted', 'good', 'bad']) for (const back of ['ground', 'sheet']) expect(contrast(c[text], c[back]), `${text} on ${back}`).toBeGreaterThan(4.5)
     for (const note of ['ink', 'good', 'bad']) expect(contrast(c[note], c.tint), note).toBeGreaterThan(4)
+    // Chart lines and dots.
+    expect(contrast(c.felt, c.sheet)).toBeGreaterThan(3)
     expect(contrast(c['on-felt'], c.felt)).toBeGreaterThan(4.5)
     expect(contrast(c['key-black'], c['key-show'])).toBeGreaterThan(4.5)
   })

@@ -1,4 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest'
+import { note } from '../src/music/theory.ts'
+import { MOST_RUNS, type Outcome } from '../src/progress.ts'
 import { defaults, readData, VERSION } from '../src/data.ts'
 
 let saved: Record<string, string>
@@ -73,9 +75,39 @@ test('replacing the data changes nothing when it cannot be saved', async () => {
   expect(stored()).toEqual({ ...defaults, version: VERSION })
 })
 
+const outcome = (name: string, change: Partial<Outcome> = {}): Outcome => ({ step: { notes: [note(name)] }, clean: true, ms: 2000, wrong: [], helped: false, skipped: false, ...change })
+const fiveFinger = { id: 'five-finger', clef: 'treble' } as const
+
 test('finished lessons are saved', async () => {
   const store = await open(unversioned)
-  store.recordRun('five-finger', [{ midis: [60], clean: true }, { midis: [62], clean: true }])
+  store.recordRun(fiveFinger, [outcome('C4'), outcome('D4')], true, 1000)
   expect(stored().lessons['five-finger']).toEqual({ best: 100, runs: 4 })
+  expect(stored().history).toEqual({ 'five-finger': [{ at: 1000, steps: 2, clean: 2, ms: 2000 }] })
   expect(readData(stored())).toMatchObject({ damaged: false, data: store.getData() })
+})
+test('extra practice and runs with the keys showing only count towards mistakes', async () => {
+  const store = await open(unversioned)
+  store.recordRun(fiveFinger, [outcome('C4', { helped: true }), outcome('D4', { clean: false, helped: true, wrong: [note('E4')] })], false)
+  expect(stored()).toMatchObject({ lessons: unversioned.lessons, history: {}, misses: { 60: 1.5, 62: 1.5 }, mistakes: { 'treble:D4': { missed: 1 } } })
+  expect(readData(stored()).damaged).toBe(false)
+})
+test('keeps the latest 200 runs of a lesson', async () => {
+  const store = await open()
+  for (let i = 0; i < MOST_RUNS + 5; i++) store.recordRun(fiveFinger, [outcome('C4')], true, i)
+  const runs = store.getData().history['five-finger']
+  expect([runs.length, runs[0].at, store.getData().lessons['five-finger'].runs]).toEqual([MOST_RUNS, 5, MOST_RUNS + 5])
+})
+test('keeps the good runs and mistakes beside damaged ones', () => {
+  const run = { at: 5, steps: 10, clean: 4, ms: null }
+  const mistake = { missed: 2, runs: 1, streak: 4, lessons: ['bass'], played: { 'F#3': { times: 1, runs: 1 } } }
+  const { data, damaged } = readData({
+    version: VERSION,
+    history: { bass: [run, null, { ...run, clean: 11 }, { ...run, steps: 0 }, { ...run, ms: -1 }, { ...run, at: 'now' }], gone: 'x' },
+    mistakes: {
+      'bass:G3': mistake, 'alto:G3': mistake, 'bass:H3': mistake, 'bass:G3 ': mistake, 'bass:A3': { ...mistake, streak: 5 }, 'bass:B3': { ...mistake, lessons: [1] },
+      'bass:C3': { ...mistake, played: { X: { times: 1, runs: 1 } } }, 'bass:D3': { ...mistake, missed: 0 }, 'bass:E3': null,
+    },
+  })
+  expect(damaged).toBe(true)
+  expect(data).toEqual({ ...defaults, history: { bass: [run] }, mistakes: { 'bass:G3': mistake } })
 })

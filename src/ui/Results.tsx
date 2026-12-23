@@ -1,26 +1,59 @@
-import { describe } from '../music/lessons.ts'
-import type { Outcome } from './Practice.tsx'
+import { describeRepeat, describeTrends, missed, repeated, seconds, slowest, stepName, typicalTime, unitOf, type Outcome } from '../progress.ts'
+import { useData } from '../store.ts'
 
-interface Props { title: string; results: Outcome[]; guided: boolean; onAgain: () => void; onMissed: () => void; onExit: () => void }
+interface Props {
+  title: string
+  lessonId: string
+  results: Outcome[]
+  guided: boolean
+  review: boolean
+  onAgain: () => void
+  onMissed: () => void
+  onRepeats: () => void
+  onProgress: () => void
+  onExit: () => void
+}
 
-export function Results({ title, results, guided, onAgain, onMissed, onExit }: Props) {
+export function Results({ title, lessonId, results, guided, review, onAgain, onMissed, onRepeats, onProgress, onExit }: Props) {
+  const data = useData()
   const clean = results.filter((r) => r.clean).length
-  const missed = [...new Set(results.filter((r) => !r.clean).map((r) => describe({ ...r.step, label: r.step.notes.length > 2 ? r.step.label : undefined })))]
+  const misses = missed(results)
+  const slow = slowest(results)
+  const time = typicalTime(results)
+  const repeats = repeated(data.mistakes, lessonId)
+  const { accuracy, speed } = describeTrends(data.history[lessonId] ?? [])
+  const counted = !guided && !review
   return (
     <main className="results">
       <h1>{title}</h1>
       <p className="big">{clean} <small>of {results.length} right first time</small></p>
-      {guided && <p className="note">The keys were showing, so this doesn't count towards your best score.</p>
-      }
-      {missed.length > 0 && (
+      {time !== null && <p className="pace"><strong>{seconds(time)}</strong> typical time to the next {unitOf(results.map((r) => r.step))}</p>}
+      {guided ? <p className="note">The keys were showing, so this doesn't count towards your best score or progress charts.</p>
+        : review ? <p className="note">Extra practice doesn't count towards your best score or progress charts.</p>
+        : (accuracy || speed) && <p className="note">Lately: {[accuracy, speed].filter((t) => t !== undefined).map((t, i) => (i ? t[0].toLowerCase() + t.slice(1) : t)).join('; ')}.</p>}
+      {misses.length > 0 && (
         <section>
           <h2>To review</h2>
-          <ul className="missed">{missed.map((m) => <li key={m}>{m}</li>)}</ul>
+          <ul className="missed">{misses.map((m) => <li key={m.name}><strong>{m.name}</strong> {m.detail}</li>)}</ul>
+        </section>
+      )}
+      {repeats.length > 0 && (
+        <section>
+          <h2>Keeps happening</h2>
+          <ul className="missed">{repeats.slice(0, 5).map((r) => <li key={r.key}>{describeRepeat(r)}</li>)}</ul>
+          <button onClick={onRepeats}>Practise repeated mistakes</button>
+        </section>
+      )}
+      {slow.length > 0 && (
+        <section>
+          <h2>Slowest changes</h2>
+          <ul className="missed">{slow.map((s, i) => <li key={i}><strong>{stepName(s.from)} → {stepName(s.to)}</strong> {seconds(s.ms)}</li>)}</ul>
         </section>
       )}
       <div className="actions">
-        {missed.length > 0 && <button className="primary" onClick={onMissed}>Practise these</button>}
-        <button className={missed.length ? undefined : 'primary'} onClick={onAgain}>Play again</button>
+        {misses.length > 0 && <button className="primary" onClick={onMissed}>Practise these misses</button>}
+        <button className={misses.length ? undefined : 'primary'} onClick={onAgain}>{review ? 'Play the lesson' : 'Play again'}</button>
+        <button onClick={onProgress}>{counted ? 'See progress' : 'Progress'}</button>
         <button onClick={onExit}>More lessons</button>
       </div>
     </main>

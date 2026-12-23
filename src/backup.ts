@@ -3,8 +3,8 @@ import { isRecord, readData, VERSION, type Data } from './data.ts'
 const FORMAT = 'piano-basics-backup'
 /** Version of the wrapper around the data. The data inside has its own `version`. */
 const FORMAT_VERSION = 1
-/** Real backups are a few kilobytes. */
-const MAX_BYTES = 1_000_000
+/** Real backups are a few kilobytes, and could reach about 1 MB with full history for every lesson. */
+const MAX_BYTES = 5_000_000
 
 export function buildBackup(data: Data, now = new Date()): File {
   const envelope = { format: FORMAT, formatVersion: FORMAT_VERSION, savedAt: now.toISOString(), data: { version: VERSION, ...data } }
@@ -38,7 +38,8 @@ export async function readBackup(file: Blob): Promise<Backup> {
   const reading = readData(value.data)
   if (reading.newer) return refuse(newer)
   // A later setting may be missing, but these never are. Without this, a stripped file would wipe the scores.
-  const complete = isRecord(value.data) && ['version', 'lessons', 'misses'].every((k) => Object.hasOwn(value.data as object, k))
+  const always = ['version', 'lessons', 'misses', ...(isRecord(value.data) && Number(value.data.version) >= 2 ? ['history', 'mistakes'] : [])]
+  const complete = isRecord(value.data) && always.every((k) => Object.hasOwn(value.data as object, k))
   const savedAt = new Date(typeof value.savedAt === 'string' ? value.savedAt : NaN)
   if (value.formatVersion !== FORMAT_VERSION || Number.isNaN(savedAt.getTime()) || reading.damaged || !complete) return refuse('This backup is damaged.')
   return { ok: true, data: reading.data, savedAt }

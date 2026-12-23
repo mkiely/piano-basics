@@ -1,6 +1,7 @@
 /** What the app saves, and how to check it. No browser APIs here. */
 import { isBlack } from './music/theory.ts'
 import { SIZES } from './piano.ts'
+import { FORGET_AFTER, isMistakeKey, isNoteCode, MOST_RUNS, type Mistakes, type Run } from './progress.ts'
 
 export const THEMES = { device: 'Match device', light: 'Light', dark: 'Dark', paper: 'Warm paper', contrast: 'High contrast' }
 export type Theme = keyof typeof THEMES
@@ -12,6 +13,8 @@ export interface Data {
   theme: Theme
   length: number
   showNames: boolean
+  /** Mark the notes the player keeps missing. */
+  markRepeats: boolean
   /** Keep the keyboard strip open, showing the key for every note. */
   keysOpen: boolean
   tuningCents: number
@@ -28,18 +31,23 @@ export interface Data {
   clickSound: boolean
   lessons: Record<string, { best: number; runs: number }>
   misses: Record<number, number>
+  /** Finished runs of each lesson, oldest first. */
+  history: Record<string, Run[]>
+  mistakes: Mistakes
 }
 
 /**
  * Version of the saved data. Data from before versions existed counts as 0 and has the same shape as 1.
+ * 2 added `history` and `mistakes`.
  * Raise it, and convert older data at the top of `readData`, when a saved value changes meaning.
- * A new setting only needs a default and a check.
+ * A new setting only needs a default and a check. Raise it for new history too, as 2 did: an older copy of the app that is
+ * still open leaves out what it doesn't know, and would save without it.
  */
-export const VERSION = 1
+export const VERSION = 2
 
 export const defaults: Data = {
-  theme: 'device', length: 20, showNames: false, keysOpen: false, tuningCents: 0, sensitivity: 'normal',
-  keys: 88, lowest: 21, metronomeOn: false, tempo: 72, beatsPerBar: 4, accent: true, clickSound: true, lessons: {}, misses: {},
+  theme: 'device', length: 20, showNames: false, markRepeats: true, keysOpen: false, tuningCents: 0, sensitivity: 'normal',
+  keys: 88, lowest: 21, metronomeOn: false, tempo: 72, beatsPerBar: 4, accent: true, clickSound: true, lessons: {}, misses: {}, history: {}, mistakes: {},
 }
 
 export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -48,10 +56,12 @@ const within = (low: number, high: number) => (v: unknown) => typeof v === 'numb
 const wholeWithin = (low: number, high: number) => (v: unknown) => Number.isInteger(v) && within(low, high)(v)
 const count = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0
 
-const settings: { [K in Exclude<keyof Data, 'lessons' | 'misses'>]: (v: unknown) => boolean } = {
+type Collection = 'lessons' | 'misses' | 'history' | 'mistakes'
+const settings: { [K in Exclude<keyof Data, Collection>]: (v: unknown) => boolean } = {
   theme: (v) => typeof v === 'string' && Object.hasOwn(THEMES, v),
   length: (v) => v === 10 || v === 20 || v === 40,
   showNames: isBoolean,
+  markRepeats: isBoolean,
   keysOpen: isBoolean,
   tuningCents: within(-100, 100),
   sensitivity: (v) => v === 'low' || v === 'normal' || v === 'high',
@@ -65,6 +75,13 @@ const settings: { [K in Exclude<keyof Data, 'lessons' | 'misses'>]: (v: unknown)
 }
 const isScore = (_: string, v: unknown) => isRecord(v) && within(0, 100)(v.best) && count(v.runs)
 const isMiss = (midi: string, v: unknown) => /^\d{1,3}$/.test(midi) && Number(midi) <= 127 && within(0, 4)(v)
+const positive = (v: unknown) => count(v) && (v as number) > 0
+const isRun = (v: unknown): v is Run => isRecord(v) && within(0, 8.64e15)(v.at) && positive(v.steps) && wholeWithin(0, v.steps as number)(v.clean)
+  && (v.ms === null || count(v.ms))
+const isPlayed = ([name, v]: [string, unknown]) => isNoteCode(name) && isRecord(v) && positive(v.times) && positive(v.runs)
+const isMistake = (key: string, v: unknown) => isMistakeKey(key) && isRecord(v) && positive(v.missed) && positive(v.runs)
+  && wholeWithin(0, FORGET_AFTER - 1)(v.streak) && (v.label === undefined || typeof v.label === 'string')
+  && Array.isArray(v.lessons) && v.lessons.every((l) => typeof l === 'string') && isRecord(v.played) && Object.entries(v.played).every(isPlayed)
 
 export interface Reading {
   data: Data
@@ -86,7 +103,7 @@ export function readData(value: unknown): Reading {
     if (valid(value[name])) data[name] = value[name]
     else damaged = true
   }
-  const entries = (name: 'lessons' | 'misses', valid: (key: string, v: unknown) => boolean) => {
+  const entries = (name: Collection, valid: (key: string, v: unknown) => boolean) => {
     const from = value[name]
     if (from === undefined) return []
     if (!isRecord(from)) {
@@ -103,5 +120,11 @@ export function readData(value: unknown): Reading {
     return [id, { best, runs }]
   }))
   data.misses = Object.fromEntries(entries('misses', isMiss))
+  data.history = Object.fromEntries(entries('history', (_, v) => Array.isArray(v)).map(([id, v]) => {
+    const good = (v as unknown[]).filter(isRun)
+    if (good.length < (v as unknown[]).length) damaged = true
+    return [id, good.slice(-MOST_RUNS).map(({ at, steps, clean, ms }) => ({ at, steps, clean, ms }))]
+  }))
+  data.mistakes = Object.fromEntries(entries('mistakes', isMistake))
   return { data: data as unknown as Data, newer: typeof version === 'number' && version > VERSION, damaged }
 }

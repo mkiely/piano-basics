@@ -125,9 +125,13 @@ export function Settings({ onExit }: { onExit: () => void }) {
           <span>Show note names<small>Prints the letter above each note.</small></span>
           <input type="checkbox" checked={data.showNames} onChange={(e) => update({ showNames: e.target.checked })} />
         </label>
+        <label className="row">
+          <span>Mark repeated mistakes<small>Puts a small ▲ under notes you often miss. It doesn't give the answer.</small></span>
+          <input type="checkbox" checked={data.markRepeats} onChange={(e) => update({ markRepeats: e.target.checked })} />
+        </label>
         <div className="row">
           <span>Progress<small>Saved only on this device.</small></span>
-          <button onClick={() => confirm('Clear all scores and practice history on this device?') && update({ lessons: {}, misses: {} })}>Clear progress</button>
+          <button onClick={() => confirm('Clear all scores and practice history on this device?') && update({ lessons: {}, misses: {}, history: {}, mistakes: {} })}>Clear progress</button>
         </div>
       </section>
 

@@ -4,23 +4,26 @@ import { mic, simulated } from '../audio/mic.ts'
 import { describe, type Clef, type Exercise, type Step } from '../music/lessons.ts'
 import { pianoRange } from '../piano.ts'
 import { fromMidi, fullName, pitchName, position, type Note } from '../music/theory.ts'
+import { StepClock, type Outcome } from '../progress.ts'
 import { FLOORS, update, useData } from '../store.ts'
 import { Keyboard } from './Keyboard.tsx'
 import { Metronome } from './Metronome.tsx'
 import { leadIn, Staff, staffLayout, type Mark } from './Staff.tsx'
 import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
 
-export interface Outcome { step: Step; clean: boolean }
-interface Props { title: string; clef: Clef; exercise: Exercise; onDone: (results: Outcome[], guided: boolean) => void; onExit: () => void }
+interface Props { title: string; clef: Clef; exercise: Exercise;
+  /** Which steps the player keeps getting wrong. */
+  careful?: boolean[]
+  onDone: (results: Outcome[], guided: boolean) => void; onExit: () => void }
 
 const NONE: number[] = []
 
-export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
+export function Practice({ title, clef, exercise, careful, onDone, onExit }: Props) {
   const { steps, key } = exercise
   const data = useData()
   const [micState, startMic] = useMic()
   const [index, setIndex] = useState(0)
-  const [results, setResults] = useState<boolean[]>([])
+  const [results, setResults] = useState<Omit<Outcome, 'step'>[]>([])
   const [present, setPresent] = useState(NONE)
   const [wrong, setWrong] = useState<Note | null>(null)
   const [mistakes, setMistakes] = useState(0)
@@ -39,9 +42,17 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
 
   const keysOpen = useRef(data.keysOpen)
   keysOpen.current = data.keysOpen
-  const advance = useCallback((clean: boolean) => {
+  const clock = useRef<StepClock>(null!)
+  clock.current ??= new StepClock()
+  // About the current step. Kept out of state because nothing on screen needs them.
+  const wrongs = useRef<Note[]>([])
+  const helped = useRef(false)
+  const advance = useCallback((clean: boolean, skipped = false) => {
     if (keysOpen.current) guided.current = true
-    setResults((r) => [...r, clean])
+    const result = { clean, skipped, helped: helped.current, wrong: wrongs.current, ms: clock.current.lap(performance.now(), !skipped) }
+    setResults((r) => [...r, result])
+    wrongs.current = []
+    helped.current = false
     setIndex((i) => i + 1)
     setPresent(NONE)
     setWrong(null)
@@ -65,6 +76,8 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
     const buffer = new Float32Array(detector.size)
     const flats = key === 'F' || current.notes.some((n) => n.alter < 0)
     let last = ''
+    const { current: watch } = clock
+    watch.run(performance.now())
     const timer = setInterval(() => {
       mic.read(buffer)
       setSilent(mic.silent)
@@ -76,7 +89,9 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
         return
       }
       if (r.wrong !== null) {
-        setWrong(fromMidi(r.wrong, flats))
+        const heard = fromMidi(r.wrong, flats)
+        wrongs.current.push(heard)
+        setWrong(heard)
         setMistakes((m) => m + 1)
       }
       if (current.notes.length > 1 && r.present.join() !== last) {
@@ -84,12 +99,15 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
         setPresent(r.present)
       }
     }, 33)
-    return () => clearInterval(timer)
+    return () => {
+      clearInterval(timer)
+      watch.pause(performance.now())
+    }
   }, [listening, detector, index, steps, key, advance])
 
   useEffect(() => {
     if (index < steps.length) return
-    const t = setTimeout(() => done.current(steps.map((s, i) => ({ step: s, clean: results[i] })), guided.current), 700)
+    const t = setTimeout(() => done.current(steps.map((s, i) => ({ step: s, ...results[i] })), guided.current), 700)
     return () => clearTimeout(t)
   }, [index, steps, results])
 
@@ -132,17 +150,21 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
   const marks = useMemo(
     () => visible.map((_, i): Mark => {
       const at = start + i
-      return at < index ? (results[at] ? 'clean' : 'missed') : at === index ? 'current' : 'todo'
+      return at < index ? (results[at].clean ? 'clean' : 'missed') : at === index ? 'current' : 'todo'
     }),
     [visible, start, index, results],
   )
 
   const hinting = revealed || mistakes >= 3
   const showKeys = hinting || data.keysOpen
+  // Also when they are opened and closed again within the step.
+  useEffect(() => { if (showKeys) helped.current = true }, [showKeys, index])
+  const cares = useMemo(() => careful && visible.map((_, i) => !!careful[start + i]), [careful, visible, start])
   const all = useMemo(() => steps.flatMap((s) => s.notes.map((n) => n.midi)), [steps])
 
   const hear = () => {
     if (!step) return
+    helped.current = true
     // Stop listening while the speaker plays, or the app would hear itself.
     setSounding(true)
     mic.sound(step.notes.map((n) => n.midi))
@@ -163,7 +185,7 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
 
       <div className="sheet" ref={box}>
         {width > 0 && height > 0 && (
-          <Staff clef={clef} music={key} steps={visible} marks={marks} present={present} wrong={wrong} layout={layout} width={width}
+          <Staff clef={clef} music={key} steps={visible} marks={marks} careful={cares} present={present} wrong={wrong} layout={layout} width={width}
             names={data.showNames} labels scale={scale} label={`Music staff, item ${Math.min(index + 1, steps.length)} of ${steps.length}`} />
         )}
       </div>
@@ -177,13 +199,13 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
       {micState === 'on' ? (
         <>
           <p className="feedback" role="status" data-tone={wrong ? 'bad' : undefined}>
-            {!step ? 'Done' : sounding ? 'Listen…' : message(step, wrong, present, hinting)}
+            {!step ? 'Done' : sounding ? 'Listen…' : `${careful?.[index] && !wrong && !hinting && !present.length && !step.hold ? 'Take care. ' : ''}${message(step, wrong, present, hinting)}`}
           </p>
           <div className="actions">
             <button onClick={() => setRevealed(true)} disabled={showKeys || !step}>Show {step && step.notes.length > 1 ? 'keys' : 'key'}</button>
             <button aria-pressed={data.keysOpen} onClick={() => update({ keysOpen: !data.keysOpen })}>Always show</button>
             <button onClick={hear} disabled={sounding || !step}>Hear it</button>
-            <button onClick={() => advance(false)} disabled={sounding || !step}>Skip</button>
+            <button onClick={() => advance(false, true)} disabled={sounding || !step}>Skip</button>
             <Metronome />
           </div>
           <div className="meter" title="Microphone level"><span ref={meter} /></div>

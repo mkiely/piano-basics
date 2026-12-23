@@ -7,7 +7,7 @@ import { Card } from './Card.tsx'
 import { Preview } from './Preview.tsx'
 
 /** The lessons of one group. */
-export function Group({ group, onPick, onExit }: { group: LessonGroup; onPick: (l: Lesson) => void; onExit: () => void }) {
+export function Group({ group, onPick, onProgress, onExit }: { group: LessonGroup; onPick: (l: Lesson) => void; onProgress: (l: Lesson) => void; onExit: () => void }) {
   const data = useData()
   const { low, high } = pianoRange(data)
   const items = useMemo(
@@ -26,6 +26,7 @@ export function Group({ group, onPick, onExit }: { group: LessonGroup; onPick: (
           const best = data.lessons[lesson.id]?.best
           return (
             <Card key={lesson.id} name={lesson.name} disabled={!exercise} onPick={() => onPick(lesson)}
+              more={best !== undefined && <button className="more" onClick={() => onProgress(lesson)} aria-label={`Progress in ${lesson.name}`}>Progress</button>}
               preview={exercise && <Preview clef={lesson.clef} exercise={exercise} />}>
               <span>{exercise ? lesson.blurb : `Needs keys beyond your piano's ${fullName(fromMidi(low))} to ${fullName(fromMidi(high))}`}</span>
               {best !== undefined && <span className="score">Best {best}%</span>}

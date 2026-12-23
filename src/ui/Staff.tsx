@@ -9,6 +9,8 @@ interface Props {
   music: KeyName
   steps: Step[]
   marks?: Mark[]
+  /** Steps to put a small "take care" mark under. */
+  careful?: boolean[]
   /** Notes of the current step already heard. */
   present?: number[]
   wrong?: Note | null
@@ -49,7 +51,7 @@ export function staffLayout(clef: Clef, steps: Step[], text: boolean): StaffLayo
   return { top, height: top + (clef === 'grand' ? GRAND_STEP : 0) + STAFF_HEIGHT + bottom }
 }
 
-export function Staff({ clef, music, steps, marks, present = [], wrong, names, labels, scale = 1, layout, width: given, label }: Props) {
+export function Staff({ clef, music, steps, marks, careful, present = [], wrong, names, labels, scale = 1, layout, width: given, label }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const [measured, setMeasured] = useState(0)
   const width = given ?? measured
@@ -139,6 +141,19 @@ export function Staff({ clef, music, steps, marks, present = [], wrong, names, l
         if (y > 6 && y < height - 6)
           drawNote(ctx, staves[kind]!, kind, [wrong], step.notes.length > 1 ? 'w' : 'q', xAt(i) + Math.min(27, column / 2), [shown(wrong) !== wrong.alter], [colours.bad], colours.ink)
       }
+      if (careful?.[i]) {
+        // In the margin every layout leaves under its lowest note and stem, so it never meets one or changes the size.
+        const [x, y] = [xAt(i), height - 1]
+        ctx.save()
+        ctx.setFillStyle(colours.ink)
+        ctx.beginPath()
+        ctx.moveTo(x - 4.5, y)
+        ctx.lineTo(x + 4.5, y)
+        ctx.lineTo(x, y - 7)
+        ctx.closePath()
+        ctx.fill()
+        ctx.restore()
+      }
       const text = names ? step.notes.map(fullName).join(' ') : labels ? step.label : undefined
       if (text) {
         ctx.save()
@@ -148,7 +163,7 @@ export function Staff({ clef, music, steps, marks, present = [], wrong, names, l
         ctx.restore()
       }
     })
-  }, [width, fonts, clef, music, steps, marks, present, wrong, names, labels, scale, top, height])
+  }, [width, fonts, clef, music, steps, marks, careful, present, wrong, names, labels, scale, top, height])
 
   return <div ref={host} className="staff" role="img" aria-label={label ?? 'Music staff'} style={{ height: height * scale }} />
 }

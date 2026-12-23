@@ -31,12 +31,14 @@ same detector the microphone uses. This is left out of production builds.
 - `src/music/lessons.ts`: the lessons and their groups; add new lessons to the list near the bottom
 - `src/music/topics.ts`: the list of theory pages; `src/ui/Theory.tsx` has their content
 - `src/music/rhythm.ts`: note lengths and the example bars on the theory pages, drawn by `src/ui/Rhythm.tsx`
+- `src/progress.ts`: what a run shows: step times, how far off wrong notes were, repeated mistakes and trends
 - `src/route.ts`: the app's addresses, and which pages an update may reload
 - `src/piano.ts`: keyboard sizes and the range of keys the player has
 - `src/data.ts`: what is saved, its version, and how it is checked when loaded
 - `src/store.ts`: saving and loading; `src/backup.ts` and `src/reminder.ts`: backup files and when to suggest one
 - `src/theme.ts`: applies the theme; the colours are in `src/styles.css`
 - `src/update.ts`: updates the installed app, but never during a lesson
+- `src/ui/Progress.tsx` and `src/ui/Chart.tsx`: each lesson's progress page and its charts
 - `src/ui/`: React screens; `Staff.tsx` draws notation with VexFlow
 - `tests/`: `piano.ts` synthesizes piano-like audio for the detector tests
 

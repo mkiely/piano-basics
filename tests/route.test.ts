@@ -6,18 +6,22 @@ import { canReload, parseRoute } from '../src/route.ts'
 test('finds every group and lesson by address', () => {
   for (const group of groups) expect(parseRoute(`#/group/${group.id}`)).toEqual({ page: 'group', group })
   for (const lesson of lessons) expect(parseRoute(`#/${lesson.id}`)).toEqual({ page: 'lesson', lesson })
+  for (const lesson of lessons) {
+    expect(parseRoute(`#/progress/${lesson.id}`)).toEqual({ page: 'progress', lesson })
+    expect(parseRoute(`#/${lesson.id}/repeats`)).toEqual({ page: 'lesson', lesson, repeats: true })
+  }
   for (const topic of topics) expect(parseRoute(`#/theory/${topic.id}`)).toEqual({ page: 'theory', topic })
   expect(parseRoute('#/theory')).toEqual({ page: 'theory' })
   expect(parseRoute('#/settings')).toEqual({ page: 'settings' })
 })
 test('unknown addresses open the home page', () => {
-  for (const hash of ['', '#', '#/', '#/gone', '#/group', '#/group/gone', '#/theory/gone']) expect(parseRoute(hash)).toEqual({ page: 'home' })
+  for (const hash of ['', '#', '#/', '#/gone', '#/group', '#/group/gone', '#/theory/gone', '#/progress', '#/progress/gone', '#/gone/repeats']) expect(parseRoute(hash)).toEqual({ page: 'home' })
 })
 test('every group has lessons', () => {
   for (const { id } of groups) expect(lessons.some((l) => l.group === id), id).toBe(true)
 })
 test('updates may reload the menus, but not a lesson or the settings', () => {
   const reloads = (hash: string) => canReload(parseRoute(hash))
-  expect(['#/', '#/group/chords', '#/theory', '#/theory/alphabet'].map(reloads)).toEqual([true, true, true, true])
-  expect(['#/first-notes', '#/settings'].map(reloads)).toEqual([false, false])
+  expect(['#/', '#/group/chords', '#/theory', '#/theory/alphabet', '#/progress/bass'].map(reloads)).toEqual([true, true, true, true, true])
+  expect(['#/first-notes', '#/first-notes/repeats', '#/settings'].map(reloads)).toEqual([false, false, false])
 })

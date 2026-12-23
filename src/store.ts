@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from 'react'
+import type { Lesson } from './music/lessons.ts'
+import { MOST_RUNS, percent, recordMistakes, summarize, type Outcome } from './progress.ts'
 import { defaults, readData, VERSION, type Data } from './data.ts'
 
 const KEY = 'piano-basics'
@@ -66,16 +68,19 @@ export const useData = () =>
 
 export const FLOORS = { low: 0.003, normal: 0.0008, high: 0.0003 }
 
-/** `lessonId` is null for runs that shouldn't set a best score. */
-export function recordRun(lessonId: string | null, results: { midis: number[]; clean: boolean }[]) {
+/** Save a finished run. `counts` is false for runs that shouldn't set a best score or join the progress charts. */
+export function recordRun(lesson: Pick<Lesson, 'id' | 'clef'>, outcomes: Outcome[], counts: boolean, now = Date.now()) {
   const misses = { ...data.misses }
-  for (const { midis, clean } of results)
-    for (const m of midis) misses[m] = clean ? (misses[m] ?? 0) * 0.6 : Math.min(4, (misses[m] ?? 0) + 1.5)
-  const next: Partial<Data> = { misses }
-  if (lessonId) {
-    const score = Math.round((100 * results.filter((r) => r.clean).length) / results.length)
-    const old = data.lessons[lessonId]
-    next.lessons = { ...data.lessons, [lessonId]: { best: Math.max(score, old?.best ?? 0), runs: (old?.runs ?? 0) + 1 } }
+  // With help, a right answer doesn't prove the note was read, so only keep the misses.
+  for (const { step, clean } of outcomes.filter((o) => !o.helped || !o.clean))
+    for (const { midi: m } of step.notes) misses[m] = clean ? (misses[m] ?? 0) * 0.6 : Math.min(4, (misses[m] ?? 0) + 1.5)
+  const next: Partial<Data> = { misses, mistakes: recordMistakes(data.mistakes, lesson, outcomes) }
+  if (counts) {
+    const { id } = lesson
+    const run = summarize(outcomes, now)
+    const old = data.lessons[id]
+    next.lessons = { ...data.lessons, [id]: { best: Math.max(percent(run), old?.best ?? 0), runs: (old?.runs ?? 0) + 1 } }
+    next.history = { ...data.history, [id]: [...(data.history[id] ?? []), run].slice(-MOST_RUNS) }
   }
   update(next)
 }

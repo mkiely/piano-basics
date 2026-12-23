@@ -1,20 +1,23 @@
-import { useEffect, useState } from 'react'
-import { groups, type Exercise, type Lesson } from './music/lessons.ts'
+import { useEffect, useMemo, useState } from 'react'
+import { groups, type Context, type Exercise, type Group as GroupInfo, type Lesson } from './music/lessons.ts'
 import { pianoRange } from './piano.ts'
+import { mistakeKey, practiseRepeats, repeated, type Outcome } from './progress.ts'
 import { parseRoute } from './route.ts'
 import { getData, keepStorage, recordRun } from './store.ts'
 import { Group } from './ui/Group.tsx'
 import { Home } from './ui/Home.tsx'
-import { Practice, type Outcome } from './ui/Practice.tsx'
+import { Practice } from './ui/Practice.tsx'
+import { Progress } from './ui/Progress.tsx'
 import { Results } from './ui/Results.tsx'
 import { Settings } from './ui/Settings.tsx'
 import { Theory, TheoryPage } from './ui/Theory.tsx'
 
-const generate = (lesson: Lesson) => {
+const context = (): Context => {
   const data = getData()
-  const { length, misses } = data
-  return lesson.generate({ random: Math.random, length, weight: (m) => misses[m] ?? 0, range: pianoRange(data) })
+  return { random: Math.random, length: data.length, weight: (m) => data.misses[m] ?? 0, range: pianoRange(data) }
 }
+const generate = (lesson: Lesson) => lesson.generate(context())
+const practise = (lesson: Lesson) => practiseRepeats(lesson, getData().mistakes, context())
 
 function useRoute() {
   const [hash, set] = useState(location.hash)
@@ -35,40 +38,60 @@ export function App() {
     return route.topic
       ? <TheoryPage topic={route.topic} onExit={() => go('theory')} />
       : <Theory onPick={(t) => go(`theory/${t.id}`)} onExit={() => go('')} />
+  if (route.page === 'group') return <LessonGroup group={route.group} />
+  const { lesson } = route
+  const [toGroup, toProgress] = [() => go(`group/${lesson.group}`), () => go(`progress/${lesson.id}`)]
   if (route.page === 'lesson') {
-    const { lesson } = route
-    // Null when the piano is too small for it. The group page below says so.
-    const first = generate(lesson)
-    if (first) return <Session key={lesson.id} lesson={lesson} first={first} onExit={() => go(`group/${lesson.group}`)} />
+    const repeats = !!route.repeats
+    const first = repeats ? practise(lesson) : generate(lesson)
+    if (first) return <Session key={`${lesson.id} ${repeats}`} lesson={lesson} first={first} repeats={repeats} onExit={repeats ? toProgress : toGroup} onProgress={toProgress} />
+    // The piano is too small for it, which the group page says.
+    if (!repeats) return <LessonGroup group={groups.find((g) => g.id === lesson.group)!} />
   }
-  const group = route.page === 'group' ? route.group : groups.find((g) => g.id === route.lesson.group)!
-  return <Group group={group} onPick={(l) => go(l.id)} onExit={() => go('')} />
+  return <Progress lesson={lesson} onPlay={() => go(lesson.id)} onRepeats={() => go(`${lesson.id}/repeats`)} onExit={toGroup} />
 }
 
-function Session({ lesson, first, onExit }: { lesson: Lesson; first: Exercise; onExit: () => void }) {
-  const [run, setRun] = useState(() => ({ id: 0, review: false, exercise: first }))
+const LessonGroup = ({ group }: { group: GroupInfo }) =>
+  <Group group={group} onPick={(l) => go(l.id)} onProgress={(l) => go(`progress/${l.id}`)} onExit={() => go('')} />
+
+interface SessionProps { lesson: Lesson; first: Exercise; repeats: boolean; onExit: () => void; onProgress: () => void }
+
+function Session({ lesson, first, repeats, onExit, onProgress }: SessionProps) {
+  const [run, setRun] = useState(() => ({ id: 0, review: repeats, exercise: first }))
   const [results, setResults] = useState<Outcome[] | null>(null)
   const [guided, setGuided] = useState(false)
   const begin = (exercise: Exercise, review: boolean) => {
     setResults(null)
     setRun((r) => ({ id: r.id + 1, review, exercise }))
   }
+  // Fixed when a run begins, so marks don't change under the player. Extra practice is all trouble spots, so it has none.
+  const careful = useMemo(() => {
+    const { markRepeats, mistakes } = getData()
+    if (run.review || !markRepeats) return undefined
+    const keys = new Set(repeated(mistakes).map((r) => r.key))
+    return run.exercise.steps.map((s) => keys.has(mistakeKey(lesson.clef, s)))
+  }, [run, lesson])
   if (!results)
     return (
-      <Practice key={run.id} title={lesson.name} clef={lesson.clef} exercise={run.exercise} onExit={onExit}
+      <Practice key={run.id} title={lesson.name} clef={lesson.clef} exercise={run.exercise} careful={careful} onExit={onExit}
         onDone={(r, guided) => {
-          // Reviewing only the missed notes shouldn't count towards the lesson's best score.
-          // With the keys showing, a right answer doesn't prove the note was read, so only keep the misses.
-          recordRun(run.review || guided ? null : lesson.id, r.filter((o) => !guided || !o.clean).map((o) => ({ midis: o.step.notes.map((n) => n.midi), clean: o.clean })))
+          // Only a whole lesson, played without the keys showing, can be compared with other runs.
+          recordRun(lesson, r, !run.review && !guided)
           keepStorage()
           setResults(r)
           setGuided(guided)
         }} />
     )
   return (
-    <Results title={lesson.name} results={results} guided={guided} onExit={onExit}
+    <Results title={lesson.name} lessonId={lesson.id} results={results} guided={guided} review={run.review} onExit={onExit} onProgress={onProgress}
       onAgain={() => begin(generate(lesson) ?? first, false)}
-      onMissed={() => begin({ key: run.exercise.key, // On its own, a missed note has nothing held under it.
+      onRepeats={() => {
+        const exercise = practise(lesson)
+        if (exercise) begin(exercise, true)
+      }}
+      onMissed={() => begin({
+        key: run.exercise.key,
+        // On its own, a missed note has nothing held under it.
         steps: results.filter((r) => !r.clean).map(({ step: { notes, label } }) => ({ notes, label })) }, true)} />
   )
 }

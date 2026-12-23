@@ -1,13 +1,17 @@
 import { groups, lessons, type Group, type Lesson } from './music/lessons.ts'
 import { topics, type Topic } from './music/topics.ts'
 
-/** The part of the address after `#`. Lessons are `#/<lesson>` and groups `#/group/<group>`. Theory is `#/theory/<topic>`. */
+/**
+ * The part of the address after `#`. Lessons are `#/<lesson>`, with `#/<lesson>/repeats` for its
+ * repeated mistakes and `#/progress/<lesson>` for its charts, and groups `#/group/<group>`. Theory is `#/theory/<topic>`.
+ */
 export type Route =
   | { page: 'home' }
   | { page: 'settings' }
   | { page: 'group'; group: Group }
   | { page: 'theory'; topic?: Topic }
-  | { page: 'lesson'; lesson: Lesson }
+  | { page: 'progress'; lesson: Lesson }
+  | { page: 'lesson'; lesson: Lesson; repeats?: true }
 
 /** Anything unknown, such as an old bookmark, is the home page. */
 export function parseRoute(hash: string): Route {
@@ -18,9 +22,13 @@ export function parseRoute(hash: string): Route {
   if (topic) return { page: 'theory', topic }
   const group = groups.find((g) => path === `group/${g.id}`)
   if (group) return { page: 'group', group }
+  const charted = lessons.find((l) => path === `progress/${l.id}`)
+  if (charted) return { page: 'progress', lesson: charted }
+  const repeats = lessons.find((l) => path === `${l.id}/repeats`)
+  if (repeats) return { page: 'lesson', lesson: repeats, repeats: true }
   const lesson = lessons.find((l) => l.id === path)
   return lesson ? { page: 'lesson', lesson } : { page: 'home' }
 }
 
 /** Pages that lose nothing when an update reloads the app. */
-export const canReload = ({ page }: Route) => page === 'home' || page === 'group' || page === 'theory'
+export const canReload = ({ page }: Route) => page === 'home' || page === 'group' || page === 'theory' || page === 'progress'
