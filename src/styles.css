@@ -202,6 +202,8 @@ progress::-moz-progress-bar { background: var(--felt); }
 @keyframes accent { from, 40% { background: var(--felt); color: var(--on-felt); } }
 .panel { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1rem); padding: 0.75rem 1rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--ground); color: inherit; box-shadow: 0 8px 30px #0005; }
 .panel:popover-open, .panel[open] { display: grid; gap: 0.75rem; }
+/* Safari focuses the dialog itself when a button in it is tapped. The controls inside keep their own outlines. */
+dialog.panel:focus-visible { outline: none; }
 dialog.panel::backdrop { background: #0006; }
 .panel header, .panel footer, .tempo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .panel button { flex: none; }
