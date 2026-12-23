@@ -28,6 +28,10 @@ same detector the microphone uses. This is left out of production builds.
 - `src/audio/mic.ts`: microphone access and playback
 - `src/music/theory.ts`: pitches, chords and scales with correct spelling
 - `src/music/lessons.ts`: the lessons; add new ones to the list at the bottom
+- `src/data.ts`: what is saved, its version, and how it is checked when loaded
+- `src/store.ts`: saving and loading; `src/backup.ts` and `src/reminder.ts`: backup files and when to suggest one
+- `src/theme.ts`: applies the theme; the colours are in `src/styles.css`
+- `src/update.ts`: updates the installed app, but never during a lesson
 - `src/ui/`: React screens; `Staff.tsx` draws notation with VexFlow
 - `tests/`: `piano.ts` synthesizes piano-like audio for the detector tests
 

@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Detector } from '../audio/detector.ts'
 import { mic } from '../audio/mic.ts'
 import { fromMidi, fullName } from '../music/theory.ts'
-import { THEMES, type Data, type Theme } from '../data.ts'
+import type { Data } from '../data.ts'
 import { FLOORS, savingPaused, update, useData } from '../store.ts'
 import { BackupControls } from './BackupControls.tsx'
+import { ThemeSelect } from './ThemeSelect.tsx'
 import { meterLevel } from './Practice.tsx'
 import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
 
@@ -87,9 +88,7 @@ export function Settings({ onExit }: { onExit: () => void }) {
         <h2>Appearance</h2>
         <label className="row">
           <span>Theme<small>Match device follows its light or dark setting.</small></span>
-          <select value={data.theme} onChange={(e) => update({ theme: e.target.value as Theme })}>
-            {Object.entries(THEMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
+          <ThemeSelect />
         </label>
       </section>
 

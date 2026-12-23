@@ -2,11 +2,14 @@ import { memo, useMemo } from 'react'
 import { lessons, type Lesson } from '../music/lessons.ts'
 import { useData } from '../store.ts'
 import { Staff, staffLayout } from './Staff.tsx'
+import { ThemeSelect } from './ThemeSelect.tsx'
+import { useBackup } from './useBackup.ts'
 
 const groups = [...new Set(lessons.map((l) => l.group))]
 
 export function Home({ onPick, onSettings }: { onPick: (l: Lesson) => void; onSettings: () => void }) {
   const { lessons: scores } = useData()
+  const backup = useBackup()
   return (
     <main className="home">
       <header className="top">
@@ -14,7 +17,12 @@ export function Home({ onPick, onSettings }: { onPick: (l: Lesson) => void; onSe
           <h1>Piano Basics</h1>
           <p>Pick a lesson and play it on your piano. The music waits until you get each note right.</p>
         </div>
-        <button onClick={onSettings}>Settings</button>
+        <div className="tools">
+          <ThemeSelect />
+          <button className={backup.due ? 'primary' : undefined} onClick={backup.save} disabled={backup.paused}>Back up</button>
+          <button onClick={onSettings}>Settings</button>
+          <p role="status">{backup.due ?? backup.status}</p>
+        </div>
       </header>
       {groups.map((group) => (
         <section key={group}>
