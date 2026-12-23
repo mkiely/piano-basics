@@ -8,7 +8,7 @@ export interface Data {
   lessons: Record<string, { best: number; runs: number }>
   misses: Record<number, number>
 }
-const KEY = 'stave'
+const KEY = 'piano-basics'
 const defaults: Data = { length: 20, showNames: false, tuningCents: 0, sensitivity: 'normal', lessons: {}, misses: {} }
 
 function load(): Data {

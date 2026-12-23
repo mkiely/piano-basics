@@ -1,4 +1,4 @@
-# Stave
+# Piano Basics
 
 A web app for learning to read music at a real piano. It shows notes and chords on
 treble and bass staves, listens through the device microphone, and waits until the

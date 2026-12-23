@@ -11,7 +11,7 @@ export function Home({ onPick, onSettings }: { onPick: (l: Lesson) => void; onSe
     <main className="home">
       <header className="top">
         <div>
-          <h1>Stave</h1>
+          <h1>Piano Basics</h1>
           <p>Pick a lesson and play it on your piano. The music waits until you get each note right.</p>
         </div>
         <button onClick={onSettings}>Settings</button>

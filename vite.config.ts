@@ -11,9 +11,9 @@ export default defineConfig({
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], maximumFileSizeToCacheInBytes: 5_000_000 },
       manifest: {
-        name: 'Stave: piano reading practice',
-        short_name: 'Stave',
-        description: 'Learn to read music at a real piano. Stave listens through the microphone and waits for the right notes.',
+        name: 'Piano Basics',
+        short_name: 'Piano Basics',
+        description: 'Learn to read music at a real piano. Piano Basics listens through the microphone and waits for the right notes.',
         display: 'standalone',
         start_url: './',
         scope: './',

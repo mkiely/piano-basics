@@ -173,7 +173,7 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
         <div className="mic-gate">
           <p>{isMicError(micState)
             ? MIC_HELP[micState]
-            : 'Stave listens to your piano and moves on when you play the right notes. Sound is checked on this device and never recorded or sent.'}</p>
+            : 'Piano Basics listens to your piano and moves on when you play the right notes. Sound is checked on this device and never recorded or sent.'}</p>
           <button className="primary" onClick={startMic} disabled={micState === 'starting'}>
             {micState === 'starting' ? 'Waiting for permission…' : isMicError(micState) ? 'Try again' : simulated ? 'Start simulator' : 'Turn on microphone'}
           </button>
