@@ -45,6 +45,8 @@ What broke during tuning, and why the code looks the way it does:
 - A replayed note under the pedal can cancel its own fundamental, so its other overtones count too.
 - The previous chord's overtones swell as they fade, which looked like wrong high notes. Anything on
   an overtone of the current or previous notes is never reported as a mistake.
+- A note held for several steps does this the whole time, even in single-note steps, and each false alarm restarts the
+  background, which can swallow the right note. So lessons pass held notes to `setTarget`. Holding itself isn't checked.
 - So an extra note an octave above an expected one goes unnoticed. Known limit; lessons avoid it.
 - Small microphones lose low fundamentals, so low notes are judged by several overtones.
 - The metronome click lies entirely above `MAX_HZ`, so the detector can't hear it. Raising `MAX_HZ` or

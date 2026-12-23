@@ -261,6 +261,20 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .theory .alphabet li { display: grid; margin: 0; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--rule); font-size: clamp(1.5rem, 6vw, 2.25rem); line-height: 1.6; text-align: center; }
 .alphabet span:first-child { font-weight: 800; }
 
+.symbol, .bar-example { display: block; }
+.symbol svg, .bar-example svg { display: block; width: 100%; height: 100%; }
+.symbol { width: 2.5rem; margin: 0 auto; }
+.bar-example { width: 100%; max-width: 26rem; }
+.values { width: 100%; margin: 1rem 0; border-collapse: collapse; text-align: center; }
+.values th, .values td { padding: 0.25rem; border-bottom: 1px solid var(--rule); }
+.values th:first-child { text-align: left; }
+.halves { margin-top: 0.75rem; }
+.halves > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; margin-top: 0.375rem; }
+.halves > div > span + span { display: flex; height: 1.75rem; }
+.halves i { flex: 1; border: 1px solid var(--staff-line); background: var(--tint); }
+.bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.75rem 1.5rem; margin: 0.75rem 0; }
+.time { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.5rem 1.5rem; align-items: center; }
+
 /* Black on white, whatever the theme. Margins leave the paper size to the player, so both A4 and US Letter work. */
 @page { margin: 15mm; }
 @media print {
@@ -283,6 +297,10 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
   .circle { width: 13cm; }
   .circle, .alphabet li, .theory li, .theory p { break-inside: avoid; }
   .theory h2 { break-after: avoid; }
+  .theory section { margin-top: 1rem; }
+  .halves > div > span + span { height: 1.125rem; }
+  .bars, .time { grid-template-columns: 1fr 1fr; }
+  .bar-example, .values tr, .halves { break-inside: avoid; }
   .theory .alphabet li { font-size: 2.75rem; }
   .theory section + .sheet-each { margin-top: 0; break-before: page; }
 }

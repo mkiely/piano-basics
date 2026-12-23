@@ -61,7 +61,7 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
   useEffect(() => {
     if (!listening || !detector) return
     const current = steps[index]
-    detector.setTarget(current.notes.map((n) => n.midi), index ? steps[index - 1].notes.map((n) => n.midi) : [])
+    detector.setTarget(current.notes.map((n) => n.midi), index ? steps[index - 1].notes.map((n) => n.midi) : [], current.hold?.map((n) => n.midi))
     const buffer = new Float32Array(detector.size)
     const flats = key === 'F' || current.notes.some((n) => n.alter < 0)
     let last = ''
@@ -228,7 +228,7 @@ function message(step: Step, wrong: Note | null, present: number[], hinting: boo
     if (present.length) return `${present.length} of ${notes.length} heard. Hold them and add the rest.`
     return step.label && notes.length > 2 ? `Play ${describe(step)}, all ${notes.length} notes together` : 'Play both notes together'
   }
-  if (!wrong) return 'Play the highlighted note'
+  if (!wrong) return step.hold ? `Hold the ${step.hold[0].midi < 60 ? 'left' : 'right'} hand, play the highlighted note` : 'Play the highlighted note'
   const away = position(notes[0]) - position(wrong)
   const way = away > 0 ? 'higher' : 'lower'
   const count = Math.abs(away)

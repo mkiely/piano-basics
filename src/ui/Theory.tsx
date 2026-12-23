@@ -1,7 +1,10 @@
+import type { ReactNode } from 'react'
 import { topics, type Topic } from '../music/topics.ts'
 import { alphabetFrom } from '../music/theory.ts'
+import { COUNTING, DOTS, TIMES, VALUES } from '../music/rhythm.ts'
 import { Card } from './Card.tsx'
 import { CircleOfFifths } from './CircleOfFifths.tsx'
+import { BarExample, Symbol } from './Rhythm.tsx'
 
 /** The list of theory pages. */
 export function Theory({ onPick, onExit }: { onPick: (t: Topic) => void; onExit: () => void }) {
@@ -27,7 +30,7 @@ export function TheoryPage({ topic, onExit }: { topic: Topic; onExit: () => void
         <h1>{topic.name}</h1>
         <button className="end" onClick={() => print()}>Print</button>
       </header>
-      {topic.id === 'alphabet' ? <Alphabet /> : <Circle />}
+      {CONTENT[topic.id]()}
     </main>
   )
 }
@@ -88,3 +91,70 @@ const Circle = () => (
     </section>
   </>
 )
+
+const NoteValues = () => (
+  <>
+    <section>
+      <p>The shape of a note tells you how long it lasts. A rest is a silence, and there is one for each length.</p>
+      <table className="values">
+        <thead><tr><th>Name</th><th>Note</th><th>Rest</th><th>Lasts</th></tr></thead>
+        <tbody>
+          {VALUES.map((v) => (
+            <tr key={v.name}><th>{v.name}</th><td><Symbol length={v.length} /></td><td><Symbol length={v.rest} /></td><td>{v.beats}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p>Whole and half rests are the same block: a whole rest hangs from a line and a half rest sits on one.</p>
+      <p>These beats are for music that counts in quarter notes, which most beginner music does.</p>
+    </section>
+    <section>
+      <h2>Each one is half the last</h2>
+      <div className="halves">
+        {VALUES.map((v) => (
+          <div key={v.name}>
+            <span>{v.count} {v.plural}</span>
+            <span aria-hidden="true">{Array.from({ length: v.count }, (_, i) => <i key={i} />)}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+    <section className="sheet-each">
+      <h2>Counting</h2>
+      <p>Count the beats evenly, and say “and” (&amp;) halfway between them. For sixteenths, say “1 e and a”. Keep counting through rests.</p>
+      <div className="bars">{COUNTING.map((bar, i) => <BarExample key={i} bar={bar} />)}</div>
+    </section>
+    <section>
+      <h2>Dots and ties</h2>
+      <p>A dot after a note adds half its length again. A dotted half lasts 2 + 1 = 3 beats, and a dotted quarter 1 + ½ = 1½ beats.</p>
+      <div className="bars">{DOTS.map((bar, i) => <BarExample key={i} bar={bar} />)}</div>
+      <p>A tie is a curve joining two notes of the same pitch. Play the first and hold it for the length of both.</p>
+    </section>
+  </>
+)
+
+const TimeSignatures = () => (
+  <>
+    <section>
+      <p>Music is divided into bars, also called measures, by lines down the staff. The two numbers at the start say what fits in each bar.</p>
+      <ul>
+        <li><strong>The top number</strong> is how many beats to count in each bar.</li>
+        <li><strong>The bottom number</strong> is the note that gets one count: 2 for a half note, 4 for a quarter and 8 for an eighth.</li>
+      </ul>
+      <p>Any mix of notes and rests can fill a bar, as long as it adds up. The first beat of each bar is the strongest.</p>
+    </section>
+    {TIMES.map(({ name, bar, about }) => (
+      <section key={name} className="time">
+        <div><h2>{name}</h2><p>{about}</p></div>
+        <BarExample bar={bar} />
+      </section>
+    ))}
+    <section>
+      <h2>Try it</h2>
+      <p>Set the metronome's beats in a bar to match the top number, then count aloud with it. Clap on every 1.</p>
+    </section>
+  </>
+)
+
+const CONTENT: Record<Topic['id'], () => ReactNode> = {
+  alphabet: Alphabet, 'circle-of-fifths': Circle, 'note-values': NoteValues, 'time-signatures': TimeSignatures,
+}

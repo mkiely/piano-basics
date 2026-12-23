@@ -52,6 +52,7 @@ export class Detector {
   private base!: Float32Array
   private target: number[] = []
   private previous = new Set<number>()
+  private holding = false
   private settleUntil: number | null = null
   private needsBase = true
   private correctSince: number | null = null
@@ -73,10 +74,14 @@ export class Detector {
     this.setTarget([])
   }
 
-  /** Start waiting for `target`. `previous` holds the notes just played, which may still be ringing. */
-  setTarget(target: number[], previous: number[] = []) {
+  /**
+   * Start waiting for `target`. `previous` holds the notes just played, which may still be ringing.
+   * `held` are notes the player is keeping down. They ring on throughout, and aren't checked.
+   */
+  setTarget(target: number[], previous: number[] = [], held: number[] = []) {
     this.target = target
-    this.previous = new Set(previous)
+    this.previous = new Set([...previous, ...held])
+    this.holding = held.length > 0
     // Low notes and close bass chords need finer frequency resolution than the short window gives.
     const lowest = Math.min(...target, 127)
     this.spec = lowest < (target.length > 1 ? 55 : 48) ? this.long : this.short
@@ -171,7 +176,10 @@ export class Detector {
 
   private findWrong(fresh: Peak[], heard: number | null): number | null {
     if (this.target.length === 1) {
-      return heard !== null && heard !== this.target[0] && !this.previous.has(heard) ? heard : null
+      if (heard === null || heard === this.target[0] || this.previous.has(heard)) return null
+      // The overtones of held notes swell and fade for as long as they are down. Reporting one would also
+      // restart the background, which can swallow the right note.
+      return this.holding && this.overtone(heard) ? null : heard
     }
     const loudest = max(fresh.map((p) => p.amp))
     const rest = fresh.filter((p) => !this.target.some((n) => this.harmonicOf(p.f, n) > 0))
@@ -179,11 +187,15 @@ export class Detector {
     const extra = this.identify(rest)
     if (extra === null || this.target.includes(extra) || this.previous.has(extra)) return null
     // Overtones of these notes, or of the last chord still ringing, can look like a high note, so don't call that a mistake.
-    const overtone = [...this.target, ...this.previous].some((n) => {
-      const ratio = 2 ** ((extra - n) / 12)
+    return this.overtone(extra) ? null : extra
+  }
+
+  /** Does this note lie on an overtone of the expected notes, or of ones that may still be ringing? */
+  private overtone(midi: number): boolean {
+    return [...this.target, ...this.previous].some((n) => {
+      const ratio = 2 ** ((midi - n) / 12)
       return ratio > 1.5 && Math.abs(cents(ratio, Math.round(ratio))) < 60
     })
-    return overtone ? null : extra
   }
 
   private confirmWrong(candidate: number | null, now: number): number | null {

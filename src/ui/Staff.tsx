@@ -21,7 +21,7 @@ interface Props {
   label?: string
 }
 
-const ready = Promise.all([document.fonts.load('30px Bravura'), document.fonts.load('14px Academico')]).catch(() => {})
+export const musicFonts = Promise.all([document.fonts.load('30px Bravura'), document.fonts.load('14px Academico')]).catch(() => {})
 const ACC: Record<number, string> = { [-1]: 'b', 0: 'n', 1: '#' }
 
 // Drawn as CSS variables, so the music follows the theme without being redrawn.
@@ -55,7 +55,7 @@ export function Staff({ clef, music, steps, marks, present = [], wrong, names, l
   const width = given ?? measured
   const [fonts, setFonts] = useState(false)
 
-  useEffect(() => { void ready.then(() => setFonts(true)) }, [])
+  useEffect(() => { void musicFonts.then(() => setFonts(true)) }, [])
   useLayoutEffect(() => {
     if (given !== undefined) return
     const el = host.current!
@@ -126,7 +126,9 @@ export function Staff({ clef, music, steps, marks, present = [], wrong, names, l
           active.set(position(n), n.alter)
           return need
         })
-        drawNote(ctx, stave, kind, notes, step.notes.length > 1 ? 'w' : 'q', xAt(i), marksNeeded, notes.map(colour), colours.ink)
+        // Beside a held note, the moving hand's note looks like the ones that follow it.
+        const moving = step.hold && !step.hold.includes(notes[0])
+        drawNote(ctx, stave, kind, notes, step.notes.length > 1 && !moving ? 'w' : 'q', xAt(i), marksNeeded, notes.map(colour), colours.ink)
       }
       if (mark === 'current' && wrong) {
         const kind = clef === 'grand' ? (wrong.midi >= 60 ? 'treble' : 'bass') : clef

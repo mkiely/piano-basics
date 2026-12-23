@@ -68,6 +68,7 @@ function Session({ lesson, first, onExit }: { lesson: Lesson; first: Exercise; o
   return (
     <Results title={lesson.name} results={results} guided={guided} onExit={onExit}
       onAgain={() => begin(generate(lesson) ?? first, false)}
-      onMissed={() => begin({ key: run.exercise.key, steps: results.filter((r) => !r.clean).map((r) => r.step) }, true)} />
+      onMissed={() => begin({ key: run.exercise.key, // On its own, a missed note has nothing held under it.
+        steps: results.filter((r) => !r.clean).map(({ step: { notes, label } }) => ({ notes, label })) }, true)} />
   )
 }

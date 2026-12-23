@@ -3,7 +3,15 @@ import { chord, fullName, note, position, scale, transpose, type Note, type Qual
 
 /* Every exercise is generated from music theory rules. No songs are stored anywhere. */
 
-export interface Step { notes: Note[]; label?: string }
+export interface Step {
+  notes: Note[]
+  label?: string
+  /**
+   * Notes one hand keeps down while the other moves. They are in `notes` only on the step where they are struck.
+   * Holding can't be checked: a held note fades until it can't be heard.
+   */
+  hold?: Note[]
+}
 export type Clef = 'treble' | 'bass' | 'grand'
 export type KeyName = 'C' | 'G' | 'F' | 'D' | 'Am'
 export interface Exercise { key: KeyName; steps: Step[] }
@@ -21,6 +29,7 @@ export const groups = [
   { id: 'chords', name: 'Chords', blurb: 'Three or four notes together, and moving between them' },
   { id: 'intervals', name: 'Two notes at once', blurb: 'Hear and read the distance between two notes' },
   { id: 'scales', name: 'Scales and patterns', blurb: 'Notes in order, up and down the keys' },
+  { id: 'coordination', name: 'Hand coordination', blurb: 'Both hands taking turns, moving together and holding' },
 ] as const
 export type Group = (typeof groups)[number]
 
@@ -198,7 +207,7 @@ const interval = (id: string, name: string, blurb: string, sizes: number[]): Les
 // An upper note that sits on a harmonic of the lower one can't be told apart from it by ear.
 const MASKED = new Set([12, 19, 24, 28, 31, 34, 36])
 const together: Lesson = {
-  id: 'together', group: 'intervals', name: 'Hands together', blurb: 'One note in each hand, on both staves', clef: 'grand',
+  id: 'together', group: 'coordination', name: 'Hands together', blurb: 'One note in each hand, on both staves', clef: 'grand',
   generate: (ctx) => {
     const left = white('G2', 'A3').filter((n) => fits(ctx, [n]))
     const right = white('C4', 'F5').filter((n) => fits(ctx, [n]))
@@ -222,6 +231,9 @@ const scaleLesson = (id: string, name: string, blurb: string, clef: Clef, key: K
   },
 })
 
+/** Move a step or a skip away from place `at`, staying in the pool. */
+const wander = (ctx: Context, pool: Note[], at: number) => at + pick(ctx, [-2, -1, -1, 1, 1, 2].filter((m) => pool[at + m]))
+
 const fiveFinger: Lesson = {
   id: 'five-finger', group: 'scales', name: 'Five-finger patterns',
   blurb: 'Steps and skips without moving your right hand', clef: 'treble',
@@ -232,13 +244,107 @@ const fiveFinger: Lesson = {
     return {
       key: 'C',
       steps: fill(ctx.length, (_, i) => {
-        if (i) {
-          const moves = [-2, -1, -1, 1, 1, 2].filter((m) => pool[at + m])
-          at += pick(ctx, moves)
-        }
+        if (i) at = wander(ctx, pool, at)
         return { notes: [pool[at]] }
       }),
     }
+  },
+}
+
+// Five keys under each hand, neither hand moving.
+const LEFT_FIVE = white('C3', 'G3')
+const RIGHT_FIVE = white('C4', 'G4')
+
+const alternating: Lesson = {
+  id: 'alternating', group: 'coordination', name: 'Taking turns',
+  blurb: 'One note at a time, left then right', clef: 'grand',
+  generate: (ctx) => {
+    if (!fits(ctx, [...LEFT_FIVE, ...RIGHT_FIVE])) return null
+    const hands = [LEFT_FIVE, RIGHT_FIVE].map((pool) => ({ pool, at: Math.floor(ctx.random() * pool.length) }))
+    return {
+      key: 'C',
+      steps: Array.from({ length: ctx.length }, (_, i) => {
+        const hand = hands[i % 2]
+        hand.at = wander(ctx, hand.pool, hand.at)
+        return { notes: [hand.pool[hand.at]] }
+      }),
+    }
+  },
+}
+
+/**
+ * Where the two thumbs start. They must be an even number of letters apart: the gap grows by two each time,
+ * so it then skips every octave and twelfth, which the detector can't confirm (see MASKED).
+ */
+const THUMBS = [['A3', 'C4'], ['B3', 'D4'], ['F3', 'C4'], ['G3', 'D4'], ['A3', 'E4']]
+const contrary: Lesson = {
+  id: 'contrary', group: 'coordination', name: 'Opposite directions',
+  blurb: 'Hands move apart and back, using the same fingers', clef: 'grand',
+  generate: (ctx) => {
+    const keys = white('B2', 'B4')
+    const places = THUMBS.map(([left, right]) => {
+      const from = (name: string) => keys.findIndex((n) => n.midi === note(name).midi)
+      return [0, 1, 2, 3, 4].map((finger): Step => ({ notes: [keys[from(left) - finger], keys[from(right) + finger]] }))
+    }).filter((place) => fits(ctx, place.flatMap((s) => s.notes)))
+    if (!places.length) return null
+    const place = pick(ctx, places)
+    const steps = [place[0]]
+    while (steps.length < chordCount(ctx)) {
+      const reach = pick(ctx, [2, 3, 4])
+      steps.push(...place.slice(1, reach + 1), ...place.slice(0, reach).reverse())
+    }
+    return { key: 'C', steps }
+  },
+}
+
+/** Four steps for each thing held: one to strike it, then the other hand moves. */
+const HELD_STEPS = 4
+
+const chordMelody: Lesson = {
+  id: 'chord-melody', group: 'coordination', name: 'Chord, then melody',
+  blurb: 'Hold a left-hand chord while the right hand plays', clef: 'grand',
+  generate: (ctx) => {
+    // One shape for each chord, as near C3 as the keyboard allows and all on the bass staff.
+    const shapes = SWITCHING.flatMap(([root, quality]) =>
+      [2, 3].flatMap((octave) => [0, 1, 2].map((inversion): Step => chord(note(root + octave), quality, inversion)))
+        .filter((s) => s.notes[0].midi >= 45 && s.notes[2].midi < 60 && fits(ctx, s.notes))
+        .sort((a, b) => Math.abs(a.notes[0].midi - 48) - Math.abs(b.notes[0].midi - 48)).slice(0, 1))
+    if (shapes.length < FEWEST_CHORDS || !fits(ctx, RIGHT_FIVE)) return null
+    const steps: Step[] = []
+    let last: Step | undefined
+    while (steps.length < ctx.length) {
+      const { notes: hold, label } = (last = pick(ctx, shapes.filter((s) => s !== last)))
+      steps.push({ notes: hold, label, hold })
+      // Start on a note of the chord, so the two hands sound right together.
+      let at = pick(ctx, RIGHT_FIVE.flatMap((n, i) => (hold.some((h) => h.letter === n.letter) ? [i] : [])))
+      for (let i = 1; i < HELD_STEPS; i++) {
+        steps.push({ notes: [RIGHT_FIVE[at]], hold })
+        at = wander(ctx, RIGHT_FIVE, at)
+      }
+    }
+    return { key: 'C', steps }
+  },
+}
+
+const holding: Lesson = {
+  id: 'holding', group: 'coordination', name: 'Hold and move',
+  blurb: 'One hand keeps a note down while the other plays', clef: 'grand',
+  generate: (ctx) => {
+    if (!fits(ctx, [...LEFT_FIVE, ...RIGHT_FIVE])) return null
+    const steps: Step[] = []
+    for (let turn = 0; steps.length < ctx.length; turn++) {
+      const [still, moving] = turn % 2 ? [RIGHT_FIVE, LEFT_FIVE] : [LEFT_FIVE, RIGHT_FIVE]
+      const held = pick(ctx, still)
+      const hold = [held]
+      // The two are struck together, so the detector has to be able to tell them apart.
+      let at = pick(ctx, moving.flatMap((n, i) => (MASKED.has(Math.abs(n.midi - held.midi)) ? [] : [i])))
+      steps.push({ notes: [held, moving[at]].sort((a, b) => a.midi - b.midi), hold })
+      for (let i = 1; i < HELD_STEPS; i++) {
+        at = wander(ctx, moving, at)
+        steps.push({ notes: [moving[at]], hold })
+      }
+    }
+    return { key: 'C', steps }
   },
 }
 
@@ -264,7 +370,6 @@ export const lessons: Lesson[] = [
   interval('seconds-thirds', 'Steps and skips', '2nds and 3rds', [2, 3]),
   interval('fourths-fifths', '4ths and 5ths', 'Open sounds, wider reach', [4, 5]),
   interval('intervals', 'All intervals', 'Anything from a 2nd to a 7th', [2, 3, 4, 5, 6, 7]),
-  together,
   fiveFinger,
   scaleLesson('c-major', 'C major', 'Right hand, one octave', 'treble', 'C', 'C4'),
   scaleLesson('c-major-left', 'C major, left hand', 'One octave on the bass staff', 'bass', 'C', 'C3'),
@@ -272,6 +377,11 @@ export const lessons: Lesson[] = [
   scaleLesson('f-major', 'F major', 'One flat', 'treble', 'F', 'F4'),
   scaleLesson('d-major', 'D major', 'Two sharps', 'treble', 'D', 'D4'),
   scaleLesson('a-minor', 'A harmonic minor', 'Listen for the raised G', 'treble', 'Am', 'A4', 'harmonicMinor'),
+  alternating,
+  together,
+  contrary,
+  chordMelody,
+  holding,
 ]
 
 export const describe = (step: Step) => step.label ?? step.notes.map(fullName).join(' + ')

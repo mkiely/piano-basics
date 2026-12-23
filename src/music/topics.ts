@@ -2,5 +2,7 @@
 export const topics = [
   { id: 'alphabet', name: 'Music alphabet', blurb: 'Forwards, backwards and in skips, from each letter' },
   { id: 'circle-of-fifths', name: 'Circle of fifths', blurb: 'Every key, its sharps or flats, and its neighbours' },
+  { id: 'note-values', name: 'Note values', blurb: 'How long notes and rests last, and how to count them' },
+  { id: 'time-signatures', name: 'Time signatures', blurb: 'What the two numbers mean, and how each one feels' },
 ] as const
 export type Topic = (typeof topics)[number]
