@@ -4,6 +4,7 @@ import { mic, simulated } from '../audio/mic.ts'
 import { describe, type Clef, type Exercise, type Step } from '../music/lessons.ts'
 import { pianoRange } from '../piano.ts'
 import { fromMidi, fullName, pitchName, position, type Note } from '../music/theory.ts'
+import { ActiveTime } from '../practice-time.ts'
 import { StepClock, type Outcome } from '../progress.ts'
 import { FLOORS, update, useData } from '../store.ts'
 import { keepAwake } from '../wake.ts'
@@ -15,11 +16,15 @@ import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts
 interface Props { title: string; clef: Clef; exercise: Exercise;
   /** Which steps the player keeps getting wrong. */
   careful?: boolean[]
+  /** Of the time the player set, if any. */
+  minutesLeft: number | null
+  /** Called often, with the practice time since the last call. */
+  onTime: (ms: number) => void
   onDone: (results: Outcome[], guided: boolean) => void; onExit: () => void }
 
 const NONE: number[] = []
 
-export function Practice({ title, clef, exercise, careful, onDone, onExit }: Props) {
+export function Practice({ title, clef, exercise, careful, minutesLeft, onTime, onDone, onExit }: Props) {
   const { steps, key } = exercise
   const data = useData()
   const [micState, startMic] = useMic()
@@ -31,12 +36,15 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
   const [revealed, setRevealed] = useState(false)
   const [sounding, setSounding] = useState(false)
   const [silent, setSilent] = useState(false)
+  const [idle, setIdle] = useState(false)
   const [shown, setShown] = useState(0)
   const meter = useRef<HTMLSpanElement>(null)
   // True once any note was played with the strip kept open.
   const guided = useRef(false)
   const done = useRef(onDone)
   done.current = onDone
+  const spend = useRef(onTime)
+  spend.current = onTime
 
   const step = steps[index] as Step | undefined
   const listening = micState === 'on' && !sounding && !!step
@@ -45,6 +53,8 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
   keysOpen.current = data.keysOpen
   const clock = useRef<StepClock>(null!)
   clock.current ??= new StepClock()
+  const practice = useRef<ActiveTime>(null!)
+  practice.current ??= new ActiveTime()
   // About the current step. Kept out of state because nothing on screen needs them.
   const wrongs = useRef<Note[]>([])
   const helped = useRef(false)
@@ -52,6 +62,7 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
     if (keysOpen.current) guided.current = true
     const result = { clean, skipped, helped: helped.current, wrong: wrongs.current, ms: clock.current.lap(performance.now(), !skipped) }
     setResults((r) => [...r, result])
+    spend.current(practice.current.take())
     wrongs.current = []
     helped.current = false
     setIndex((i) => i + 1)
@@ -70,6 +81,38 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
     [micState, data.tuningCents, data.sensitivity],
   )
 
+  // Practice time also counts while a note is played aloud, unlike the time for each step.
+  const practising = micState === 'on' && !!step
+  /** Something was played or tapped, so the player is there. */
+  const active = useCallback(() => {
+    const now = performance.now()
+    if (!practice.current.running) clock.current.run(now)
+    practice.current.active(now)
+    setIdle(false)
+  }, [])
+  useEffect(() => {
+    if (!practising) return
+    const end = () => {
+      const now = performance.now()
+      practice.current.stop(now)
+      clock.current.pause(now)
+      spend.current(practice.current.take())
+    }
+    // Straight away, because a phone may stop the page before React gets to it.
+    const hide = () => { if (document.hidden) end() }
+    practice.current.run(performance.now())
+    document.addEventListener('visibilitychange', hide)
+    document.addEventListener('pointerdown', active)
+    document.addEventListener('keydown', active)
+    return () => {
+      document.removeEventListener('visibilitychange', hide)
+      document.removeEventListener('pointerdown', active)
+      document.removeEventListener('keydown', active)
+      end()
+      setIdle(false)
+    }
+  }, [practising, active])
+
   useEffect(() => {
     if (!listening || !detector) return
     const current = steps[index]
@@ -84,6 +127,16 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
       setSilent(mic.silent)
       const r = detector.process(buffer, performance.now())
       if (meter.current) meter.current.style.transform = `scaleX(${meterLevel(r.level)})`
+      const chordHeard = current.notes.length > 1 && r.present.join() !== last
+      if (r.correct || r.wrong !== null || (chordHeard && r.present.length)) active()
+      else {
+        const ended = practice.current.idle(performance.now())
+        if (ended !== null) {
+          watch.pause(ended)
+          spend.current(practice.current.take())
+          setIdle(true)
+        }
+      }
       if (r.correct) {
         clearInterval(timer)
         advance(cleanRef.current)
@@ -95,7 +148,7 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
         setWrong(heard)
         setMistakes((m) => m + 1)
       }
-      if (current.notes.length > 1 && r.present.join() !== last) {
+      if (chordHeard) {
         last = r.present.join()
         setPresent(r.present)
       }
@@ -104,7 +157,7 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
       clearInterval(timer)
       watch.pause(performance.now())
     }
-  }, [listening, detector, index, steps, key, advance])
+  }, [listening, detector, index, steps, key, advance, active])
 
   useEffect(() => {
     if (index < steps.length) return
@@ -112,8 +165,9 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
     return () => clearTimeout(t)
   }, [index, steps, results])
 
-  // From the moment the mic is asked for, while the tap that asked still counts.
-  const inUse = micState === 'starting' || micState === 'on'
+  // From the moment the mic is asked for, while the tap that asked still counts. When nobody is playing, the screen may go
+  // to sleep. The mic stays on until then, so that a note can start things again.
+  const inUse = (micState === 'starting' || micState === 'on') && !idle
   const [needsTap, setNeedsTap] = useState(false)
   useEffect(() => (inUse ? keepAwake(setNeedsTap) : undefined), [inUse])
 
@@ -180,8 +234,9 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
       <header className="bar">
         <button className="quiet" onClick={onExit} aria-label="Lessons">← <span>Lessons</span></button>
         <h1>{title}</h1>
-        <span className="count">{Math.min(index + 1, steps.length)} / {steps.length}</span>
+        <span className="count">{Math.min(index + 1, steps.length)} / {steps.length}{minutesLeft !== null && <small>{minutesLeft ? `${minutesLeft} min left` : "Time's up"}</small>}</span>
       </header>
+      {minutesLeft !== null && <span className="left" aria-hidden="true">{minutesLeft ? `${minutesLeft} min` : "Time's up"}</span>}
       <progress value={index} max={steps.length} aria-label="Lesson progress" />
 
       {simulated && <p className="notice">Simulator: the microphone is not used. Click the keys to play. <a href={`./${location.hash}`}>Use the microphone instead</a></p>}
@@ -210,7 +265,7 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
       {micState === 'on' ? (
         <>
           <p className="feedback" role="status" data-tone={wrong ? 'bad' : undefined}>
-            {!step ? 'Done' : sounding ? 'Listen…' : `${careful?.[index] && !wrong && !hinting && !present.length && !step.hold ? 'Take care. ' : ''}${message(step, wrong, present, hinting)}`}
+            {!step ? 'Done' : idle ? 'Paused. Play a note or tap to carry on.' : sounding ? 'Listen…' : `${careful?.[index] && !wrong && !hinting && !present.length && !step.hold ? 'Take care. ' : ''}${message(step, wrong, present, hinting)}`}
           </p>
           <div className="actions">
             <button onClick={() => setRevealed(true)} disabled={showKeys || !step}>Show {step && step.notes.length > 1 ? 'keys' : 'key'}</button>

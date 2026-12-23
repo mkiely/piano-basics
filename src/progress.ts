@@ -31,7 +31,8 @@ export class StepClock {
 
   run(now: number) { this.since ??= now }
   pause(now: number) {
-    if (this.since !== null) this.total += now - this.since
+    // An idle pause is dated back, perhaps to before the clock last started.
+    if (this.since !== null) this.total += Math.max(0, now - this.since)
     this.since = null
   }
   /** End a step. A time needs a right answer at both ends, so the first step and any next to a skip have none. */

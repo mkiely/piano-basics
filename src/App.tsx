@@ -3,7 +3,8 @@ import { groups, type Context, type Exercise, type Group as GroupInfo, type Less
 import { pianoRange } from './piano.ts'
 import { mistakeKey, practiseRepeats, repeated, type Outcome } from './progress.ts'
 import { parseRoute } from './route.ts'
-import { getData, keepStorage, recordRun, useProfiles } from './store.ts'
+import { getData, keepStorage, recordPractice, recordRun, currentProfile, useProfiles } from './store.ts'
+import { getTimer, minutesLeft, runTimer, stopTimer, useTimer } from './timer.ts'
 import { Group } from './ui/Group.tsx'
 import { Home } from './ui/Home.tsx'
 import { Practice } from './ui/Practice.tsx'
@@ -11,6 +12,7 @@ import { Progress } from './ui/Progress.tsx'
 import { Results } from './ui/Results.tsx'
 import { Settings } from './ui/Settings.tsx'
 import { Theory, TheoryPage } from './ui/Theory.tsx'
+import { Time } from './ui/Time.tsx'
 
 const context = (): Context => {
   const data = getData()
@@ -34,7 +36,8 @@ export function App() {
   const route = useRoute()
   const { current } = useProfiles()
   if (route.page === 'settings') return <Settings onExit={() => go('')} />
-  if (route.page === 'home') return <Home onPick={(g) => go(`group/${g.id}`)} onTheory={() => go('theory')} onSettings={() => go('settings')} />
+  if (route.page === 'time') return <Time onExit={() => go('')} />
+  if (route.page === 'home') return <Home onPick={(g) => go(`group/${g.id}`)} onTheory={() => go('theory')} onTime={() => go('time')} onSettings={() => go('settings')} />
   if (route.page === 'theory')
     return route.topic
       ? <TheoryPage topic={route.topic} onExit={() => go('theory')} />
@@ -45,7 +48,7 @@ export function App() {
   if (route.page === 'lesson') {
     const repeats = !!route.repeats
     const first = repeats ? practise(lesson) : generate(lesson)
-    if (first) return <Session key={`${current} ${lesson.id} ${repeats}`} lesson={lesson} first={first} repeats={repeats} onExit={repeats ? toProgress : toGroup} onProgress={toProgress} />
+    if (first) return <Session key={`${current} ${lesson.id} ${repeats}`} player={current} lesson={lesson} first={first} repeats={repeats} onExit={repeats ? toProgress : toGroup} onProgress={toProgress} />
     // The piano is too small for it, which the group page says.
     if (!repeats) return <LessonGroup group={groups.find((g) => g.id === lesson.group)!} />
   }
@@ -55,12 +58,21 @@ export function App() {
 const LessonGroup = ({ group }: { group: GroupInfo }) =>
   <Group group={group} onPick={(l) => go(l.id)} onProgress={(l) => go(`progress/${l.id}`)} onExit={() => go('')} />
 
-interface SessionProps { lesson: Lesson; first: Exercise; repeats: boolean; onExit: () => void; onProgress: () => void }
+interface SessionProps { player: string; lesson: Lesson; first: Exercise; repeats: boolean; onExit: () => void; onProgress: () => void }
 
-function Session({ lesson, first, repeats, onExit, onProgress }: SessionProps) {
+function Session({ player, lesson, first, repeats, onExit, onProgress }: SessionProps) {
   const [run, setRun] = useState(() => ({ id: 0, review: repeats, exercise: first }))
   const [results, setResults] = useState<Outcome[] | null>(null)
   const [guided, setGuided] = useState(false)
+  const timer = useTimer(player)
+  /** The minutes that were set, once a lesson ends with the time up. */
+  const [timeUp, setTimeUp] = useState<number | null>(null)
+  const spend = (ms: number) => {
+    // This player's profile may have just been deleted in another window.
+    if (player !== currentProfile()) return
+    recordPractice(lesson.id, ms)
+    runTimer(player, ms)
+  }
   const begin = (exercise: Exercise, review: boolean) => {
     setResults(null)
     setRun((r) => ({ id: r.id + 1, review, exercise }))
@@ -74,17 +86,21 @@ function Session({ lesson, first, repeats, onExit, onProgress }: SessionProps) {
   }, [run, lesson])
   if (!results)
     return (
-      <Practice key={run.id} title={lesson.name} clef={lesson.clef} exercise={run.exercise} careful={careful} onExit={onExit}
+      <Practice key={run.id} title={lesson.name} clef={lesson.clef} exercise={run.exercise} careful={careful} minutesLeft={timer && minutesLeft(timer)} onTime={spend} onExit={onExit}
         onDone={(r, guided) => {
           // Only a whole lesson, played without the keys showing, can be compared with other runs.
           recordRun(lesson, r, !run.review && !guided)
           keepStorage()
           setResults(r)
           setGuided(guided)
+          const now = getTimer(player)
+          const up = !!now && minutesLeft(now) === 0
+          setTimeUp(up ? now.minutes : null)
+          if (up) stopTimer()
         }} />
     )
   return (
-    <Results title={lesson.name} lessonId={lesson.id} results={results} guided={guided} review={run.review} onExit={onExit} onProgress={onProgress}
+    <Results title={lesson.name} lessonId={lesson.id} results={results} guided={guided} review={run.review} timeUp={timeUp} onExit={onExit} onProgress={onProgress}
       onAgain={() => begin(generate(lesson) ?? first, false)}
       onRepeats={() => {
         const exercise = practise(lesson)

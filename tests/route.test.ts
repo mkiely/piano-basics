@@ -12,6 +12,7 @@ test('finds every group and lesson by address', () => {
   }
   for (const topic of topics) expect(parseRoute(`#/theory/${topic.id}`)).toEqual({ page: 'theory', topic })
   expect(parseRoute('#/theory')).toEqual({ page: 'theory' })
+  expect(parseRoute('#/time')).toEqual({ page: 'time' })
   expect(parseRoute('#/settings')).toEqual({ page: 'settings' })
 })
 test('unknown addresses open the home page', () => {
@@ -22,6 +23,6 @@ test('every group has lessons', () => {
 })
 test('updates may reload the menus, but not a lesson or the settings', () => {
   const reloads = (hash: string) => canReload(parseRoute(hash))
-  expect(['#/', '#/group/chords', '#/theory', '#/theory/alphabet', '#/progress/bass'].map(reloads)).toEqual([true, true, true, true, true])
+  expect(['#/', '#/group/chords', '#/theory', '#/theory/alphabet', '#/progress/bass', '#/time'].map(reloads)).toEqual([true, true, true, true, true, true])
   expect(['#/first-notes', '#/first-notes/repeats', '#/settings'].map(reloads)).toEqual([false, false, false])
 })

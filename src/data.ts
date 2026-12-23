@@ -1,6 +1,7 @@
 /** What the app saves, and how to check it. No browser APIs here. */
 import { isBlack } from './music/theory.ts'
 import { SIZES } from './piano.ts'
+import { isDay, MOST_DAYS, type Days, type Times } from './practice-time.ts'
 import { FORGET_AFTER, isMistakeKey, isNoteCode, MOST_RUNS, type Mistakes, type Run } from './progress.ts'
 
 export const THEMES = { device: 'Match device', light: 'Light', dark: 'Dark', paper: 'Warm paper', contrast: 'High contrast' }
@@ -38,20 +39,26 @@ export interface Data {
   /** Finished runs of each lesson, oldest first. */
   history: Record<string, Run[]>
   mistakes: Mistakes
+  /** Time spent in each lesson, ever. Includes lessons left early. */
+  practised: Times
+  /** The same for each of the latest days. */
+  days: Days
 }
 
 /**
  * Version of the saved data. Data from before versions existed counts as 0 and has the same shape as 1.
- * 2 added `history` and `mistakes`. 3 split one entry into the device's and one for each profile.
+ * 2 added `history` and `mistakes`. 3 split one entry into the device's and one for each profile. 4 added `practised` and `days`.
  * Raise it, and convert older data at the top of `readData`, when a saved value changes meaning.
  * A new setting only needs a default and a check. Raise it for new history too, as 2 did: an older copy of the app that is
  * still open leaves out what it doesn't know, and would save without it.
  */
-export const VERSION = 3
+export const VERSION = 4
 
+/** What "Clear progress" goes back to. */
+export const noProgress = { lessons: {}, misses: {}, history: {}, mistakes: {}, practised: {}, days: {} }
 export const defaults: Data = {
   theme: 'device', length: 20, showNames: false, showReferences: false, markRepeats: true, keysOpen: false, showFingers: false, tuningCents: 0, sensitivity: 'normal',
-  keys: 88, lowest: 21, metronomeOn: false, tempo: 72, beatsPerBar: 4, accent: true, clickSound: true, lessons: {}, misses: {}, history: {}, mistakes: {},
+  keys: 88, lowest: 21, metronomeOn: false, tempo: 72, beatsPerBar: 4, accent: true, clickSound: true, ...noProgress,
 }
 
 export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -60,7 +67,7 @@ const within = (low: number, high: number) => (v: unknown) => typeof v === 'numb
 const wholeWithin = (low: number, high: number) => (v: unknown) => Number.isInteger(v) && within(low, high)(v)
 const count = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0
 
-type Collection = 'lessons' | 'misses' | 'history' | 'mistakes'
+type Collection = keyof typeof noProgress
 const settings: { [K in Exclude<keyof Data, Collection>]: (v: unknown) => boolean } = {
   theme: (v) => typeof v === 'string' && Object.hasOwn(THEMES, v),
   length: (v) => v === 10 || v === 20 || v === 40,
@@ -88,6 +95,8 @@ const isPlayed = ([name, v]: [string, unknown]) => isNoteCode(name) && isRecord(
 const isMistake = (key: string, v: unknown) => isMistakeKey(key) && isRecord(v) && positive(v.missed) && positive(v.runs)
   && wholeWithin(0, FORGET_AFTER - 1)(v.streak) && (v.label === undefined || typeof v.label === 'string')
   && Array.isArray(v.lessons) && v.lessons.every((l) => typeof l === 'string') && isRecord(v.played) && Object.entries(v.played).every(isPlayed)
+
+const isTimes = (v: unknown): v is Times => isRecord(v) && Object.values(v).every(positive)
 
 export interface Reading {
   data: Data
@@ -132,6 +141,8 @@ export function readData(value: unknown): Reading {
     return [id, good.slice(-MOST_RUNS).map(({ at, steps, clean, ms }) => ({ at, steps, clean, ms }))]
   }))
   data.mistakes = Object.fromEntries(entries('mistakes', isMistake))
+  data.practised = Object.fromEntries(entries('practised', (_, v) => positive(v)))
+  data.days = Object.fromEntries(entries('days', (day, v) => isDay(day) && isTimes(v)).slice(-MOST_DAYS))
   return { data: data as unknown as Data, newer: typeof version === 'number' && version > VERSION, damaged }
 }
 
@@ -158,7 +169,7 @@ const isTime = within(0, 8.64e15)
 
 export const totalRuns = (data: Pick<Data, 'lessons'>) => Object.values(data.lessons).reduce((sum, l) => sum + l.runs, 0)
 /** Nothing has been played, so nothing is lost by replacing it. */
-export const isUnused = ({ lessons, misses, history, mistakes }: Personal) => [lessons, misses, history, mistakes].every((c) => !Object.keys(c).length)
+export const isUnused = (data: Personal) => Object.keys(noProgress).every((c) => !Object.keys(data[c as Collection]).length)
 
 export function readProfile(value: unknown): Omit<Reading, 'data'> & { profile: Profile } {
   const { data, newer, damaged } = readData(value)

@@ -32,6 +32,16 @@ describe('timing a step', () => {
     expect(clock.lap(3000, true)).toBeNull()
     expect(clock.lap(4000, true)).toBe(1000)
   })
+  test('leaves out a walk away, which is paused for later than it happened', () => {
+    const clock = new StepClock()
+    clock.run(0)
+    clock.lap(1000, true)
+    clock.pause(16_000) // noticed at 61 s
+    clock.run(600_000)
+    expect(clock.lap(601_000, true)).toBe(16_000)
+    clock.pause(600_500) // dated before the clock last started
+    expect(clock.lap(700_000, true)).toBe(0)
+  })
   test('starting or pausing twice changes nothing', () => {
     const clock = new StepClock()
     clock.run(0); clock.lap(0, true); clock.run(500); clock.pause(1000); clock.pause(5000)
