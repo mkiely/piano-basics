@@ -1,0 +1,63 @@
+# Piano Basics
+
+A web app that teaches music reading by listening to a real piano through the microphone.
+`README.md` describes the source layout.
+
+## Constraints
+
+- Microphone only, no MIDI: some major browsers block it.
+- No built-in songs, to avoid copyright problems. Exercises are generated from theory rules.
+- Audio is analysed on the device and never recorded or sent.
+- Main targets are phones and tablets in **landscape**. A playing session must never need
+  scrolling. Menus and settings may scroll.
+- Notation is drawn by VexFlow.
+- Pushing `main` publishes the app through GitHub Pages (`.github/workflows/deploy.yml`).
+
+## Commands
+
+- `npm run dev`; `.claude/launch.json` runs it on port 5183.
+- `npm test`: about 7 s. Files run in parallel, so split slow tests into separate files.
+- `npm run build`: includes the type-check. It can run at the same time as the tests.
+
+## Testing the microphone
+
+- `/?sim` (dev only) plays the on-screen keys into the detector and **never opens the microphone**.
+  Use the plain URL to test the mic.
+- To test the real mic path without a mic, replace `navigator.mediaDevices.getUserMedia` in the page
+  with one that returns a `MediaStreamAudioDestinationNode`'s stream, then play oscillators into it.
+- The mic stops whenever the page is hidden. Some automated screenshot tools hide the page for a
+  moment, so a mic that looks "off" afterwards is expected.
+- Pages in background tabs don't get resize events, so the staff may not draw there.
+- Settings persist in `localStorage` under `piano-basics`. "Always show" keys can stay on from an
+  earlier check. Clear the entry before and after testing.
+- Synthesized sound isn't proof that a real piano works.
+
+## Note detector (`src/audio/detector.ts`)
+
+It checks for the notes the lesson expects; it doesn't transcribe. The numbers were tuned against
+`tests/piano.ts`, then tried on a real piano, so change them only with a failing test first. Turn
+each real misheard note into a test.
+
+What broke during tuning, and why the code looks the way it does:
+
+- Shared overtones can fake a missing chord note (E3 and G3 together look like C3). Only overtones
+  that no other expected note could make count as evidence.
+- A replayed note under the pedal can cancel its own fundamental, so its other overtones count too.
+- The previous chord's overtones swell as they fade, which looked like wrong high notes. Anything on
+  an overtone of the current or previous notes is never reported as a mistake.
+- So an extra note an octave above an expected one goes unnoticed. Known limit; lessons avoid it.
+- Small microphones lose low fundamentals, so low notes are judged by several overtones.
+
+## Browser and layout traps
+
+- Open the microphone before creating the `AudioContext`. This is a precaution for Safari, which may
+  change sample rate when capture starts.
+- Echo cancellation, noise suppression and auto gain stay off: they treat held notes as noise.
+- Safari asks for the mic on every visit unless the player sets it to Allow for the site. Code can't
+  change that.
+- `fit()` in `Practice.tsx` sizes the music. Notes per line deliberately ignore the keyboard strip, so
+  opening it doesn't move the player's place.
+- Feedback text has a fixed height so that a longer message doesn't resize the music.
+- Check practice at 667x325, 844x340, 932x365, 1024x700, 1180x750 and 390x664, with the keys open.
+  Both staves with the keys open at 667x325 is the tightest case.
+- `Stave` in the code is VexFlow's class, not the app's old name. Don't bulk-rename it.
