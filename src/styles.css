@@ -293,6 +293,15 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .circle circle, .circle line { fill: none; stroke: var(--staff-line); }
 .circle circle:first-child { fill: var(--sheet); }
 .circle text { fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.key-diagram { display: block; width: min(100%, 34rem); margin: 1rem auto; }
+.key-diagram text { fill: var(--ink); font-weight: 600; text-anchor: middle; }
+.key-diagram path { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.key-diagram rect { stroke: var(--key-line); }
+.key-diagram .white rect { fill: var(--key-white); }
+.key-diagram .white text { fill: var(--key-text); }
+.key-diagram .black rect { fill: var(--key-black); }
+.key-diagram .black text { fill: var(--key-white); }
+.theory section > ol:not(.alphabet) { margin: 0; padding-left: 1.5rem; }
 .alphabet { margin: 1rem 0; padding: 0; list-style: none; }
 .theory .alphabet li { display: grid; margin: 0; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--rule); font-size: clamp(1.5rem, 6vw, 2.25rem); line-height: 1.6; text-align: center; }
 .alphabet span:first-child { font-weight: 800; }
@@ -323,6 +332,10 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
     --soft: #000000;
     --rule: #000000;
     --staff-line: #000000;
+    --key-white: #ffffff;
+    --key-black: #000000;
+    --key-line: #000000;
+    --key-text: #000000;
   }
   /* A theory page fits on one sheet, or one for each .sheet-each. */
   body { font-size: 11pt; line-height: 1.4; }
@@ -331,7 +344,8 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
   .bar { display: block; }
   .bar h1 { font-size: 1.75rem; }
   .circle { width: 13cm; }
-  .circle, .alphabet li, .theory li, .theory p { break-inside: avoid; }
+  .key-diagram { width: 9.5cm; margin: 0.5rem auto; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .circle, .key-diagram, .alphabet li, .theory li, .theory p { break-inside: avoid; }
   .theory h2 { break-after: avoid; }
   .theory section { margin-top: 1rem; }
   .halves > div > span + span { height: 1.125rem; }
