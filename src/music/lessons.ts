@@ -127,6 +127,47 @@ const progression: Lesson = {
   },
 }
 
+const SWITCHING: [string, Quality][] = [['C', 'major'], ['G', 'major'], ['A', 'minor'], ['F', 'major']]
+const distance = (a: Step, b: Step) => a.notes.reduce((sum, n, i) => sum + Math.abs(n.midi - b.notes[i].midi), 0)
+
+/** One shape for each of the four chords, with the least movement between them that the keyboard allows. */
+function closestShapes(ctx: Context): Step[] | null {
+  // B3 to F5 stays on or next to the treble staff.
+  const shapes = SWITCHING.map(([root, quality]) =>
+    [3, 4, 5].flatMap((octave) => [0, 1, 2].map((inversion): Step => chord(note(root + octave), quality, inversion)))
+      .filter((s) => s.notes[0].midi >= 59 && s.notes[2].midi <= 77 && fits(ctx, s.notes)))
+  const sets = shapes.reduce<Step[][]>((all, options) => all.flatMap((set) => options.map((o) => [...set, o])), [[]])
+  const movement = (set: Step[]) => set.reduce((sum, a, i) => sum + set.slice(i + 1).reduce((s, b) => s + distance(a, b), 0), 0)
+  const height = (set: Step[]) => set.reduce((sum, s) => sum + s.notes[0].midi, 0)
+  // Several sets tie. The lowest has C in its plain root position on most pianos.
+  return sets.sort((a, b) => movement(a) - movement(b) || height(a) - height(b)).at(0) ?? null
+}
+
+const switching: Lesson = {
+  id: 'chord-switching', group: 'chords', name: 'Chord switching',
+  blurb: 'C, G, Am and F: back and forth in pairs, then in sequence', clef: 'treble',
+  generate: (ctx) => {
+    const shapes = closestShapes(ctx)
+    if (!shapes) return null
+    const shuffle = <T,>(items: T[]) => {
+      const left = [...items]
+      return items.map(() => left.splice(Math.floor(ctx.random() * left.length), 1)[0])
+    }
+    // The four switches the sequence needs come first, then the other two if the session is long enough.
+    const pairs = [...shuffle([[0, 1], [1, 2], [2, 3], [3, 0]]), ...shuffle([[0, 2], [1, 3]])].slice(0, Math.max(2, Math.ceil(ctx.length / 5)))
+    const order: number[] = []
+    for (const pair of pairs) {
+      // Never ask for the chord just played.
+      const [a, b] = pair.includes(order.at(-1)!) ? (pair[0] === order.at(-1) ? [pair[1], pair[0]] : pair) : shuffle(pair)
+      order.push(a, b, a, b)
+    }
+    // Then round and round, joining in after the last chord.
+    const rounds = Math.max(1, Math.ceil((ctx.length - order.length) / SWITCHING.length))
+    for (let i = 0; i < rounds * SWITCHING.length; i++) order.push((order.at(-1)! + 1) % SWITCHING.length)
+    return { key: 'C', steps: order.map((i) => shapes[i]) }
+  },
+}
+
 const broken: Lesson = {
   id: 'broken', group: 'chords', name: 'Broken chords', blurb: 'The same triads, one note at a time', clef: 'treble',
   generate: (ctx) => {
@@ -216,6 +257,7 @@ export const lessons: Lesson[] = [
   chords('minor', 'Minor triads', 'Root position, right hand', 'treble', ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4'], ['minor']),
   chords('left-triads', 'Left-hand triads', 'Major and minor on the bass staff', 'bass', ['C3', 'D3', 'E3', 'F3', 'G3'], ['major', 'minor']),
   chords('inversions', 'Inversions', 'The same chords in a different order', 'treble', ['C4', 'D4', 'E4', 'F4', 'G4'], ['major', 'minor'], [0, 1, 2]),
+  switching,
   progression,
   chords('sevenths', 'Seventh chords', 'Four notes that want to resolve', 'treble', ['C4', 'D4', 'E4', 'F4', 'G4', 'A4'], ['dom7']),
   broken,
