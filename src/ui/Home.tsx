@@ -1,12 +1,14 @@
 import { useMemo } from 'react'
 import { groups, lessons, sample, type Group } from '../music/lessons.ts'
+import { topics } from '../music/topics.ts'
 import { pianoRange } from '../piano.ts'
 import { useData } from '../store.ts'
+import { Card } from './Card.tsx'
 import { Preview } from './Preview.tsx'
 import { ThemeSelect } from './ThemeSelect.tsx'
 import { useBackup } from './useBackup.ts'
 
-export function Home({ onPick, onSettings }: { onPick: (g: Group) => void; onSettings: () => void }) {
+export function Home({ onPick, onTheory, onSettings }: { onPick: (g: Group) => void; onTheory: () => void; onSettings: () => void }) {
   const { low, high } = pianoRange(useData())
   const backup = useBackup()
   const items = useMemo(() => groups.map((group) => {
@@ -33,18 +35,17 @@ export function Home({ onPick, onSettings }: { onPick: (g: Group) => void; onSet
       </header>
       <ul className="list">
         {items.map(({ group, total, fitting, preview }) => (
-          <li key={group.id}>
-            {/* Always opens, even if nothing fits the piano: the group page gives the reasons. */}
-            <button className="lesson" onClick={() => onPick(group)}>
-              {preview && <Preview clef={preview.clef} exercise={preview.exercise} />}
-              <span className="text">
-                <strong>{group.name}</strong>
-                <span>{group.blurb}</span>
-                <span>{fitting < total ? `${fitting} of ${total} lessons fit your piano` : `${total} lessons`}</span>
-              </span>
-            </button>
-          </li>
+          // Always opens, even if nothing fits the piano: the group page gives the reasons.
+          <Card key={group.id} name={group.name} onPick={() => onPick(group)}
+            preview={preview && <Preview clef={preview.clef} exercise={preview.exercise} />}>
+            <span>{group.blurb}</span>
+            <span>{fitting < total ? `${fitting} of ${total} lessons fit your piano` : `${total} lessons`}</span>
+          </Card>
         ))}
+        <Card name="Theory" onPick={onTheory} preview={<span className="preview letters" aria-hidden="true">A B C D</span>}>
+          <span>To read or print, away from the piano</span>
+          <span>{topics.length} pages</span>
+        </Card>
       </ul>
     </main>
   )

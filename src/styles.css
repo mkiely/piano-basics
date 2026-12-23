@@ -134,6 +134,7 @@ button.quiet { background: none; border-color: transparent; padding: 0 0.5rem; m
 .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 0.75rem; margin-top: 1.5rem; }
 .lesson { display: flex; align-items: center; gap: 1rem; width: 100%; height: 100%; padding: 0.5rem 0.75rem; text-align: left; font-weight: 400; }
 .preview { flex: 0 0 8.5rem; }
+.letters { font-size: 1.5rem; font-weight: 700; text-align: center; white-space: nowrap; }
 .text { display: grid; line-height: 1.35; }
 .text > span { color: var(--muted); font-size: 0.9375rem; }
 .lesson:disabled strong { color: var(--muted); }
@@ -144,6 +145,7 @@ button.quiet { background: none; border-color: transparent; padding: 0 0.5rem; m
 .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem; }
 .bar h1 { font-size: 1.0625rem; text-align: center; }
 .bar > :first-child { justify-self: start; }
+.bar > .end { justify-self: end; }
 .count { justify-self: end; color: var(--muted); font-variant-numeric: tabular-nums; }
 progress { appearance: none; display: block; width: 100%; height: 4px; margin: 0.75rem 0 1.25rem; border: 0; border-radius: 2px; background: var(--rule); overflow: hidden; }
 progress::-webkit-progress-bar { background: var(--rule); }
@@ -245,3 +247,39 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .big small { display: block; font-size: 1.125rem; font-weight: 500; letter-spacing: 0; color: var(--muted); }
 .missed { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.25rem; margin: 0.5rem 0 1.5rem; font-size: 1.25rem; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.theory { max-width: 46rem; }
+.theory section, .theory > p { margin-top: 1.5rem; }
+.theory section li { margin-top: 0.625rem; }
+.circle { display: block; width: min(100%, 34rem); margin: 1rem auto 0; }
+.circle circle, .circle line { fill: none; stroke: var(--staff-line); }
+.circle circle:first-child { fill: var(--sheet); }
+.circle text { fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.alphabet { margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.alphabet li { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--rule); font-size: clamp(1.5rem, 6vw, 2.25rem); line-height: 1.6; text-align: center; }
+.alphabet span:first-child { font-weight: 800; }
+
+/* Black on white, whatever the theme. Margins leave the paper size to the player, so both A4 and US Letter work. */
+@page { margin: 15mm; }
+@media print {
+  :root[data-theme] {
+    color-scheme: light;
+    --ground: #ffffff;
+    --sheet: #ffffff;
+    --ink: #000000;
+    --muted: #000000;
+    --soft: #000000;
+    --rule: #000000;
+    --staff-line: #000000;
+  }
+  /* Each theory page fits on one sheet. */
+  body { font-size: 11pt; line-height: 1.4; }
+  button { display: none; }
+  main { max-width: none; padding: 0; }
+  .bar { display: block; }
+  .bar h1 { font-size: 1.75rem; }
+  .circle { width: 13cm; }
+  .circle, .alphabet li, .theory li, .theory p { break-inside: avoid; }
+  .theory h2 { break-after: avoid; }
+  .alphabet li { font-size: 2.75rem; }
+}

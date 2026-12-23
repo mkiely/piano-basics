@@ -8,6 +8,7 @@ import { Home } from './ui/Home.tsx'
 import { Practice, type Outcome } from './ui/Practice.tsx'
 import { Results } from './ui/Results.tsx'
 import { Settings } from './ui/Settings.tsx'
+import { Theory, TheoryPage } from './ui/Theory.tsx'
 
 const generate = (lesson: Lesson) => {
   const data = getData()
@@ -29,7 +30,11 @@ const go = (path: string) => { location.hash = `/${path}` }
 export function App() {
   const route = useRoute()
   if (route.page === 'settings') return <Settings onExit={() => go('')} />
-  if (route.page === 'home') return <Home onPick={(g) => go(`group/${g.id}`)} onSettings={() => go('settings')} />
+  if (route.page === 'home') return <Home onPick={(g) => go(`group/${g.id}`)} onTheory={() => go('theory')} onSettings={() => go('settings')} />
+  if (route.page === 'theory')
+    return route.topic
+      ? <TheoryPage topic={route.topic} onExit={() => go('theory')} />
+      : <Theory onPick={(t) => go(`theory/${t.id}`)} onExit={() => go('')} />
   if (route.page === 'lesson') {
     const { lesson } = route
     // Null when the piano is too small for it. The group page below says so.

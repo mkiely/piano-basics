@@ -3,6 +3,7 @@ import { lessons, sample, type Group as LessonGroup, type Lesson } from '../musi
 import { fromMidi, fullName } from '../music/theory.ts'
 import { pianoRange } from '../piano.ts'
 import { useData } from '../store.ts'
+import { Card } from './Card.tsx'
 import { Preview } from './Preview.tsx'
 
 /** The lessons of one group. */
@@ -24,16 +25,11 @@ export function Group({ group, onPick, onExit }: { group: LessonGroup; onPick: (
         {items.map(({ lesson, exercise }) => {
           const best = data.lessons[lesson.id]?.best
           return (
-            <li key={lesson.id}>
-              <button className="lesson" onClick={() => onPick(lesson)} disabled={!exercise}>
-                {exercise && <Preview clef={lesson.clef} exercise={exercise} />}
-                <span className="text">
-                  <strong>{lesson.name}</strong>
-                  <span>{exercise ? lesson.blurb : `Needs keys beyond your piano's ${fullName(fromMidi(low))} to ${fullName(fromMidi(high))}`}</span>
-                  {best !== undefined && <span className="score">Best {best}%</span>}
-                </span>
-              </button>
-            </li>
+            <Card key={lesson.id} name={lesson.name} disabled={!exercise} onPick={() => onPick(lesson)}
+              preview={exercise && <Preview clef={lesson.clef} exercise={exercise} />}>
+              <span>{exercise ? lesson.blurb : `Needs keys beyond your piano's ${fullName(fromMidi(low))} to ${fullName(fromMidi(high))}`}</span>
+              {best !== undefined && <span className="score">Best {best}%</span>}
+            </Card>
           )
         })}
       </ul>

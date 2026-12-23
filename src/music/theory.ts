@@ -72,3 +72,24 @@ const BLACK = new Set([1, 3, 6, 8, 10])
 export const isBlack = (midi: number) => BLACK.has(midi % 12)
 
 export const frequency = (midi: number, tuningCents = 0) => 440 * 2 ** ((midi - 69) / 12 + tuningCents / 1200)
+
+/** A major key and its relative minor, which share a key signature. */
+export interface KeyPair {
+  major: Note
+  minor: Note
+  /** How many sharps, or flats when negative. */
+  signature: number
+}
+/** Twelve places clockwise from C. Three of them have two spellings, the simpler first. */
+export const circleOfFifths: KeyPair[][] = Array.from({ length: 12 }, (_, place) =>
+  [place, place - 12].filter((n) => Math.abs(n) <= 7).sort((a, b) => Math.abs(a) - Math.abs(b)).map((n) => {
+    const major = transpose(note('C4'), n * 4, n * 7)
+    return { major, minor: transpose(major, -2, -3), signature: n }
+  }))
+
+/** The seven letters in order, beginning with any of them. */
+export function alphabetFrom(start: string): string[] {
+  const letters = [...'ABCDEFG']
+  const at = letters.indexOf(start)
+  return [...letters.slice(at), ...letters.slice(0, at)]
+}
