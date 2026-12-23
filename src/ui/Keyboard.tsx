@@ -1,28 +1,28 @@
 const BLACK = new Set([1, 3, 6, 8, 10])
 const isBlack = (m: number) => BLACK.has(m % 12)
 
-interface Props { low: number; high: number; show?: number[]; heard?: number[]; onPlay?: (midi: number) => void }
+interface Props { low: number; high: number; minOctaves: number; show?: number[]; onPlay?: (midi: number) => void }
 
-export function Keyboard({ low, high, show = [], heard = [], onPlay }: Props) {
-  let from = low
-  let to = high
-  while (from % 12 !== 0) from--
-  while (to % 12 !== 11) to++
+export function Keyboard({ low, high, minOctaves, show = [], onPlay }: Props) {
+  let from = low - (low % 12)
+  let to = high + 11 - (high % 12)
+  // Add octaves towards the middle of the piano so keys keep a natural shape on wide screens.
+  while ((to - from + 1) / 12 < minOctaves) {
+    if (from >= 60) from -= 12
+    else to += 12
+  }
   const keys = Array.from({ length: to - from + 1 }, (_, i) => from + i)
   const whites = keys.filter((m) => !isBlack(m))
-  const state = (m: number) => (heard.includes(m) ? 'heard' : show.includes(m) ? 'show' : undefined)
-  const props = (m: number) => ({ 'data-midi': m, 'data-state': state(m), onPointerDown: onPlay && (() => onPlay(m)) })
+  const unit = 100 / whites.length
+  const props = (m: number) => ({ 'data-midi': m, 'data-state': show.includes(m) ? 'show' : undefined, onPointerDown: onPlay && (() => onPlay(m)) })
   return (
-    <svg className="keyboard" viewBox={`0 0 ${whites.length * 20} 84`} role="img" aria-label="Piano keyboard">
+    <div className="keyboard" role="img" aria-label="Piano keyboard">
       {whites.map((m, i) => (
-        <g key={m}>
-          <rect className="white" x={i * 20 + 0.5} y={0.5} width={19} height={83} rx={2} {...props(m)} />
-          {m === 60 && <text x={i * 20 + 10} y={78} textAnchor="middle">C4</text>}
-        </g>
+        <span key={m} className="white" style={{ left: `${i * unit}%`, width: `${unit}%` }} {...props(m)}>{m === 60 && 'C4'}</span>
       ))}
       {keys.filter(isBlack).map((m) => (
-        <rect key={m} className="black" x={whites.indexOf(m - 1) * 20 + 14} y={0.5} width={12} height={52} rx={1.5} {...props(m)} />
+        <span key={m} className="black" style={{ left: `${(whites.indexOf(m - 1) + 0.7) * unit}%`, width: `${0.6 * unit}%` }} {...props(m)} />
       ))}
-    </svg>
+    </div>
   )
 }

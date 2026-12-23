@@ -4,7 +4,7 @@ import { mic } from '../audio/mic.ts'
 import { fromMidi, fullName } from '../music/theory.ts'
 import { FLOORS, update, useData, type Data } from '../store.ts'
 import { meterLevel } from './Practice.tsx'
-import { isMicError, MIC_HELP, silentHelp, useMic } from './useMic.ts'
+import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
 
 export function Settings({ onExit }: { onExit: () => void }) {
   const data = useData()
@@ -64,6 +64,7 @@ export function Settings({ onExit }: { onExit: () => void }) {
             <button className="primary" onClick={start} disabled={state === 'starting'}>Test microphone</button>
           </>
         )}
+        {safariTip && <p className="tip">{safariTip}</p>}
         <label className="row">
           <span>Sensitivity<small>Raise it if quiet notes are missed. Lower it if the room is noisy.</small></span>
           <select value={data.sensitivity} onChange={(e) => update({ sensitivity: e.target.value as Data['sensitivity'] })}>

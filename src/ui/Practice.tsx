@@ -3,13 +3,13 @@ import { Detector } from '../audio/detector.ts'
 import { mic, simulated } from '../audio/mic.ts'
 import { describe, type Clef, type Exercise, type Step } from '../music/lessons.ts'
 import { fromMidi, fullName, pitchName, position, type Note } from '../music/theory.ts'
-import { FLOORS, useData } from '../store.ts'
+import { FLOORS, update, useData } from '../store.ts'
 import { Keyboard } from './Keyboard.tsx'
-import { leadIn, Staff, type Mark } from './Staff.tsx'
-import { isMicError, MIC_HELP, silentHelp, useMic } from './useMic.ts'
+import { leadIn, Staff, staffLayout, type Mark } from './Staff.tsx'
+import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
 
 export interface Outcome { step: Step; clean: boolean }
-interface Props { title: string; clef: Clef; exercise: Exercise; onDone: (results: Outcome[]) => void; onExit: () => void }
+interface Props { title: string; clef: Clef; exercise: Exercise; onDone: (results: Outcome[], guided: boolean) => void; onExit: () => void }
 
 const NONE: number[] = []
 
@@ -25,15 +25,20 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
   const [revealed, setRevealed] = useState(false)
   const [sounding, setSounding] = useState(false)
   const [silent, setSilent] = useState(false)
-  const [page, setPage] = useState(0)
+  const [shown, setShown] = useState(0)
   const meter = useRef<HTMLSpanElement>(null)
+  // True once any note was played with the strip kept open.
+  const guided = useRef(false)
   const done = useRef(onDone)
   done.current = onDone
 
   const step = steps[index] as Step | undefined
   const listening = micState === 'on' && !sounding && !!step
 
+  const keysOpen = useRef(data.keysOpen)
+  keysOpen.current = data.keysOpen
   const advance = useCallback((clean: boolean) => {
+    if (keysOpen.current) guided.current = true
     setResults((r) => [...r, clean])
     setIndex((i) => i + 1)
     setPresent(NONE)
@@ -82,7 +87,7 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
 
   useEffect(() => {
     if (index < steps.length) return
-    const t = setTimeout(() => done.current(steps.map((s, i) => ({ step: s, clean: results[i] }))), 700)
+    const t = setTimeout(() => done.current(steps.map((s, i) => ({ step: s, clean: results[i] })), guided.current), 700)
     return () => clearTimeout(t)
   }, [index, steps, results])
 
@@ -94,19 +99,26 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
 
   // Lines of music. Let the last green note show before turning the page.
   const box = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
+  const [{ width, height }, setSize] = useState({ width: 0, height: 0 })
   useEffect(() => {
-    const observer = new ResizeObserver(([e]) => setWidth(e.contentRect.width))
+    const observer = new ResizeObserver(([e]) => setSize({ width: Math.floor(e.contentRect.width), height: Math.floor(e.contentRect.height) }))
     observer.observe(box.current!)
     return () => observer.disconnect()
   }, [])
-  const scale = width > 620 ? 1.5 : 1.15
-  const perPage = Math.max(2, Math.min(8, Math.floor((width / scale - leadIn(key) - 28) / (steps[0].notes.length > 1 ? 58 : 54))))
-  const wantedPage = Math.min(Math.floor(index / perPage), Math.floor((steps.length - 1) / perPage))
+  const hasText = data.showNames || steps.some((s) => s.label)
+  const layout = useMemo(() => staffLayout(clef, steps, hasText), [clef, steps, hasText])
+  const { perPage, scale } = fit(width, height, {
+    units: layout.height,
+    lead: leadIn(key) + (clef === 'grand' ? 28 : 12),
+    column: steps[0].notes.length === 1 ? 44 : data.showNames ? 64 : 52,
+    total: steps.length,
+  })
+  // Follows the index with a delay, so a resize re-flows at once but a page turn waits.
   useEffect(() => {
-    const t = setTimeout(() => setPage(wantedPage), 350)
+    const t = setTimeout(() => setShown(index), 350)
     return () => clearTimeout(t)
-  }, [wantedPage])
+  }, [index])
+  const page = Math.floor(Math.min(shown, steps.length - 1) / perPage)
 
   const start = page * perPage
   const visible = useMemo(() => {
@@ -124,6 +136,7 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
   )
 
   const hinting = revealed || mistakes >= 3
+  const showKeys = hinting || data.keysOpen
   const all = useMemo(() => steps.flatMap((s) => s.notes.map((n) => n.midi)), [steps])
 
   const hear = () => {
@@ -143,27 +156,30 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
       </header>
       <progress value={index} max={steps.length} aria-label="Lesson progress" />
 
+      {simulated && <p className="notice">Simulator: the microphone is not used. Click the keys to play. <a href={`./${location.hash}`}>Use the microphone instead</a></p>}
+      {micState === 'on' && silent && <p className="notice" role="alert">{silentHelp()}</p>}
+
       <div className="sheet" ref={box}>
-        {width > 0 && (
-          <Staff clef={clef} music={key} steps={visible} marks={marks} present={present} wrong={wrong}
+        {width > 0 && height > 0 && (
+          <Staff clef={clef} music={key} steps={visible} marks={marks} present={present} wrong={wrong} layout={layout} width={width}
             names={data.showNames} labels scale={scale} label={`Music staff, item ${Math.min(index + 1, steps.length)} of ${steps.length}`} />
         )}
       </div>
 
-      {simulated && <p className="notice">Simulator: the microphone is not used. Click the keys below to play. <a href={`./${location.hash}`}>Use the microphone instead</a></p>}
+      {(showKeys || simulated) && micState === 'on' && (
+        <Keyboard low={Math.min(...all)} high={Math.max(...all)} minOctaves={width >= 600 ? 3 : 1}
+          show={showKeys && step ? step.notes.map((n) => n.midi) : NONE}
+          onPlay={simulated ? (m) => mic.sound([m], 2.5) : undefined} />
+      )}
+
       {micState === 'on' ? (
         <>
-          {silent && <p className="notice" role="alert">{silentHelp()}</p>}
           <p className="feedback" role="status" data-tone={wrong ? 'bad' : undefined}>
             {!step ? 'Done' : sounding ? 'Listen…' : message(step, wrong, present, hinting)}
           </p>
-          {(hinting || simulated) && step && (
-            <Keyboard low={Math.min(...all)} high={Math.max(...all)}
-              show={hinting ? step.notes.map((n) => n.midi) : NONE}
-              onPlay={simulated ? (m) => mic.sound([m], 2.5) : undefined} />
-          )}
           <div className="actions">
-            <button onClick={() => setRevealed(true)} disabled={hinting || !step}>Show the {step && step.notes.length > 1 ? 'keys' : 'key'}</button>
+            <button onClick={() => setRevealed(true)} disabled={showKeys || !step}>Show {step && step.notes.length > 1 ? 'keys' : 'key'}</button>
+            <button aria-pressed={data.keysOpen} onClick={() => update({ keysOpen: !data.keysOpen })}>Always show</button>
             <button onClick={hear} disabled={sounding || !step}>Hear it</button>
             <button onClick={() => advance(false)} disabled={sounding || !step}>Skip</button>
           </div>
@@ -173,14 +189,30 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
         <div className="mic-gate">
           <p>{isMicError(micState)
             ? MIC_HELP[micState]
-            : 'Piano Basics listens to your piano and moves on when you play the right notes. Sound is checked on this device and never recorded or sent.'}</p>
+            : 'Piano Basics listens to your piano and moves on when you play the right notes. Sound is checked on this device and never recorded or sent.'}
+            {safariTip && !isMicError(micState) && <small>{safariTip}</small>}</p>
           <button className="primary" onClick={startMic} disabled={micState === 'starting'}>
-            {micState === 'starting' ? 'Waiting for permission…' : isMicError(micState) ? 'Try again' : simulated ? 'Start simulator' : 'Turn on microphone'}
+            {micState === 'starting' ? 'Starting…' : isMicError(micState) ? 'Try again' : simulated ? 'Start simulator' : 'Turn on microphone'}
           </button>
         </div>
       )}
     </main>
   )
+}
+
+interface Needs { units: number; lead: number; column: number; total: number }
+
+/**
+ * Make the music as large as the space allows while keeping enough notes in view to read ahead.
+ * The number per line ignores the keyboard strip, so opening it never moves the player's place.
+ */
+function fit(width: number, height: number, { units, lead, column, total }: Needs) {
+  if (!width || !height) return { perPage: 1, scale: 1 }
+  const [fewest, most] = width >= 600 ? [6, 8] : [4, 5]
+  const widest = width / (lead + Math.min(fewest, total) * column)
+  const roomy = Math.min(widest, (window.innerHeight - 90) / units)
+  const perPage = Math.max(1, Math.min(total, most, Math.max(fewest, Math.floor((width / roomy - lead) / column))))
+  return { perPage, scale: Math.max(0.5, Math.min(width / (lead + perPage * column), height / units)) }
 }
 
 export const meterLevel = (rms: number) => Math.max(0, Math.min(1, 1 + Math.log10(rms + 1e-6) / 3.2))

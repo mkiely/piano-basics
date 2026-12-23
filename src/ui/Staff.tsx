@@ -15,6 +15,9 @@ interface Props {
   names?: boolean
   labels?: boolean
   scale?: number
+  layout: StaffLayout
+  /** Width in pixels. Measured from the page when left out. */
+  width?: number
   label?: string
 }
 
@@ -40,21 +43,42 @@ function useColours() {
 /** Space taken by the clef and key signature before the first note, in staff units. */
 export const leadIn = (music: KeyName) => 62 + Object.keys(signature[music]).length * 11
 
-export function Staff({ clef, music, steps, marks, present = [], wrong, names, labels, scale = 1, label }: Props) {
+export interface StaffLayout { top: number; height: number }
+
+// Staff positions (see `position`) of the outer lines.
+const TREBLE = { top: 38, bottom: 30 }
+const BASS = { top: 26, bottom: 18 }
+const STAFF_HEIGHT = 40
+/** From the top line of the treble staff to the top line of the bass staff. */
+const GRAND_STEP = 98
+
+/** Smallest height that fits every note in the exercise, in staff units. */
+export function staffLayout(clef: Clef, steps: Step[], text: boolean): StaffLayout {
+  const all = steps.flatMap((s) => s.notes.map(position))
+  const upper = clef === 'bass' ? BASS : TREBLE
+  const lower = clef === 'treble' ? TREBLE : BASS
+  const top = Math.max(22, (Math.max(...all) - upper.top) * 5 + 12) + (text ? 18 : 0)
+  const bottom = Math.max(24, (lower.bottom - Math.min(...all)) * 5 + 12)
+  return { top, height: top + (clef === 'grand' ? GRAND_STEP : 0) + STAFF_HEIGHT + bottom }
+}
+
+export function Staff({ clef, music, steps, marks, present = [], wrong, names, labels, scale = 1, layout, width: given, label }: Props) {
   const host = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
+  const [measured, setMeasured] = useState(0)
+  const width = given ?? measured
   const [fonts, setFonts] = useState(false)
   const colours = useColours()
 
   useEffect(() => { void ready.then(() => setFonts(true)) }, [])
   useLayoutEffect(() => {
+    if (given !== undefined) return
     const el = host.current!
-    const observer = new ResizeObserver(([e]) => setWidth(Math.floor(e.contentRect.width)))
+    const observer = new ResizeObserver(([e]) => setMeasured(Math.floor(e.contentRect.width)))
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [given])
 
-  const height = clef === 'grand' ? 268 : 158
+  const { top, height } = layout
   useLayoutEffect(() => {
     const el = host.current!
     el.replaceChildren()
@@ -78,8 +102,8 @@ export function Staff({ clef, music, steps, marks, present = [], wrong, names, l
       staves[kind] = s
     }
     // VexFlow leaves 40 units above the top line.
-    if (clef !== 'bass') addStave('treble', 16)
-    if (clef !== 'treble') addStave('bass', clef === 'grand' ? 126 : 16)
+    if (clef !== 'bass') addStave('treble', top - 40)
+    if (clef !== 'treble') addStave('bass', top - 40 + (clef === 'grand' ? GRAND_STEP : 0))
 
     const lead = leadIn(music) + inset
     const column = (w - lead - 8) / steps.length
@@ -88,8 +112,8 @@ export function Staff({ clef, music, steps, marks, present = [], wrong, names, l
     if (current >= 0) {
       ctx.save()
       ctx.setFillStyle(colours.tint)
-      const band = Math.min(column, 92)
-      ctx.fillRect(xAt(current) - band / 2, 4, band, height - 8)
+      const band = Math.min(column, 66)
+      ctx.fillRect(xAt(current) - band / 2, 0, band, height)
       ctx.restore()
     }
     Object.values(staves).forEach((s) => s.draw())
@@ -120,20 +144,23 @@ export function Staff({ clef, music, steps, marks, present = [], wrong, names, l
       }
       if (mark === 'current' && wrong) {
         const kind = clef === 'grand' ? (wrong.midi >= 60 ? 'treble' : 'bass') : clef
-        const [low, high] = kind === 'treble' ? [53, 88] : [33, 67]
-        if (wrong.midi >= low && wrong.midi <= high)
-          drawNote(ctx, staves[kind]!, kind, [wrong], step.notes.length > 1 ? 'w' : 'q', xAt(i) + 27, [shown(wrong) !== wrong.alter], [colours.bad], colours.ink)
+        // Leave it off when it would fall outside the drawing or into the other staff.
+        const at = position(wrong)
+        const line = kind === 'treble' ? TREBLE.top : BASS.top
+        const y = top + (kind === 'bass' && clef === 'grand' ? GRAND_STEP : 0) + (line - at) * 5
+        if (y > 6 && y < height - 6)
+          drawNote(ctx, staves[kind]!, kind, [wrong], step.notes.length > 1 ? 'w' : 'q', xAt(i) + Math.min(27, column / 2), [shown(wrong) !== wrong.alter], [colours.bad], colours.ink)
       }
       const text = names ? step.notes.map(fullName).join(' ') : labels ? step.label : undefined
       if (text) {
         ctx.save()
         ctx.setFont('system-ui, sans-serif', names && step.notes.length > 2 ? 9 : 12, 'bold')
         ctx.setFillStyle(mark === 'missed' ? colours.soft : colours.ink)
-        ctx.fillText(text, xAt(i) - ctx.measureText(text).width / 2, 17)
+        ctx.fillText(text, xAt(i) - ctx.measureText(text).width / 2, 13)
         ctx.restore()
       }
     })
-  }, [width, fonts, colours, clef, music, steps, marks, present, wrong, names, labels, scale, height])
+  }, [width, fonts, colours, clef, music, steps, marks, present, wrong, names, labels, scale, top, height])
 
   return <div ref={host} className="staff" role="img" aria-label={label ?? 'Music staff'} style={{ height: height * scale }} />
 }

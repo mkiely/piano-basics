@@ -3,13 +3,15 @@ import { useSyncExternalStore } from 'react'
 export interface Data {
   length: number
   showNames: boolean
+  /** Keep the keyboard strip open, showing the key for every note. */
+  keysOpen: boolean
   tuningCents: number
   sensitivity: 'low' | 'normal' | 'high'
   lessons: Record<string, { best: number; runs: number }>
   misses: Record<number, number>
 }
 const KEY = 'piano-basics'
-const defaults: Data = { length: 20, showNames: false, tuningCents: 0, sensitivity: 'normal', lessons: {}, misses: {} }
+const defaults: Data = { length: 20, showNames: false, keysOpen: false, tuningCents: 0, sensitivity: 'normal', lessons: {}, misses: {} }
 
 function load(): Data {
   try {
@@ -34,6 +36,7 @@ export const useData = () =>
 
 export const FLOORS = { low: 0.003, normal: 0.0008, high: 0.0003 }
 
+/** `lessonId` is null for runs that shouldn't set a best score. */
 export function recordRun(lessonId: string | null, results: { midis: number[]; clean: boolean }[]) {
   const misses = { ...data.misses }
   for (const { midis, clean } of results)

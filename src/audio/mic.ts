@@ -11,6 +11,7 @@ class Mic {
   // Held so the browser can't garbage-collect it mid-lesson.
   private source: MediaStreamAudioSourceNode | null = null
   private lastSound = 0
+  private allowed = false
   private starting: Promise<void> | null = null
   private idle: ReturnType<typeof setTimeout> | undefined
   /** Called when the browser or system takes the microphone away. */
@@ -25,6 +26,17 @@ class Mic {
    */
   get silent() { return !simulated && this.running && performance.now() - this.lastSound > 1500 }
   get sampleRate() { return this.ctx?.sampleRate ?? 48000 }
+
+  /** Whether the mic can probably open without asking: already used this visit, or always allowed for this site. */
+  async remembered(): Promise<boolean> {
+    if (this.allowed) return true
+    if (simulated) return false
+    try {
+      return (await navigator.permissions.query({ name: 'microphone' as PermissionName })).state === 'granted'
+    } catch {
+      return false
+    }
+  }
 
   start(): Promise<void> {
     clearTimeout(this.idle)
@@ -67,6 +79,7 @@ class Mic {
       })
       this.lastSound = performance.now()
       this.analyser = analyser
+      this.allowed = true
     } catch (error) {
       console.error('Microphone did not start:', error)
       this.stop()
@@ -85,7 +98,7 @@ class Mic {
   /** Keep the mic briefly between lessons, since some phones ask permission every time it opens. */
   release() {
     clearTimeout(this.idle)
-    this.idle = setTimeout(() => this.stop(), 20_000)
+    this.idle = setTimeout(() => this.stop(), 120_000)
   }
 
   read(buffer: Float32Array<ArrayBuffer>) {

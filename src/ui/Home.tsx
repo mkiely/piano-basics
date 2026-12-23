@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react'
 import { lessons, type Lesson } from '../music/lessons.ts'
 import { useData } from '../store.ts'
-import { Staff } from './Staff.tsx'
+import { Staff, staffLayout } from './Staff.tsx'
 
 const groups = [...new Set(lessons.map((l) => l.group))]
 
@@ -44,11 +44,12 @@ const Preview = memo(function Preview({ lesson }: { lesson: Lesson }) {
     let seed = [...lesson.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647, 7)
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     const e = lesson.generate({ random, length: 10, weight: () => 0 })
-    return { ...e, steps: e.steps.slice(0, 3) }
+    const steps = e.steps.slice(0, 3)
+    return { ...e, steps, layout: staffLayout(lesson.clef, steps, false) }
   }, [lesson])
   return (
     <span className="preview" aria-hidden="true">
-      <Staff clef={lesson.clef} music={exercise.key} steps={exercise.steps} scale={lesson.clef === 'grand' ? 0.42 : 0.66} />
+      <Staff clef={lesson.clef} music={exercise.key} steps={exercise.steps} layout={exercise.layout} scale={lesson.clef === 'grand' ? 0.52 : 0.75} />
     </span>
   )
 })
