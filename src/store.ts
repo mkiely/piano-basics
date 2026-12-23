@@ -45,6 +45,17 @@ export function replaceData(next: Data): boolean {
   return true
 }
 
+let asked = false
+/**
+ * Ask the browser not to clear the data. Some browsers show a question, so call this only
+ * once there is something worth keeping.
+ */
+export function keepStorage() {
+  if (asked) return
+  asked = true
+  void navigator.storage?.persist?.().catch(() => {})
+}
+
 export function subscribe(f: () => void) {
   listeners.add(f)
   return () => void listeners.delete(f)

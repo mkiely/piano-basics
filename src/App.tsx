@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { lessons, type Exercise, type Lesson } from './music/lessons.ts'
-import { getData, recordRun } from './store.ts'
+import { getData, keepStorage, recordRun } from './store.ts'
 import { Home } from './ui/Home.tsx'
 import { Practice, type Outcome } from './ui/Practice.tsx'
 import { Results } from './ui/Results.tsx'
@@ -45,6 +45,7 @@ function Session({ lesson, onExit }: { lesson: Lesson; onExit: () => void }) {
           // Reviewing only the missed notes shouldn't count towards the lesson's best score.
           // With the keys showing, a right answer doesn't prove the note was read, so only keep the misses.
           recordRun(run.review || guided ? null : lesson.id, r.filter((o) => !guided || !o.clean).map((o) => ({ midis: o.step.notes.map((n) => n.midi), clean: o.clean })))
+          keepStorage()
           setResults(r)
           setGuided(guided)
         }} />

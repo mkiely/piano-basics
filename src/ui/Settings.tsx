@@ -4,6 +4,7 @@ import { mic } from '../audio/mic.ts'
 import { fromMidi, fullName } from '../music/theory.ts'
 import { THEMES, type Data, type Theme } from '../data.ts'
 import { FLOORS, savingPaused, update, useData } from '../store.ts'
+import { BackupControls } from './BackupControls.tsx'
 import { meterLevel } from './Practice.tsx'
 import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
 
@@ -109,6 +110,8 @@ export function Settings({ onExit }: { onExit: () => void }) {
           <button onClick={() => confirm('Clear all scores and practice history on this device?') && update({ lessons: {}, misses: {} })}>Clear progress</button>
         </div>
       </section>
+
+      <BackupControls />
     </main>
   )
 }
