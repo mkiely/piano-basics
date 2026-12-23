@@ -3,11 +3,13 @@ import { topics, type Topic } from './music/topics.ts'
 
 /**
  * The part of the address after `#`. Lessons are `#/<lesson>`, with `#/<lesson>/repeats` for its
- * repeated mistakes and `#/progress/<lesson>` for its charts, and groups `#/group/<group>`. Theory is `#/theory/<topic>`.
+ * repeated mistakes and `#/progress/<lesson>` for its charts, and groups `#/group/<group>`. Theory is `#/theory/<topic>`,
+ * and `#/time` is the practice timer and totals.
  */
 export type Route =
   | { page: 'home' }
   | { page: 'settings' }
+  | { page: 'time' }
   | { page: 'group'; group: Group }
   | { page: 'theory'; topic?: Topic }
   | { page: 'progress'; lesson: Lesson }
@@ -17,6 +19,7 @@ export type Route =
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#?\/?/, '')
   if (path === 'settings') return { page: 'settings' }
+  if (path === 'time') return { page: 'time' }
   if (path === 'theory') return { page: 'theory' }
   const topic = topics.find((t) => path === `theory/${t.id}`)
   if (topic) return { page: 'theory', topic }
@@ -31,4 +34,4 @@ export function parseRoute(hash: string): Route {
 }
 
 /** Pages that lose nothing when an update reloads the app. */
-export const canReload = ({ page }: Route) => page === 'home' || page === 'group' || page === 'theory' || page === 'progress'
+export const canReload = ({ page }: Route) => page === 'home' || page === 'time' || page === 'group' || page === 'theory' || page === 'progress'

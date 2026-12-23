@@ -3,15 +3,17 @@ import { groups, lessons, sample, type Group } from '../music/lessons.ts'
 import { topics } from '../music/topics.ts'
 import { pianoRange } from '../piano.ts'
 import { savingPaused, switchProfile, useData, useProfiles } from '../store.ts'
+import { minutesLeft, useTimer } from '../timer.ts'
 import { Card } from './Card.tsx'
 import { Preview } from './Preview.tsx'
 import { ThemeSelect } from './ThemeSelect.tsx'
 import { useBackup } from './useBackup.ts'
 
-export function Home({ onPick, onTheory, onSettings }: { onPick: (g: Group) => void; onTheory: () => void; onSettings: () => void }) {
+export function Home({ onPick, onTheory, onTime, onSettings }: { onPick: (g: Group) => void; onTheory: () => void; onTime: () => void; onSettings: () => void }) {
   const { low, high } = pianoRange(useData())
   const backup = useBackup()
   const { profiles, current } = useProfiles()
+  const timer = useTimer(current)
   const items = useMemo(() => groups.map((group) => {
     const all = lessons.filter((l) => l.group === group.id)
     const playable = all.flatMap((lesson) => {
@@ -37,6 +39,7 @@ export function Home({ onPick, onTheory, onSettings }: { onPick: (g: Group) => v
         <div className="tools">
           <ThemeSelect />
           <button className={backup.due ? 'primary' : undefined} onClick={backup.save} disabled={backup.paused}>Back up</button>
+          <button onClick={onTime}>{!timer ? 'Practice time' : minutesLeft(timer) ? `Timer: ${minutesLeft(timer)} min left` : "Timer: time's up"}</button>
           <button onClick={onSettings}>Settings</button>
           <p role="status">{backup.due ?? backup.status}</p>
         </div>

@@ -7,6 +7,8 @@ interface Props {
   results: Outcome[]
   guided: boolean
   review: boolean
+  /** The length of a practice timer that has run out. */
+  timeUp: number | null
   onAgain: () => void
   onMissed: () => void
   onRepeats: () => void
@@ -14,7 +16,7 @@ interface Props {
   onExit: () => void
 }
 
-export function Results({ title, lessonId, results, guided, review, onAgain, onMissed, onRepeats, onProgress, onExit }: Props) {
+export function Results({ title, lessonId, results, guided, review, timeUp, onAgain, onMissed, onRepeats, onProgress, onExit }: Props) {
   const data = useData()
   const clean = results.filter((r) => r.clean).length
   const misses = missed(results)
@@ -26,6 +28,7 @@ export function Results({ title, lessonId, results, guided, review, onAgain, onM
   return (
     <main className="results">
       <h1>{title}</h1>
+      {timeUp !== null && <p className="time-up" role="status">Your {timeUp} minutes of practice are done.</p>}
       <p className="big">{clean} <small>of {results.length} right first time</small></p>
       {time !== null && <p className="pace"><strong>{seconds(time)}</strong> typical time to the next {unitOf(results.map((r) => r.step))}</p>}
       {guided ? <p className="note">The keys were showing, so this doesn't count towards your best score or progress charts.</p>

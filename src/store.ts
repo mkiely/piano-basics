@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import type { Lesson } from './music/lessons.ts'
 import type { Everything, Saved } from './backup.ts'
+import { addTime } from './practice-time.ts'
 import { MOST_RUNS, percent, recordMistakes, summarize, type Outcome } from './progress.ts'
 import { shiftBackup } from './reminder.ts'
-import { defaults, isRecord, isUnused, readData, readProfile, split, tidyName, totalRuns, VERSION, type Data, type Device, type Profile } from './data.ts'
+import { defaults, isRecord, isUnused, noProgress, readData, readProfile, split, tidyName, totalRuns, VERSION, type Data, type Device, type Profile } from './data.ts'
 
 /**
  * What is saved: one entry for the device and one for each profile, so a save writes only one person's data. The list of
@@ -187,7 +188,7 @@ function forgetOld() {
 export function clearProgress() {
   if (locked) return
   const before = totalRuns(data)
-  update({ lessons: {}, misses: {}, history: {}, mistakes: {} })
+  update(noProgress)
   forgetOld()
   shiftBackup(-before)
 }
@@ -312,4 +313,9 @@ export function recordRun(lesson: Pick<Lesson, 'id' | 'clef'>, outcomes: Outcome
     next.history = { ...data.history, [id]: [...(data.history[id] ?? []), run].slice(-MOST_RUNS) }
   }
   update(next)
+}
+
+/** Save some practice as it happens, because a phone may close the app without warning. */
+export function recordPractice(lesson: string, ms: number, at = new Date()) {
+  if (ms > 0) update(addTime(data, lesson, ms, at))
 }
