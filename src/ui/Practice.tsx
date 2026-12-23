@@ -6,6 +6,7 @@ import { pianoRange } from '../piano.ts'
 import { fromMidi, fullName, pitchName, position, type Note } from '../music/theory.ts'
 import { StepClock, type Outcome } from '../progress.ts'
 import { FLOORS, update, useData } from '../store.ts'
+import { keepAwake } from '../wake.ts'
 import { Keyboard } from './Keyboard.tsx'
 import { Metronome } from './Metronome.tsx'
 import { leadIn, Staff, staffLayout, type Mark } from './Staff.tsx'
@@ -111,11 +112,10 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
     return () => clearTimeout(t)
   }, [index, steps, results])
 
-  useEffect(() => {
-    if (micState !== 'on' || !('wakeLock' in navigator)) return
-    const lock = navigator.wakeLock.request('screen').catch(() => null)
-    return () => void lock.then((l) => l?.release())
-  }, [micState])
+  // From the moment the mic is asked for, while the tap that asked still counts.
+  const inUse = micState === 'starting' || micState === 'on'
+  const [needsTap, setNeedsTap] = useState(false)
+  useEffect(() => (inUse ? keepAwake(setNeedsTap) : undefined), [inUse])
 
   // Lines of music. Let the last green note show before turning the page.
   const box = useRef<HTMLDivElement>(null)
@@ -185,6 +185,7 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
 
       {simulated && <p className="notice">Simulator: the microphone is not used. Click the keys to play. <a href={`./${location.hash}`}>Use the microphone instead</a></p>}
       {micState === 'on' && silent && <p className="notice" role="alert">{silentHelp()}</p>}
+      {micState === 'on' && !silent && !simulated && needsTap && <p className="notice" role="status">Tap anywhere to keep the screen on while you play.</p>}
 
       <div className="sheet" ref={box}>
         {width > 0 && height > 0 && (
