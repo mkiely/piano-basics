@@ -15,9 +15,18 @@ export interface Context {
   /** The keys the player has. Nothing outside it is asked for. */
   range: Range
 }
+/** The buttons on the home page, in order. The ids are used in addresses, so keep them stable. */
+export const groups = [
+  { id: 'reading', name: 'Reading notes', blurb: 'Find the notes on the staff, one at a time' },
+  { id: 'chords', name: 'Chords', blurb: 'Three or four notes together, and moving between them' },
+  { id: 'intervals', name: 'Two notes at once', blurb: 'Hear and read the distance between two notes' },
+  { id: 'scales', name: 'Scales and patterns', blurb: 'Notes in order, up and down the keys' },
+] as const
+export type Group = (typeof groups)[number]
+
 export interface Lesson {
   id: string
-  group: string
+  group: Group['id']
   name: string
   blurb: string
   clef: Clef
@@ -61,7 +70,7 @@ function white(from: string, to: string): Note[] {
 }
 
 const reading = (id: string, name: string, blurb: string, clef: Clef, pool: Note[]): Lesson => ({
-  id, group: 'Reading notes', name, blurb, clef,
+  id, group: 'reading', name, blurb, clef,
   generate: (ctx) => {
     const playable = pool.filter((n) => fits(ctx, [n]))
     if (playable.length < FEWEST_NOTES) return null
@@ -80,7 +89,7 @@ const reading = (id: string, name: string, blurb: string, clef: Clef, pool: Note
 })
 
 const chords = (id: string, name: string, blurb: string, clef: Clef, roots: string[], qualities: Quality[], inversions = [0]): Lesson => ({
-  id, group: 'Chords', name, blurb, clef,
+  id, group: 'chords', name, blurb, clef,
   generate: (ctx) => {
     const playable = everyChord(roots, qualities, inversions).filter((c) => fits(ctx, c.notes))
     if (playable.length < FEWEST_CHORDS) return null
@@ -93,7 +102,7 @@ const everyChord = (roots: string[], qualities: Quality[], inversions = [0]) =>
 const TRIADS: [number, Quality][] = [[0, 'major'], [1, 'minor'], [3, 'major'], [4, 'major'], [5, 'minor']]
 
 const progression: Lesson = {
-  id: 'progressions', group: 'Chords', name: 'Chords in a key',
+  id: 'progressions', group: 'chords', name: 'Chords in a key',
   blurb: 'Common chords in C, G or F, moving as little as possible', clef: 'treble',
   generate: (ctx) => {
     const keys = (['C', 'G', 'F'] as const).map((key) => {
@@ -119,7 +128,7 @@ const progression: Lesson = {
 }
 
 const broken: Lesson = {
-  id: 'broken', group: 'Chords', name: 'Broken chords', blurb: 'The same triads, one note at a time', clef: 'treble',
+  id: 'broken', group: 'chords', name: 'Broken chords', blurb: 'The same triads, one note at a time', clef: 'treble',
   generate: (ctx) => {
     const playable = everyChord(['C4', 'D4', 'E4', 'F4', 'G4', 'A4'], ['major', 'minor']).filter((c) => fits(ctx, c.notes))
     if (playable.length < FEWEST_CHORDS) return null
@@ -135,7 +144,7 @@ const broken: Lesson = {
 
 const ORDINAL = ['', '', '2nd', '3rd', '4th', '5th', '6th', '7th']
 const interval = (id: string, name: string, blurb: string, sizes: number[]): Lesson => ({
-  id, group: 'Two notes at once', name, blurb, clef: 'treble',
+  id, group: 'intervals', name, blurb, clef: 'treble',
   generate: (ctx) => {
     const pool = white('C4', 'G5').filter((n) => fits(ctx, [n]))
     const bySize = sizes.map((size) => pool.slice(size - 1).map((high, i): Step => ({ notes: [pool[i], high], label: ORDINAL[size] })))
@@ -148,7 +157,7 @@ const interval = (id: string, name: string, blurb: string, sizes: number[]): Les
 // An upper note that sits on a harmonic of the lower one can't be told apart from it by ear.
 const MASKED = new Set([12, 19, 24, 28, 31, 34, 36])
 const together: Lesson = {
-  id: 'together', group: 'Two notes at once', name: 'Hands together', blurb: 'One note in each hand, on both staves', clef: 'grand',
+  id: 'together', group: 'intervals', name: 'Hands together', blurb: 'One note in each hand, on both staves', clef: 'grand',
   generate: (ctx) => {
     const left = white('G2', 'A3').filter((n) => fits(ctx, [n]))
     const right = white('C4', 'F5').filter((n) => fits(ctx, [n]))
@@ -164,7 +173,7 @@ const together: Lesson = {
 }
 
 const scaleLesson = (id: string, name: string, blurb: string, clef: Clef, key: KeyName, tonic: string, kind: 'major' | 'harmonicMinor' = 'major'): Lesson => ({
-  id, group: 'Scales and patterns', name, blurb, clef,
+  id, group: 'scales', name, blurb, clef,
   generate: (ctx) => {
     const up = scale(note(tonic), kind)
     if (!fits(ctx, up)) return null
@@ -173,7 +182,7 @@ const scaleLesson = (id: string, name: string, blurb: string, clef: Clef, key: K
 })
 
 const fiveFinger: Lesson = {
-  id: 'five-finger', group: 'Scales and patterns', name: 'Five-finger patterns',
+  id: 'five-finger', group: 'scales', name: 'Five-finger patterns',
   blurb: 'Steps and skips without moving your right hand', clef: 'treble',
   generate: (ctx) => {
     const pool = white('C4', 'G4')
@@ -224,3 +233,10 @@ export const lessons: Lesson[] = [
 ]
 
 export const describe = (step: Step) => step.label ?? step.notes.map(fullName).join(' + ')
+
+/** An example that is the same every time, for previews. Null when the lesson needs more keys than the range has. */
+export function sample(lesson: Lesson, range: Range): Exercise | null {
+  let seed = [...lesson.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647, 7)
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  return lesson.generate({ random, length: 10, weight: () => 0, range })
+}

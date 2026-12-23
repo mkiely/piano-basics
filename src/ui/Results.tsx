@@ -21,7 +21,7 @@ export function Results({ title, results, guided, onAgain, onMissed, onExit }: P
       <div className="actions">
         {missed.length > 0 && <button className="primary" onClick={onMissed}>Practise these</button>}
         <button className={missed.length ? undefined : 'primary'} onClick={onAgain}>Play again</button>
-        <button onClick={onExit}>All lessons</button>
+        <button onClick={onExit}>More lessons</button>
       </div>
     </main>
   )

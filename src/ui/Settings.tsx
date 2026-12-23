@@ -50,7 +50,7 @@ export function Settings({ onExit }: { onExit: () => void }) {
   return (
     <main className="settings">
       <header className="bar">
-        <button className="quiet" onClick={onExit}>← Lessons</button>
+        <button className="quiet" onClick={onExit}>← Home</button>
         <h1>Settings</h1>
         <span />
       </header>

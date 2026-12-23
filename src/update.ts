@@ -1,12 +1,11 @@
 import { registerSW } from 'virtual:pwa-register'
-
-const atHome = () => /^#?\/?$/.test(location.hash)
+import { canReload, parseRoute } from './route.ts'
 
 /** Keep the installed app up to date without ever reloading during a lesson. */
 export function startUpdates() {
   let ready = false
   const reload = () => {
-    if (ready && atHome()) location.reload()
+    if (ready && canReload(parseRoute(location.hash))) location.reload()
   }
   addEventListener('hashchange', reload)
   registerSW({

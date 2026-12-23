@@ -28,7 +28,8 @@ same detector the microphone uses. This is left out of production builds.
 - `src/audio/mic.ts`: microphone access and playback
 - `src/audio/clock.ts` and `src/audio/click.ts`: steady beats on the audio clock, and the metronome's click
 - `src/music/theory.ts`: pitches, chords and scales with correct spelling
-- `src/music/lessons.ts`: the lessons; add new ones to the list at the bottom
+- `src/music/lessons.ts`: the lessons and their groups; add new lessons to the list near the bottom
+- `src/route.ts`: the app's addresses, and which pages an update may reload
 - `src/piano.ts`: keyboard sizes and the range of keys the player has
 - `src/data.ts`: what is saved, its version, and how it is checked when loaded
 - `src/store.ts`: saving and loading; `src/backup.ts` and `src/reminder.ts`: backup files and when to suggest one

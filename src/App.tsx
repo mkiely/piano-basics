@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { lessons, type Exercise, type Lesson } from './music/lessons.ts'
+import { groups, type Exercise, type Lesson } from './music/lessons.ts'
 import { pianoRange } from './piano.ts'
+import { parseRoute } from './route.ts'
 import { getData, keepStorage, recordRun } from './store.ts'
+import { Group } from './ui/Group.tsx'
 import { Home } from './ui/Home.tsx'
 import { Practice, type Outcome } from './ui/Practice.tsx'
 import { Results } from './ui/Results.tsx'
@@ -20,20 +22,22 @@ function useRoute() {
     addEventListener('hashchange', change)
     return () => removeEventListener('hashchange', change)
   }, [])
-  return hash.replace(/^#\/?/, '')
+  return parseRoute(hash)
 }
 const go = (path: string) => { location.hash = `/${path}` }
 
 export function App() {
   const route = useRoute()
-  if (route === 'settings') return <Settings onExit={() => go('')} />
-  const lesson = lessons.find((l) => l.id === route)
-  if (lesson) {
-    // Null when the piano is too small for it. The home page says so.
+  if (route.page === 'settings') return <Settings onExit={() => go('')} />
+  if (route.page === 'home') return <Home onPick={(g) => go(`group/${g.id}`)} onSettings={() => go('settings')} />
+  if (route.page === 'lesson') {
+    const { lesson } = route
+    // Null when the piano is too small for it. The group page below says so.
     const first = generate(lesson)
-    if (first) return <Session key={lesson.id} lesson={lesson} first={first} onExit={() => go('')} />
+    if (first) return <Session key={lesson.id} lesson={lesson} first={first} onExit={() => go(`group/${lesson.group}`)} />
   }
-  return <Home onPick={(l) => go(l.id)} onSettings={() => go('settings')} />
+  const group = route.page === 'group' ? route.group : groups.find((g) => g.id === route.lesson.group)!
+  return <Group group={group} onPick={(l) => go(l.id)} onExit={() => go('')} />
 }
 
 function Session({ lesson, first, onExit }: { lesson: Lesson; first: Exercise; onExit: () => void }) {
