@@ -13,6 +13,8 @@ export interface Data {
   theme: Theme
   length: number
   showNames: boolean
+  /** Label a few lines and spaces on the staff, to count the other notes from. */
+  showReferences: boolean
   /** Mark the notes the player keeps missing. */
   markRepeats: boolean
   /** Keep the keyboard strip open, showing the key for every note. */
@@ -48,7 +50,7 @@ export interface Data {
 export const VERSION = 2
 
 export const defaults: Data = {
-  theme: 'device', length: 20, showNames: false, markRepeats: true, keysOpen: false, showFingers: false, tuningCents: 0, sensitivity: 'normal',
+  theme: 'device', length: 20, showNames: false, showReferences: false, markRepeats: true, keysOpen: false, showFingers: false, tuningCents: 0, sensitivity: 'normal',
   keys: 88, lowest: 21, metronomeOn: false, tempo: 72, beatsPerBar: 4, accent: true, clickSound: true, lessons: {}, misses: {}, history: {}, mistakes: {},
 }
 
@@ -63,6 +65,7 @@ const settings: { [K in Exclude<keyof Data, Collection>]: (v: unknown) => boolea
   theme: (v) => typeof v === 'string' && Object.hasOwn(THEMES, v),
   length: (v) => v === 10 || v === 20 || v === 40,
   showNames: isBoolean,
+  showReferences: isBoolean,
   markRepeats: isBoolean,
   keysOpen: isBoolean,
   showFingers: isBoolean,

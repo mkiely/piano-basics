@@ -67,8 +67,8 @@ What broke during tuning, and why the code looks the way it does:
 - Echo cancellation, noise suppression and auto gain stay off: they treat held notes as noise.
 - Safari asks for the mic on every visit unless the player sets it to Allow for the site. Code can't
   change that.
-- `fit()` in `Practice.tsx` sizes the music. Notes per line deliberately ignore the keyboard strip, so
-  opening it doesn't move the player's place.
+- `fit()` in `Practice.tsx` sizes the music. Notes per line deliberately ignore the keyboard strip and the
+  reference notes, so showing them doesn't move the player's place.
 - Feedback text has a fixed height so that a longer message doesn't resize the music.
 - Check practice at 667x325, 844x340, 932x365, 1024x700, 1180x750 and 390x664, with the keys open.
   Both staves with the keys open at 667x325 is the tightest case.

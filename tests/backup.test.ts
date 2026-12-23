@@ -5,7 +5,7 @@ import { lessons } from '../src/music/lessons.ts'
 import { MOST_RUNS } from '../src/progress.ts'
 
 const data: Data = {
-  theme: 'paper', length: 40, showNames: true, markRepeats: false, keysOpen: true, showFingers: true, tuningCents: -12, sensitivity: 'high',
+  theme: 'paper', length: 40, showNames: true, showReferences: true, markRepeats: false, keysOpen: true, showFingers: true, tuningCents: -12, sensitivity: 'high',
   keys: 37, lowest: 48, metronomeOn: true, tempo: 90, beatsPerBar: 3, accent: false, clickSound: false,
   lessons: { 'five-finger': { best: 85, runs: 3 } }, misses: { 60: 1.5, 64: 0.54 },
   history: { 'five-finger': [{ at: 1767600000000, steps: 20, clean: 17, ms: 2100 }, { at: 1767610000000, steps: 20, clean: 0, ms: null }] },
