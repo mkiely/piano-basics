@@ -249,14 +249,16 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 .theory { max-width: 46rem; }
-.theory section, .theory > p { margin-top: 1.5rem; }
+.theory section { margin-top: 1.5rem; }
+.theory section + .sheet-each { margin-top: 3rem; }
+.theory section > p { margin-top: 0.5rem; }
 .theory section li { margin-top: 0.625rem; }
 .circle { display: block; width: min(100%, 34rem); margin: 1rem auto 0; }
 .circle circle, .circle line { fill: none; stroke: var(--staff-line); }
 .circle circle:first-child { fill: var(--sheet); }
 .circle text { fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
-.alphabet { margin: 1.5rem 0 0; padding: 0; list-style: none; }
-.alphabet li { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--rule); font-size: clamp(1.5rem, 6vw, 2.25rem); line-height: 1.6; text-align: center; }
+.alphabet { margin: 1rem 0; padding: 0; list-style: none; }
+.theory .alphabet li { display: grid; margin: 0; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--rule); font-size: clamp(1.5rem, 6vw, 2.25rem); line-height: 1.6; text-align: center; }
 .alphabet span:first-child { font-weight: 800; }
 
 /* Black on white, whatever the theme. Margins leave the paper size to the player, so both A4 and US Letter work. */
@@ -272,7 +274,7 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
     --rule: #000000;
     --staff-line: #000000;
   }
-  /* Each theory page fits on one sheet. */
+  /* A theory page fits on one sheet, or one for each .sheet-each. */
   body { font-size: 11pt; line-height: 1.4; }
   button { display: none; }
   main { max-width: none; padding: 0; }
@@ -281,5 +283,6 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
   .circle { width: 13cm; }
   .circle, .alphabet li, .theory li, .theory p { break-inside: avoid; }
   .theory h2 { break-after: avoid; }
-  .alphabet li { font-size: 2.75rem; }
+  .theory .alphabet li { font-size: 2.75rem; }
+  .theory section + .sheet-each { margin-top: 0; break-before: page; }
 }

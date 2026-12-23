@@ -87,9 +87,8 @@ export const circleOfFifths: KeyPair[][] = Array.from({ length: 12 }, (_, place)
     return { major, minor: transpose(major, -2, -3), signature: n }
   }))
 
-/** The seven letters in order, beginning with any of them. */
-export function alphabetFrom(start: string): string[] {
-  const letters = [...'ABCDEFG']
-  const at = letters.indexOf(start)
-  return [...letters.slice(at), ...letters.slice(0, at)]
+/** The seven letters, beginning with any of them. A step of -1 goes backwards and 2 skips every other letter. */
+export function alphabetFrom(start: string, step = 1): string[] {
+  const letters = 'ABCDEFG'
+  return Array.from(letters, (_, i) => letters[(letters.indexOf(start) + i * (step + 7)) % 7])
 }

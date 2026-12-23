@@ -30,3 +30,9 @@ test('the circle of fifths names every key and its sharps or flats', () => {
 test('the alphabet goes round from any letter', () => {
   expect([...'ABCDEFG'].map((l) => alphabetFrom(l).join(''))).toEqual(['ABCDEFG', 'BCDEFGA', 'CDEFGAB', 'DEFGABC', 'EFGABCD', 'FGABCDE', 'GABCDEF'])
 })
+test('the alphabet goes backwards and in skips', () => {
+  expect(alphabetFrom('G', -1).join('')).toBe('GFEDCBA')
+  expect(alphabetFrom('C', -1).join('')).toBe('CBAGFED')
+  expect(alphabetFrom('A', 2).join('')).toBe('ACEGBDF')
+  expect(alphabetFrom('E', 2).join('')).toBe('EGBDFAC')
+})
