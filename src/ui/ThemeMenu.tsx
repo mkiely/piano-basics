@@ -13,7 +13,7 @@ export function ThemeMenu() {
           <h2>Theme</h2>
           <button popoverTarget="theme" popoverTargetAction="hide">Close</button>
         </header>
-        <div className="actions">
+        <div className="actions" data-columns={1}>
           {Object.entries(THEMES).map(([id, name]) => <button key={id} aria-pressed={theme === id} onClick={() => update({ theme: id as Theme })}>{name}</button>)}
         </div>
       </div>

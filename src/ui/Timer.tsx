@@ -35,7 +35,7 @@ export function Timer() {
           <button popoverTarget="timer" popoverTargetAction="hide">Close</button>
         </header>
         <p className="clock"><strong>{time}</strong> {meaning}</p>
-        <div className="actions">
+        <div className="actions" data-columns={timer ? 2 : 3}>
           {timer ? (
             <>
               <button className="primary" onClick={() => pauseTimer(!timer.paused)}>{timer.paused ? 'Resume' : 'Pause'}</button>
