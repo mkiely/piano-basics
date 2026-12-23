@@ -134,6 +134,9 @@ button.quiet { background: none; border-color: transparent; padding: 0 0.5rem; m
   .top .tools p { text-align: left; }
 }
 .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 0.75rem; margin-top: 1.5rem; }
+.key-choice { display: flex; align-items: center; gap: 0.5rem; margin-top: 1.25rem; font-weight: 550; }
+.key-choice + .list { margin-top: 1rem; }
+.key-choice select { min-width: 0; max-width: 100%; }
 .lesson { display: flex; align-items: center; gap: 1rem; width: 100%; height: 100%; padding: 0.5rem 0.75rem; text-align: left; font-weight: 400; }
 .preview { flex: 0 0 8.5rem; }
 .letters { font-size: 1.5rem; font-weight: 700; text-align: center; white-space: nowrap; }

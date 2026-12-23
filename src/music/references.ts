@@ -1,4 +1,5 @@
-import { signature, type Clef, type KeyName } from './lessons.ts'
+import type { Clef } from './lessons.ts'
+import { signature, type KeyName } from './signatures.ts'
 import { note, type Note } from './theory.ts'
 
 /**

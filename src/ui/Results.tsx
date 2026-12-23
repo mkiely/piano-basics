@@ -1,9 +1,13 @@
-import { describeRepeat, describeTrends, missed, repeated, seconds, slowest, stepName, typicalTime, unitOf, type Outcome } from '../progress.ts'
+import type { Lesson } from '../music/lessons.ts'
+import { keyTitle, type KeyName } from '../music/signatures.ts'
+import { describeRepeat, describeSignatureMiss, describeTrends, missed, repeated, seconds, signatureMisses, slowest, stepName, typicalTime, unitOf, type Outcome } from '../progress.ts'
 import { useData } from '../store.ts'
 
 interface Props {
   title: string
-  lessonId: string
+  lesson: Lesson
+  /** The key it was in. */
+  music: KeyName
   results: Outcome[]
   guided: boolean
   review: boolean
@@ -16,14 +20,15 @@ interface Props {
   onExit: () => void
 }
 
-export function Results({ title, lessonId, results, guided, review, timeUp, onAgain, onMissed, onRepeats, onProgress, onExit }: Props) {
+export function Results({ title, lesson, music, results, guided, review, timeUp, onAgain, onMissed, onRepeats, onProgress, onExit }: Props) {
   const data = useData()
   const clean = results.filter((r) => r.clean).length
   const misses = missed(results)
   const slow = slowest(results)
   const time = typicalTime(results)
-  const repeats = repeated(data.mistakes, lessonId)
-  const { accuracy, speed } = describeTrends(data.history[lessonId] ?? [])
+  const repeats = repeated(data.mistakes, lesson.id)
+  const { accuracy, speed } = describeTrends((data.history[lesson.id] ?? []).filter((r) => !lesson.keyed || r.key === music))
+  const signature = signatureMisses(results, music)
   const counted = !guided && !review
   return (
     <main className="results">
@@ -33,10 +38,11 @@ export function Results({ title, lessonId, results, guided, review, timeUp, onAg
       {time !== null && <p className="pace"><strong>{seconds(time)}</strong> typical time to the next {unitOf(results.map((r) => r.step))}</p>}
       {guided ? <p className="note">The keys were showing, so this doesn't count towards your best score or progress charts.</p>
         : review ? <p className="note">Extra practice doesn't count towards your best score or progress charts.</p>
-        : (accuracy || speed) && <p className="note">Lately: {[accuracy, speed].filter((t) => t !== undefined).map((t, i) => (i ? t[0].toLowerCase() + t.slice(1) : t)).join('; ')}.</p>}
+        : (accuracy || speed) && <p className="note">Lately{lesson.keyed && ` in ${keyTitle(music)}`}: {[accuracy, speed].filter((t) => t !== undefined).map((t, i) => (i ? t[0].toLowerCase() + t.slice(1) : t)).join('; ')}.</p>}
       {misses.length > 0 && (
         <section>
           <h2>To review</h2>
+          {signature.map((s) => <p key={s.name}>{describeSignatureMiss(s)}</p>)}
           <ul className="missed">{misses.map((m) => <li key={m.name}><strong>{m.name}</strong> {m.detail}</li>)}</ul>
         </section>
       )}

@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
 import { lessons, sample, type Group as LessonGroup, type Lesson } from '../music/lessons.ts'
+import { keyTitle, SIGHT_KEYS, signatureTitle } from '../music/signatures.ts'
 import { fromMidi, fullName } from '../music/theory.ts'
+import type { Data } from '../data.ts'
 import { pianoRange } from '../piano.ts'
-import { useData } from '../store.ts'
+import { update, useData } from '../store.ts'
 import { Card } from './Card.tsx'
 import { Preview } from './Preview.tsx'
 
@@ -10,9 +12,11 @@ import { Preview } from './Preview.tsx'
 export function Group({ group, onPick, onProgress, onExit }: { group: LessonGroup; onPick: (l: Lesson) => void; onProgress: (l: Lesson) => void; onExit: () => void }) {
   const data = useData()
   const { low, high } = pianoRange(data)
+  const { sightKey } = data
+  const key = sightKey === 'any' ? undefined : sightKey
   const items = useMemo(
-    () => lessons.filter((l) => l.group === group.id).map((lesson) => ({ lesson, exercise: sample(lesson, { low, high }) })),
-    [group, low, high],
+    () => lessons.filter((l) => l.group === group.id).map((lesson) => ({ lesson, exercise: sample(lesson, { low, high }, key) })),
+    [group, low, high, key],
   )
   return (
     <main>
@@ -21,6 +25,14 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
         <h1>{group.name}</h1>
         <span />
       </header>
+      {items.some((i) => i.lesson.keyed) && (
+        <label className="key-choice">Key
+          <select value={sightKey} onChange={(e) => update({ sightKey: e.target.value as Data['sightKey'] })}>
+            <option value="any">Surprise me</option>
+            {SIGHT_KEYS.map((k) => <option key={k} value={k}>{keyTitle(k)} ({signatureTitle(k)})</option>)}
+          </select>
+        </label>
+      )}
       <ul className="list">
         {items.map(({ lesson, exercise }) => {
           const best = data.lessons[lesson.id]?.best
@@ -28,7 +40,7 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
             <Card key={lesson.id} name={lesson.name} disabled={!exercise} onPick={() => onPick(lesson)}
               more={best !== undefined && <button className="more" onClick={() => onProgress(lesson)} aria-label={`Progress in ${lesson.name}`}>Progress</button>}
               preview={exercise && <Preview clef={lesson.clef} exercise={exercise} />}>
-              <span>{exercise ? lesson.blurb : `Needs keys beyond your piano's ${fullName(fromMidi(low))} to ${fullName(fromMidi(high))}`}</span>
+              <span>{exercise ? lesson.blurb : `${lesson.keyed && key ? `${keyTitle(key)} needs` : 'Needs'} keys beyond your piano's ${fullName(fromMidi(low))} to ${fullName(fromMidi(high))}`}</span>
               {best !== undefined && <span className="score">Best {best}%</span>}
             </Card>
           )

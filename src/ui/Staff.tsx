@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Accidental, ModifierContext, Renderer, Stave, StaveConnector, StaveNote, TickContext, type RenderContext } from 'vexflow/bravura'
-import { signature, type Clef, type KeyName, type Step } from '../music/lessons.ts'
+import type { Clef, Step } from '../music/lessons.ts'
 import { references } from '../music/references.ts'
+import { signature, type KeyName } from '../music/signatures.ts'
 import { fullName, pitchName, position, vexKey, type Note } from '../music/theory.ts'
 
 export type Mark = 'todo' | 'current' | 'clean' | 'missed'

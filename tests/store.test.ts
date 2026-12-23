@@ -87,6 +87,11 @@ test('extra practice and runs with the keys showing only count towards mistakes'
   expect(stored()).toMatchObject({ lessons: unversioned.lessons, history: {}, misses: { 60: 1.5, 62: 1.5 }, mistakes: { 'treble:D4': { missed: 1 } } })
   expect(readData(stored()).damaged).toBe(false)
 })
+test('remembers the key of a run that had a choice of one', async () => {
+  const store = await open()
+  store.recordRun({ id: 'sight-five', clef: 'treble' }, [outcome('F#4')], true, 1000, 'G')
+  expect(readData(stored())).toMatchObject({ damaged: false, data: { history: { 'sight-five': [{ at: 1000, steps: 1, clean: 1, ms: 2000, key: 'G' }] } } })
+})
 test('keeps the latest 200 runs of a lesson', async () => {
   const store = await open()
   for (let i = 0; i < MOST_RUNS + 5; i++) store.recordRun(fiveFinger, [outcome('C4')], true, i)

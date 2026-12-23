@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Detector } from '../audio/detector.ts'
 import { mic, simulated } from '../audio/mic.ts'
 import { describe, type Clef, type Exercise, type Step } from '../music/lessons.ts'
+import { usesFlats } from '../music/signatures.ts'
 import { pianoRange } from '../piano.ts'
 import { fromMidi, fullName, pitchName, position, type Note } from '../music/theory.ts'
 import { ActiveTime } from '../practice-time.ts'
@@ -118,7 +119,7 @@ export function Practice({ title, clef, exercise, careful, minutesLeft, onTime, 
     const current = steps[index]
     detector.setTarget(current.notes.map((n) => n.midi), index ? steps[index - 1].notes.map((n) => n.midi) : [], current.hold?.map((n) => n.midi))
     const buffer = new Float32Array(detector.size)
-    const flats = key === 'F' || current.notes.some((n) => n.alter < 0)
+    const flats = usesFlats(key) || current.notes.some((n) => n.alter < 0)
     let last = ''
     const { current: watch } = clock
     watch.run(performance.now())
