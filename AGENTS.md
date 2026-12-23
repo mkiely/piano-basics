@@ -91,4 +91,6 @@ What broke during tuning, and why the code looks the way it does:
 - Feedback text has a fixed height so that a longer message doesn't resize the music.
 - Check practice at 667x325, 844x340, 932x365, 1024x700, 1180x750 and 390x664, with the keys open.
   Both staves with the keys open at 667x325 is the tightest case.
+- Every screen's header has `<Timer />`, whose panel sits inside it. So style lesson buttons with `.practice > .actions`, or the
+  rules reach the panel too.
 - `Stave` in the code is VexFlow's class, not the app's old name. Don't bulk-rename it.

@@ -8,24 +8,25 @@ import { fromMidi, fullName, pitchName, position, type Note } from '../music/the
 import { ActiveTime } from '../practice-time.ts'
 import { StepClock, type Outcome } from '../progress.ts'
 import { FLOORS, update, useData } from '../store.ts'
+import { setLive } from '../timer.ts'
 import { keepAwake } from '../wake.ts'
+import { KeysIcon } from './icons.tsx'
 import { Keyboard } from './Keyboard.tsx'
 import { Metronome } from './Metronome.tsx'
 import { leadIn, REFERENCE_WIDTH, Staff, staffLayout, type Mark } from './Staff.tsx'
+import { Timer } from './Timer.tsx'
 import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
 
 interface Props { title: string; clef: Clef; exercise: Exercise;
   /** Which steps the player keeps getting wrong. */
   careful?: boolean[]
-  /** Of the time the player set, if any. */
-  minutesLeft: number | null
   /** Called often, with the practice time since the last call. */
   onTime: (ms: number) => void
   onDone: (results: Outcome[], guided: boolean) => void; onExit: () => void }
 
 const NONE: number[] = []
 
-export function Practice({ title, clef, exercise, careful, minutesLeft, onTime, onDone, onExit }: Props) {
+export function Practice({ title, clef, exercise, careful, onTime, onDone, onExit }: Props) {
   const { steps, key } = exercise
   const data = useData()
   const [micState, startMic] = useMic()
@@ -102,6 +103,14 @@ export function Practice({ title, clef, exercise, careful, minutesLeft, onTime, 
     // Straight away, because a phone may stop the page before React gets to it.
     const hide = () => { if (document.hidden) end() }
     practice.current.run(performance.now())
+    setLive({
+      pending: () => practice.current.pending(performance.now()),
+      running: () => practice.current.running,
+      flush: () => {
+        if (practice.current.running) practice.current.active(performance.now())
+        spend.current(practice.current.take())
+      },
+    })
     document.addEventListener('visibilitychange', hide)
     document.addEventListener('pointerdown', active)
     document.addEventListener('keydown', active)
@@ -110,6 +119,7 @@ export function Practice({ title, clef, exercise, careful, minutesLeft, onTime, 
       document.removeEventListener('pointerdown', active)
       document.removeEventListener('keydown', active)
       end()
+      setLive(null)
       setIdle(false)
     }
   }, [practising, active])
@@ -235,9 +245,11 @@ export function Practice({ title, clef, exercise, careful, minutesLeft, onTime, 
       <header className="bar">
         <button className="quiet" onClick={onExit} aria-label="Lessons">← <span>Lessons</span></button>
         <h1>{title}</h1>
-        <span className="count">{Math.min(index + 1, steps.length)} / {steps.length}{minutesLeft !== null && <small>{minutesLeft ? `${minutesLeft} min left` : "Time's up"}</small>}</span>
+        <span className="end">
+          <span className="count">{Math.min(index + 1, steps.length)} / {steps.length}</span>
+          <Timer />
+        </span>
       </header>
-      {minutesLeft !== null && <span className="left" aria-hidden="true">{minutesLeft ? `${minutesLeft} min` : "Time's up"}</span>}
       <progress value={index} max={steps.length} aria-label="Lesson progress" />
 
       {simulated && <p className="notice">Simulator: the microphone is not used. Click the keys to play. <a href={`./${location.hash}`}>Use the microphone instead</a></p>}
@@ -270,7 +282,7 @@ export function Practice({ title, clef, exercise, careful, minutesLeft, onTime, 
           </p>
           <div className="actions">
             <button onClick={() => setRevealed(true)} disabled={showKeys || !step}>Show {step && step.notes.length > 1 ? 'keys' : 'key'}</button>
-            <button aria-pressed={data.keysOpen} onClick={() => update({ keysOpen: !data.keysOpen })}>Always show</button>
+            <button className="always" aria-pressed={data.keysOpen} aria-label="Always show" title="Always show the keys" onClick={() => update({ keysOpen: !data.keysOpen })}><KeysIcon /><span>Always show</span></button>
             <button onClick={hear} disabled={sounding || !step}>Hear it</button>
             <button onClick={() => advance(false, true)} disabled={sounding || !step}>Skip</button>
             <button className="icon" aria-pressed={data.showReferences} aria-label="Reference notes" title="Label a few notes on the staff to count from"

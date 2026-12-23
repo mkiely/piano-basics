@@ -34,6 +34,8 @@ export class ActiveTime {
     this.earned += silence < IDLE_MS ? silence : KEEP_MS
     this.last = null
   }
+  /** What `take` would give if the player stopped now, for showing time as it runs. */
+  pending(now: number) { return this.earned + (this.last === null ? 0 : Math.min(now - this.last, IDLE_MS)) }
   /** What was counted since the last call, in whole milliseconds. */
   take(): number {
     const ms = Math.round(this.earned)
@@ -78,4 +80,10 @@ export function duration(ms: number): string {
   if (!minutes) return 'under 1 min'
   const [h, m] = [Math.floor(minutes / 60), minutes % 60]
   return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ')
+}
+
+/** Whole seconds as a running clock, such as "4:05" or "1:00:00". */
+export function clockTime(seconds: number): string {
+  const [h, m, s] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+  return `${h ? `${h}:${pad(m)}` : m}:${pad(s)}`
 }

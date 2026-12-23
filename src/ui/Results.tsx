@@ -2,6 +2,7 @@ import type { Lesson } from '../music/lessons.ts'
 import { keyTitle, type KeyName } from '../music/signatures.ts'
 import { describeRepeat, describeSignatureMiss, describeTrends, missed, repeated, seconds, signatureMisses, slowest, stepName, typicalTime, unitOf, type Outcome } from '../progress.ts'
 import { useData } from '../store.ts'
+import { Timer } from './Timer.tsx'
 
 interface Props {
   title: string
@@ -32,7 +33,7 @@ export function Results({ title, lesson, music, results, guided, review, timeUp,
   const counted = !guided && !review
   return (
     <main className="results">
-      <h1>{title}</h1>
+      <header className="bar"><span /><h1>{title}</h1><span className="end"><Timer /></span></header>
       {timeUp !== null && <p className="time-up" role="status">Your {timeUp} minutes of practice are done.</p>}
       <p className="big">{clean} <small>of {results.length} right first time</small></p>
       {time !== null && <p className="pace"><strong>{seconds(time)}</strong> typical time to the next {unitOf(results.map((r) => r.step))}</p>}

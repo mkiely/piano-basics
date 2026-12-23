@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { ActiveTime, addTime, dayOf, duration, IDLE_MS, MOST_DAYS, spansFor, type Days, type Times } from '../src/practice-time.ts'
+import { ActiveTime, addTime, clockTime, dayOf, duration, IDLE_MS, MOST_DAYS, spansFor, type Days, type Times } from '../src/practice-time.ts'
 import { fakeStorage } from './storage.ts'
 
 const MIN = 60_000
@@ -26,6 +26,15 @@ describe('counting practice', () => {
     time.active(900_000)
     time.stop(903_000)
     expect(time.take()).toBe(3000)
+  })
+  test('shows time as it runs, without counting it twice', () => {
+    const time = new ActiveTime()
+    time.run(0)
+    time.active(4000)
+    expect(time.pending(9000)).toBe(9000)
+    expect([time.take(), time.pending(9000)]).toEqual([4000, 5000])
+    time.idle(70_000)
+    expect(time.pending(900_000)).toBe(15_000)
   })
   test('a device that slept does not add the night', () => {
     const time = new ActiveTime()
@@ -64,6 +73,8 @@ describe('totals', () => {
   test.each([[0, '–'], [59_999, 'under 1 min'], [MIN, '1 min'], [60 * MIN, '1 h'], [95 * MIN, '1 h 35 min']])('%i ms reads as %s', (ms, text) => expect(duration(ms)).toBe(text))
 })
 
+test.each([[0, '0:00'], [65, '1:05'], [3599, '59:59'], [3600, '1:00:00'], [3725, '1:02:05']])('%i seconds read as %s', (s, text) => expect(clockTime(s)).toBe(text))
+
 describe('saving and the timer', () => {
   beforeEach(() => {
     const store = fakeStorage()
@@ -87,12 +98,34 @@ describe('saving and the timer', () => {
     timer.startTimer('anna', 10)
     timer.runTimer('anna', 4.5 * MIN)
     timer.runTimer('ben', 5 * MIN)
-    expect([timer.minutesLeft(timer.getTimer('anna')!), timer.getTimer('ben')]).toEqual([6, null])
+    expect([timer.millisecondsLeft(timer.getTimer('anna')!), timer.getTimer('ben')]).toEqual([5.5 * MIN, null])
     vi.resetModules()
     const again = await import('../src/timer.ts')
     again.runTimer('anna', 6 * MIN)
-    expect(again.minutesLeft(again.getTimer('anna')!)).toBe(0)
+    expect(again.millisecondsLeft(again.getTimer('anna')!)).toBe(0)
     again.stopTimer()
     expect(again.getTimer('anna')).toBeNull()
+  })
+  test('the timer can be paused, given more time and restarted, during a lesson too', async () => {
+    const { startTimer, runTimer, pauseTimer, addMinutes, restartTimer, getTimer, millisecondsLeft, setLive } = await import('../src/timer.ts')
+    const left = (pending?: number) => millisecondsLeft(getTimer('anna')!, pending) / MIN
+    let pending = 0
+    setLive({ pending: () => pending, running: () => true, flush: () => { runTimer('anna', pending); pending = 0 } })
+    startTimer('anna', 10)
+    pending = 2 * MIN
+    expect(left(pending)).toBe(8)
+    // What came before the pause counts, and nothing during it.
+    pauseTimer(true)
+    runTimer('anna', 3 * MIN)
+    expect([left(), left(MIN)]).toEqual([8, 8])
+    pending = MIN
+    pauseTimer(false)
+    expect(left()).toBe(8)
+    runTimer('anna', 9 * MIN)
+    expect(left()).toBe(0)
+    addMinutes(5)
+    expect(left()).toBe(5)
+    restartTimer()
+    expect(left()).toBe(15)
   })
 })

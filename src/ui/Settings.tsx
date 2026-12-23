@@ -10,6 +10,7 @@ import { Profiles } from './Profiles.tsx'
 import { ThemeSelect } from './ThemeSelect.tsx'
 import { meterLevel } from './Practice.tsx'
 import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
+import { Timer } from './Timer.tsx'
 
 export function Settings({ onExit }: { onExit: () => void }) {
   const data = useData()
@@ -55,7 +56,7 @@ export function Settings({ onExit }: { onExit: () => void }) {
       <header className="bar">
         <button className="quiet" onClick={onExit}>← Home</button>
         <h1>Settings</h1>
-        <span />
+        <span className="end"><Timer /></span>
       </header>
       {savingPaused() && <p className="notice" role="alert">Your saved data comes from a newer version of Piano Basics. Close and reopen the app to update it. Until then, changes and scores aren't saved.</p>}
 

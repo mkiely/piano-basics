@@ -5,6 +5,7 @@ import { pianoRange } from '../piano.ts'
 import { describeRepeat, describeTrends, median, MOST_RUNS, percent, repeated, seconds, TREND_RUNS, unitOf, type Run } from '../progress.ts'
 import { useData } from '../store.ts'
 import { Chart } from './Chart.tsx'
+import { Timer } from './Timer.tsx'
 
 /** A lesson's runs over time, and the mistakes that keep happening in it. */
 export function Progress({ lesson, onPlay, onRepeats, onExit }: { lesson: Lesson; onPlay: () => void; onRepeats: () => void; onExit: () => void }) {
@@ -26,7 +27,7 @@ export function Progress({ lesson, onPlay, onRepeats, onExit }: { lesson: Lesson
       <header className="bar">
         <button className="quiet" onClick={onExit}>← Lessons</button>
         <h1>{lesson.name}</h1>
-        <span />
+        <span className="end"><Timer /></span>
       </header>
       {keys.length > 1 && (
         <label className="key-choice">Key

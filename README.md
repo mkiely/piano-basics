@@ -38,7 +38,7 @@ same detector the microphone uses. This is left out of production builds.
 - `src/progress.ts`: what a run shows: step times, how far off wrong notes were, repeated mistakes and trends
 - `src/route.ts`: the app's addresses, and which pages an update may reload
 - `src/piano.ts`: keyboard sizes and the range of keys the player has
-- `src/practice-time.ts`: counts time really spent playing, by day and lesson; `src/timer.ts`: the time a player set out to practise. Both show on `src/ui/Time.tsx`
+- `src/practice-time.ts`: counts time really spent playing, by day and lesson; `src/timer.ts`: the time a player set out to practise. `src/ui/Timer.tsx` shows both in every header, and `src/ui/Time.tsx` has the totals
 - `src/data.ts`: what is saved, its version, and how it is checked when loaded
 - `src/store.ts`: saving and loading, for the device and for each player's profile; `src/ui/Profiles.tsx` manages them
 - `src/backup.ts` and `src/reminder.ts`: backup files and when to suggest one. A file holds every profile

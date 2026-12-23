@@ -39,7 +39,7 @@ export function Metronome() {
       <button className="beat" popoverTarget="metronome" aria-label={on ? 'Metronome, on' : 'Metronome'} title="Metronome">
         {beat === null ? <Icon /> : <span key={count} data-accent={accent && beat === 0}>{beat + 1}</span>}
       </button>
-      <div id="metronome" className="metronome" popover="auto" role="dialog" aria-label="Metronome">
+      <div id="metronome" className="panel" popover="auto" role="dialog" aria-label="Metronome">
         <header>
           <h2>Metronome</h2>
           <button popoverTarget="metronome" popoverTargetAction="hide">Close</button>
