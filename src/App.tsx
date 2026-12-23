@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { groups, type Context, type Exercise, type Group as GroupInfo, type Lesson } from './music/lessons.ts'
+import { keyTitle } from './music/signatures.ts'
 import { pianoRange } from './piano.ts'
 import { mistakeKey, practiseRepeats, repeated, type Outcome } from './progress.ts'
 import { parseRoute } from './route.ts'
@@ -14,7 +15,7 @@ import { Theory, TheoryPage } from './ui/Theory.tsx'
 
 const context = (): Context => {
   const data = getData()
-  return { random: Math.random, length: data.length, weight: (m) => data.misses[m] ?? 0, range: pianoRange(data) }
+  return { random: Math.random, length: data.length, weight: (m) => data.misses[m] ?? 0, range: pianoRange(data), key: data.sightKey === 'any' ? undefined : data.sightKey }
 }
 const generate = (lesson: Lesson) => lesson.generate(context())
 const practise = (lesson: Lesson) => practiseRepeats(lesson, getData().mistakes, context())
@@ -60,6 +61,7 @@ function Session({ lesson, first, repeats, onExit, onProgress }: SessionProps) {
   const [run, setRun] = useState(() => ({ id: 0, review: repeats, exercise: first }))
   const [results, setResults] = useState<Outcome[] | null>(null)
   const [guided, setGuided] = useState(false)
+  const title = lesson.keyed ? `${lesson.name}: ${keyTitle(run.exercise.key)}` : lesson.name
   const begin = (exercise: Exercise, review: boolean) => {
     setResults(null)
     setRun((r) => ({ id: r.id + 1, review, exercise }))
@@ -73,17 +75,17 @@ function Session({ lesson, first, repeats, onExit, onProgress }: SessionProps) {
   }, [run, lesson])
   if (!results)
     return (
-      <Practice key={run.id} title={lesson.name} clef={lesson.clef} exercise={run.exercise} careful={careful} onExit={onExit}
+      <Practice key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} careful={careful} onExit={onExit}
         onDone={(r, guided) => {
           // Only a whole lesson, played without the keys showing, can be compared with other runs.
-          recordRun(lesson, r, !run.review && !guided)
+          recordRun(lesson, r, !run.review && !guided, undefined, lesson.keyed && run.exercise.key)
           keepStorage()
           setResults(r)
           setGuided(guided)
         }} />
     )
   return (
-    <Results title={lesson.name} lessonId={lesson.id} results={results} guided={guided} review={run.review} onExit={onExit} onProgress={onProgress}
+    <Results title={title} lesson={lesson} music={run.exercise.key} results={results} guided={guided} review={run.review} onExit={onExit} onProgress={onProgress}
       onAgain={() => begin(generate(lesson) ?? first, false)}
       onRepeats={() => {
         const exercise = practise(lesson)

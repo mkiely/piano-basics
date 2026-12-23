@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Lesson } from './music/lessons.ts'
+import type { KeyName } from './music/signatures.ts'
 import { MOST_RUNS, percent, recordMistakes, summarize, type Outcome } from './progress.ts'
 import { defaults, readData, VERSION, type Data } from './data.ts'
 
@@ -69,7 +70,7 @@ export const useData = () =>
 export const FLOORS = { low: 0.003, normal: 0.0008, high: 0.0003 }
 
 /** Save a finished run. `counts` is false for runs that shouldn't set a best score or join the progress charts. */
-export function recordRun(lesson: Pick<Lesson, 'id' | 'clef'>, outcomes: Outcome[], counts: boolean, now = Date.now()) {
+export function recordRun(lesson: Pick<Lesson, 'id' | 'clef'>, outcomes: Outcome[], counts: boolean, now = Date.now(), key?: KeyName) {
   const misses = { ...data.misses }
   // With help, a right answer doesn't prove the note was read, so only keep the misses.
   for (const { step, clean } of outcomes.filter((o) => !o.helped || !o.clean))
@@ -77,7 +78,7 @@ export function recordRun(lesson: Pick<Lesson, 'id' | 'clef'>, outcomes: Outcome
   const next: Partial<Data> = { misses, mistakes: recordMistakes(data.mistakes, lesson, outcomes) }
   if (counts) {
     const { id } = lesson
-    const run = summarize(outcomes, now)
+    const run = summarize(outcomes, now, key)
     const old = data.lessons[id]
     next.lessons = { ...data.lessons, [id]: { best: Math.max(percent(run), old?.best ?? 0), runs: (old?.runs ?? 0) + 1 } }
     next.history = { ...data.history, [id]: [...(data.history[id] ?? []), run].slice(-MOST_RUNS) }

@@ -1,5 +1,6 @@
 /** What the app saves, and how to check it. No browser APIs here. */
 import { isBlack } from './music/theory.ts'
+import { isKeyName, SIGHT_KEYS, type KeyName } from './music/signatures.ts'
 import { SIZES } from './piano.ts'
 import { FORGET_AFTER, isMistakeKey, isNoteCode, MOST_RUNS, type Mistakes, type Run } from './progress.ts'
 
@@ -21,6 +22,8 @@ export interface Data {
   keysOpen: boolean
   /** Show the usual finger on each lit key, in lessons that have one. */
   showFingers: boolean
+  /** The key for sight reading, or a different one each time. */
+  sightKey: KeyName | 'any'
   tuningCents: number
   sensitivity: 'low' | 'normal' | 'high'
   /** How many keys the piano has, and the MIDI number of the lowest. See `pianoRange`. */
@@ -42,15 +45,15 @@ export interface Data {
 
 /**
  * Version of the saved data. Data from before versions existed counts as 0 and has the same shape as 1.
- * 2 added `history` and `mistakes`.
+ * 2 added `history` and `mistakes`. 3 added `key` to runs.
  * Raise it, and convert older data at the top of `readData`, when a saved value changes meaning.
  * A new setting only needs a default and a check. Raise it for new history too, as 2 did: an older copy of the app that is
  * still open leaves out what it doesn't know, and would save without it.
  */
-export const VERSION = 2
+export const VERSION = 3
 
 export const defaults: Data = {
-  theme: 'device', length: 20, showNames: false, showReferences: false, markRepeats: true, keysOpen: false, showFingers: false, tuningCents: 0, sensitivity: 'normal',
+  theme: 'device', length: 20, showNames: false, showReferences: false, markRepeats: true, keysOpen: false, showFingers: false, sightKey: 'any', tuningCents: 0, sensitivity: 'normal',
   keys: 88, lowest: 21, metronomeOn: false, tempo: 72, beatsPerBar: 4, accent: true, clickSound: true, lessons: {}, misses: {}, history: {}, mistakes: {},
 }
 
@@ -69,6 +72,7 @@ const settings: { [K in Exclude<keyof Data, Collection>]: (v: unknown) => boolea
   markRepeats: isBoolean,
   keysOpen: isBoolean,
   showFingers: isBoolean,
+  sightKey: (v) => v === 'any' || SIGHT_KEYS.some((k) => k === v),
   tuningCents: within(-100, 100),
   sensitivity: (v) => v === 'low' || v === 'normal' || v === 'high',
   keys: (v) => typeof v === 'number' && Object.hasOwn(SIZES, v),
@@ -83,7 +87,7 @@ const isScore = (_: string, v: unknown) => isRecord(v) && within(0, 100)(v.best)
 const isMiss = (midi: string, v: unknown) => /^\d{1,3}$/.test(midi) && Number(midi) <= 127 && within(0, 4)(v)
 const positive = (v: unknown) => count(v) && (v as number) > 0
 const isRun = (v: unknown): v is Run => isRecord(v) && within(0, 8.64e15)(v.at) && positive(v.steps) && wholeWithin(0, v.steps as number)(v.clean)
-  && (v.ms === null || count(v.ms))
+  && (v.ms === null || count(v.ms)) && (v.key === undefined || isKeyName(v.key))
 const isPlayed = ([name, v]: [string, unknown]) => isNoteCode(name) && isRecord(v) && positive(v.times) && positive(v.runs)
 const isMistake = (key: string, v: unknown) => isMistakeKey(key) && isRecord(v) && positive(v.missed) && positive(v.runs)
   && wholeWithin(0, FORGET_AFTER - 1)(v.streak) && (v.label === undefined || typeof v.label === 'string')
@@ -129,7 +133,7 @@ export function readData(value: unknown): Reading {
   data.history = Object.fromEntries(entries('history', (_, v) => Array.isArray(v)).map(([id, v]) => {
     const good = (v as unknown[]).filter(isRun)
     if (good.length < (v as unknown[]).length) damaged = true
-    return [id, good.slice(-MOST_RUNS).map(({ at, steps, clean, ms }) => ({ at, steps, clean, ms }))]
+    return [id, good.slice(-MOST_RUNS).map(({ at, steps, clean, ms, key }) => ({ at, steps, clean, ms, ...(key && { key }) }))]
   }))
   data.mistakes = Object.fromEntries(entries('mistakes', isMistake))
   return { data: data as unknown as Data, newer: typeof version === 'number' && version > VERSION, damaged }

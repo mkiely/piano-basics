@@ -1,5 +1,6 @@
 import type { Range } from '../piano.ts'
 import { chordFingers, fiveFinger as fiveFingers, scaleFingers, type Hand } from './fingering.ts'
+import { notesIn, SIGHT_KEYS, signature, tonicLetter, type KeyName } from './signatures.ts'
 import { chord, fullName, note, position, scale, transpose, type Note, type Quality } from './theory.ts'
 
 /* Every exercise is generated from music theory rules. No songs are stored anywhere. */
@@ -16,7 +17,6 @@ export interface Step {
   fingers?: number[]
 }
 export type Clef = 'treble' | 'bass' | 'grand'
-export type KeyName = 'C' | 'G' | 'F' | 'D' | 'Am'
 export interface Exercise { key: KeyName; steps: Step[] }
 export interface Context {
   random: () => number
@@ -25,6 +25,8 @@ export interface Context {
   weight: (midi: number) => number
   /** The keys the player has. Nothing outside it is asked for. */
   range: Range
+  /** For lessons with a choice of key. A surprise when left out. */
+  key?: KeyName
 }
 /** The buttons on the home page, in order. The ids are used in addresses, so keep them stable. */
 export const groups = [
@@ -32,6 +34,7 @@ export const groups = [
   { id: 'chords', name: 'Chords', blurb: 'Three or four notes together, and moving between them' },
   { id: 'intervals', name: 'Two notes at once', blurb: 'Hear and read the distance between two notes' },
   { id: 'scales', name: 'Scales and patterns', blurb: 'Notes in order, up and down the keys' },
+  { id: 'sight', name: 'Sight reading', blurb: 'New notes every time, in a key you choose' },
   { id: 'coordination', name: 'Hand coordination', blurb: 'Both hands taking turns, moving together and holding' },
 ] as const
 export type Group = (typeof groups)[number]
@@ -42,12 +45,10 @@ export interface Lesson {
   name: string
   blurb: string
   clef: Clef
-  /** Null when the player's keyboard has too few of the keys this lesson needs. Only the range decides that. */
+  /** The player chooses the key, so its runs are compared only with others in the same key. */
+  keyed?: true
+  /** Null when the player's keyboard has too few of the keys this lesson needs. Only the range decides that, and the key if there is a choice. */
   generate: (ctx: Context) => Exercise | null
-}
-
-export const signature: Record<KeyName, Record<number, number>> = {
-  C: {}, Am: {}, G: { 3: 1 }, F: { 6: -1 }, D: { 3: 1, 0: 1 },
 }
 
 const pick = <T,>(ctx: Context, items: T[]) => items[Math.floor(ctx.random() * items.length)]
@@ -362,6 +363,73 @@ const holding: Lesson = {
   },
 }
 
+/** Where a hand can rest: some neighbouring notes of a key, and which of them are the first or fifth note of that key. */
+interface Place { key: KeyName; pool: Note[]; home: number[] }
+
+/** Middle C to the G above the staff, starting on the first or fifth note. Always with a note the signature changes, if there is one. */
+function placesFor(ctx: Context, key: KeyName, size: number): Place[] {
+  const tonic = tonicLetter(key)
+  const ends = [tonic, (tonic + 4) % 7]
+  return ends.flatMap((letter) => [4, 5].map((octave) => notesIn(key, letter, octave, size)))
+    .filter((pool) => pool[0].midi >= 60 && pool.at(-1)!.midi <= 79 && fits(ctx, pool))
+    .filter((pool) => !Object.keys(signature[key]).length || pool.some((n) => n.alter))
+    .map((pool) => ({ key, pool, home: pool.flatMap((n, i) => (ends.includes(n.letter) ? [i] : [])) }))
+}
+
+/** How likely each move is: mostly steps, as in real music. */
+const MOVES: Record<'skips' | 'leaps', [size: number, share: number][]> = {
+  skips: [[1, 0.78], [2, 0.22]],
+  leaps: [[1, 0.68], [2, 0.24], [3, 0.05], [4, 0.03]],
+}
+/** Beyond this, a move is a leap, and the line turns back by a step. */
+const SKIP = 2
+
+/** A line with the shapes of real music, as places in the pool. */
+function melody(ctx: Context, { pool, home }: Place, moves: [number, number][]): number[] {
+  const line = [pick(ctx, home)]
+  const inside = (i: number) => i >= 0 && i < pool.length
+  while (line.length < ctx.length) {
+    const at = line.at(-1)!
+    const moved = line.length > 1 ? at - line.at(-2)! : 0
+    if (Math.abs(moved) > SKIP) {
+      line.push(at - Math.sign(moved))
+      continue
+    }
+    // Now and then, the last three notes again, a step higher or lower.
+    const way = ctx.random() < 0.5 ? 1 : -1
+    const again = line.slice(-3).map((i) => i + way)
+    if (again.length === 3 && ctx.random() < 0.2 && again.every(inside) && again[0] !== at && Math.abs(again[0] - at) <= SKIP) {
+      line.push(...again)
+      continue
+    }
+    // Missed notes come up a little more, but not so much that the line stops sounding like music.
+    const choices = moves.flatMap(([size, share]) => [at + size, at - size].filter(inside).map((to) => ({ to, share: share * (1 + ctx.weight(pool[to].midi) / 8) })))
+    let r = ctx.random() * choices.reduce((sum, c) => sum + c.share, 0)
+    line.push((choices.find((c) => (r -= c.share) < 0) ?? choices[0]).to)
+  }
+  return line.slice(0, ctx.length)
+}
+
+/** About as many notes as fit on one line of music. */
+const ON_A_LINE = 10
+
+const sight = (id: string, name: string, blurb: string, size: number, moves: [number, number][]): Lesson => ({
+  id, group: 'sight', name, blurb, clef: 'treble', keyed: true,
+  generate: (ctx) => {
+    const byKey = (ctx.key ? [ctx.key] : SIGHT_KEYS).map((key) => placesFor(ctx, key, size)).filter((places) => places.length)
+    if (!byKey.length) return null
+    const place = pick(ctx, pick(ctx, byKey))
+    const { key, pool, home } = place
+    const plain = !Object.keys(signature[key]).length
+    // End at home, and use the signature on every line, or there would be nothing to remember.
+    const good = (line: number[]) => home.includes(line.at(-1)!)
+      && (plain || line.every((_, i) => i % ON_A_LINE !== 0 || line.slice(i, i + ON_A_LINE).some((n) => pool[n].alter)))
+    let line = melody(ctx, place, moves)
+    for (let tries = 0; !good(line) && tries < 500; tries++) line = melody(ctx, place, moves)
+    return { key, steps: line.map((i) => ({ notes: [pool[i]] })) }
+  },
+})
+
 const accidentals = ['C#3', 'Eb3', 'F#3', 'Ab3', 'Bb3', 'C#4', 'Eb4', 'F#4', 'G#4', 'Ab4', 'Bb4', 'C#5', 'D#5', 'Eb5'].map(note)
 
 export const lessons: Lesson[] = [
@@ -391,6 +459,8 @@ export const lessons: Lesson[] = [
   scaleLesson('f-major', 'F major', 'One flat', 'treble', 'F', 'F4'),
   scaleLesson('d-major', 'D major', 'Two sharps', 'treble', 'D', 'D4'),
   scaleLesson('a-minor', 'A harmonic minor', 'Listen for the raised G', 'treble', 'Am', 'A4', 'harmonicMinor'),
+  sight('sight-five', 'Five notes in a key', 'Mostly steps, right hand', 5, MOVES.skips),
+  sight('sight-octave', 'One octave in a key', 'Steps, skips and a few leaps, right hand', 8, MOVES.leaps),
   alternating,
   together,
   contrary,
@@ -401,8 +471,8 @@ export const lessons: Lesson[] = [
 export const describe = (step: Step) => step.label ?? step.notes.map(fullName).join(' + ')
 
 /** An example that is the same every time, for previews. Null when the lesson needs more keys than the range has. */
-export function sample(lesson: Lesson, range: Range): Exercise | null {
+export function sample(lesson: Lesson, range: Range, key?: KeyName): Exercise | null {
   let seed = [...lesson.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647, 7)
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  return lesson.generate({ random, length: 10, weight: () => 0, range })
+  return lesson.generate({ random, length: 10, weight: () => 0, range, key })
 }

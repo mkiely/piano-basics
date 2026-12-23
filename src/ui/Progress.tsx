@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { sample, type Lesson } from '../music/lessons.ts'
+import { keyTitle, type KeyName } from '../music/signatures.ts'
 import { pianoRange } from '../piano.ts'
 import { describeRepeat, describeTrends, median, MOST_RUNS, percent, repeated, seconds, TREND_RUNS, unitOf, type Run } from '../progress.ts'
 import { useData } from '../store.ts'
@@ -8,12 +10,17 @@ import { Chart } from './Chart.tsx'
 export function Progress({ lesson, onPlay, onRepeats, onExit }: { lesson: Lesson; onPlay: () => void; onRepeats: () => void; onExit: () => void }) {
   const data = useData()
   const range = pianoRange(data)
-  const runs = data.history[lesson.id] ?? []
+  const every = data.history[lesson.id] ?? []
+  const keys = [...new Set(every.flatMap((r) => r.key ?? []))]
+  // One key can be much harder than another, so mixing them would hide progress.
+  const [key, setKey] = useState<KeyName | 'all'>(every.at(-1)?.key ?? 'all')
+  const runs = key === 'all' ? every : every.filter((r) => r.key === key)
   const score = data.lessons[lesson.id]
-  const fits = !!sample(lesson, range)
+  const best = key === 'all' ? score?.best : Math.max(...runs.map(percent))
+  const fits = !!sample(lesson, range, data.sightKey === 'any' ? undefined : data.sightKey)
   const repeats = repeated(data.mistakes, lesson.id)
   const unit = unitOf(sample(lesson, { low: 0, high: 127 })?.steps ?? [])
-  const older = runs.length < MOST_RUNS ? (score?.runs ?? 0) - runs.length : 0
+  const older = every.length < MOST_RUNS ? (score?.runs ?? 0) - every.length : 0
   return (
     <main className="progress">
       <header className="bar">
@@ -21,7 +28,16 @@ export function Progress({ lesson, onPlay, onRepeats, onExit }: { lesson: Lesson
         <h1>{lesson.name}</h1>
         <span />
       </header>
-      {runs.length > 0 ? <Figures runs={runs} best={score?.best} unit={unit} /> : <p>No finished runs to chart yet. Each time you finish this lesson with the keys hidden, it adds a point here.</p>}
+      {keys.length > 1 && (
+        <label className="key-choice">Key
+          <select value={key} onChange={(e) => setKey(e.target.value as KeyName | 'all')}>
+            <option value="all">All keys</option>
+            {keys.map((k) => <option key={k} value={k}>{keyTitle(k)}</option>)}
+          </select>
+        </label>
+      )}
+      {keys.length === 1 && <p>{keyTitle(keys[0])}</p>}
+      {runs.length > 0 ? <Figures key={key} runs={runs} best={best} unit={unit} /> : <p>No finished runs to chart yet. Each time you finish this lesson with the keys hidden, it adds a point here.</p>}
       {older > 0 && <p className="tip">{older === 1 ? '1 earlier run was' : `${older} earlier runs were`} finished before charts were added{score ? ` (best ${score.best}%)` : ''}.</p>}
       <section>
         <h2>Repeated mistakes</h2>

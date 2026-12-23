@@ -1,6 +1,7 @@
 /** What a run says about the player: speed, mistakes, and how both change over time. No browser APIs here. */
 import type { Clef, Context, Exercise, Lesson, Step } from './music/lessons.ts'
-import { fullName, isBlack, note, position, type Note } from './music/theory.ts'
+import { SIGHT_KEYS, signature, type KeyName } from './music/signatures.ts'
+import { fullName, isBlack, note, pitchName, position, type Note } from './music/theory.ts'
 
 /** How one step of a run went. */
 export interface Outcome {
@@ -96,6 +97,16 @@ export function missed(outcomes: Outcome[]): { name: string; detail: string }[] 
   return [...byName].map(([name, details]) => ({ name, detail: [...details].slice(0, 3).join('; ') }))
 }
 
+/** Notes the key signature raises or lowers that were played as if it didn't, most often first. */
+export function signatureMisses(outcomes: Outcome[], key: KeyName): { name: string; times: number }[] {
+  const times = new Map<string, number>()
+  for (const { step: { notes: [n, ...more] }, wrong } of outcomes)
+    if (!more.length && n.alter && n.alter === signature[key][n.letter] && wrong.some((w) => w.midi === n.midi - n.alter)) times.set(pitchName(n), (times.get(pitchName(n)) ?? 0) + 1)
+  return [...times].map(([name, times]) => ({ name, times })).sort((a, b) => b.times - a.times)
+}
+export const describeSignatureMiss = ({ name, times }: { name: string; times: number }) =>
+  `You missed the ${name} ${times === 1 ? 'once' : times === 2 ? 'twice' : `${times} times`}. The key signature makes every ${name[0]} ${'AEF'.includes(name[0]) ? 'an' : 'a'} ${name}.`
+
 // ---- Runs over time
 
 /** One finished run, as saved. */
@@ -105,11 +116,13 @@ export interface Run {
   clean: number
   /** Typical time between right answers. */
   ms: number | null
+  /** For lessons with a choice of key. */
+  key?: KeyName
 }
 export const MOST_RUNS = 200
-export const summarize = (outcomes: Outcome[], at: number): Run => {
+export const summarize = (outcomes: Outcome[], at: number, key?: KeyName): Run => {
   const ms = typicalTime(outcomes)
-  return { at, steps: outcomes.length, clean: outcomes.filter((o) => o.clean).length, ms: ms === null ? null : Math.round(ms) }
+  return { at, steps: outcomes.length, clean: outcomes.filter((o) => o.clean).length, ms: ms === null ? null : Math.round(ms), ...(key && { key }) }
 }
 export const percent = (run: Run) => Math.round((100 * run.clean) / run.steps)
 
@@ -222,11 +235,19 @@ export const describeRepeat = ({ step, instead }: Repeat) =>
     : step.notes.length > 2 && step.label ? `You often miss ${step.label} (${step.notes.map(fullName).join(' ')})`
     : `You often miss ${stepName(step)}`
 
+/** The key whose signature explains the most of these notes. In any other, they would need accidentals, which give the answer away. */
+function keyFor(lesson: Lesson, items: Repeat[], ctx: Context): KeyName | undefined {
+  if (!lesson.keyed) return undefined
+  const explained = (key: KeyName) => items.filter(({ step }) => step.notes.every((n) => n.alter === (signature[key][n.letter] ?? 0))).length
+  return [...(ctx.key ? [ctx.key] : []), ...SIGHT_KEYS].filter((key) => lesson.generate({ ...ctx, key }))
+    .reduce<KeyName | undefined>((best, key) => (best && explained(best) >= explained(key) ? best : key), undefined)
+}
+
 /** An exercise on the repeated mistakes, with one or two other notes between them so that each has to be read. Null if none fit the piano. */
 export function practiseRepeats(lesson: Lesson, mistakes: Mistakes, ctx: Context): Exercise | null {
   const fits = (s: Step) => s.notes.every((n) => n.midi >= ctx.range.low && n.midi <= ctx.range.high)
   const items = repeated(mistakes, lesson.id).filter((r) => fits(r.step)).slice(0, 6)
-  const normal = lesson.generate(ctx)
+  const normal = lesson.generate({ ...ctx, key: keyFor(lesson, items, ctx) })
   if (!items.length || !normal) return null
   // On their own, these notes have nothing held under them.
   const others = normal.steps.map(({ notes, label, fingers }): Step => ({ notes, label, fingers }))
