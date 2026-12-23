@@ -1,38 +1,57 @@
 import { useSyncExternalStore } from 'react'
+import { defaults, readData, VERSION, type Data } from './data.ts'
 
-export interface Data {
-  length: number
-  showNames: boolean
-  /** Keep the keyboard strip open, showing the key for every note. */
-  keysOpen: boolean
-  tuningCents: number
-  sensitivity: 'low' | 'normal' | 'high'
-  lessons: Record<string, { best: number; runs: number }>
-  misses: Record<number, number>
-}
 const KEY = 'piano-basics'
-const defaults: Data = { length: 20, showNames: false, keysOpen: false, tuningCents: 0, sensitivity: 'normal', lessons: {}, misses: {} }
 
-function load(): Data {
+function load() {
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    return readData(JSON.parse(localStorage.getItem(KEY) ?? '{}'))
   } catch {
-    return defaults
+    return { data: defaults, newer: false }
   }
 }
-let data = load()
+const loaded = load()
+let data = loaded.data
+/** True when a later version of the app saved the data. Saving over it could lose what this version can't read. */
+let locked = loaded.newer
+export const savingPaused = () => locked
 const listeners = new Set<() => void>()
 
-export function update(change: Partial<Data>) {
-  data = { ...data, ...change }
+function save(next: Data) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(data))
-  } catch { /* private browsing: keep going without saving */ }
+    localStorage.setItem(KEY, JSON.stringify({ version: VERSION, ...next }))
+    return true
+  } catch {
+    return false
+  }
+}
+function set(next: Data) {
+  data = next
   listeners.forEach((f) => f())
+}
+
+export function update(change: Partial<Data>) {
+  const next = { ...data, ...change }
+  // Private browsing can refuse to save. Keep going without it.
+  if (!locked) save(next)
+  set(next)
+}
+
+/** Swap everything for imported data. If it can't be saved, nothing changes and this returns false. */
+export function replaceData(next: Data): boolean {
+  if (!save(next)) return false
+  locked = false
+  set(next)
+  return true
+}
+
+export function subscribe(f: () => void) {
+  listeners.add(f)
+  return () => void listeners.delete(f)
 }
 export const getData = () => data
 export const useData = () =>
-  useSyncExternalStore((f) => (listeners.add(f), () => void listeners.delete(f)), getData)
+  useSyncExternalStore(subscribe, getData)
 
 export const FLOORS = { low: 0.003, normal: 0.0008, high: 0.0003 }
 

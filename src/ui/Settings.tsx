@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Detector } from '../audio/detector.ts'
 import { mic } from '../audio/mic.ts'
 import { fromMidi, fullName } from '../music/theory.ts'
-import { FLOORS, update, useData, type Data } from '../store.ts'
+import type { Data } from '../data.ts'
+import { FLOORS, savingPaused, update, useData } from '../store.ts'
 import { meterLevel } from './Practice.tsx'
 import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
 
@@ -48,6 +49,7 @@ export function Settings({ onExit }: { onExit: () => void }) {
         <h1>Settings</h1>
         <span />
       </header>
+      {savingPaused() && <p className="notice" role="alert">Your saved data comes from a newer version of Piano Basics. Close and reopen the app to update it. Until then, changes and scores aren't saved.</p>}
 
       <section>
         <h2>Microphone</h2>
