@@ -27,6 +27,17 @@ A web app that teaches music reading by listening to a real piano through the mi
   `git revert -m 1 <merge>` undoes all of it.
 - Pushing a feature branch doesn't publish anything. Pushing `main` does.
 
+## Roadmap
+
+`ROADMAP.md` is Matt's local to-do list, untracked on purpose. Never commit it. Keep it to work that is left, because it is read into
+context:
+
+- When an item is finished and merged, cut it to one line under "Done". Keep its number, and don't reuse it.
+- First move out what is still needed: traps and limits to this file, how the code works to a comment or `README.md`, unfinished checks
+  and ideas to their lists in the roadmap. Drop the rest.
+- Git can't restore the roadmap, so don't remove anything unfinished without asking Matt.
+- `ROADMAP-archive.md` has the full notes on items finished by 2026-12-23. Don't read it routinely, and don't add to it.
+
 ## Testing the microphone
 
 - `/?sim` (dev only) plays the on-screen keys into the detector and **never opens the microphone**.
