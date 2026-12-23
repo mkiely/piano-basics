@@ -1,0 +1,157 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Accidental, ModifierContext, Renderer, Stave, StaveConnector, StaveNote, TickContext, type RenderContext } from 'vexflow/bravura'
+import { signature, type Clef, type KeyName, type Step } from '../music/lessons.ts'
+import { fullName, position, vexKey, type Note } from '../music/theory.ts'
+
+export type Mark = 'todo' | 'current' | 'clean' | 'missed'
+interface Props {
+  clef: Clef
+  music: KeyName
+  steps: Step[]
+  marks?: Mark[]
+  /** Notes of the current step already heard. */
+  present?: number[]
+  wrong?: Note | null
+  names?: boolean
+  labels?: boolean
+  scale?: number
+  label?: string
+}
+
+const ready = Promise.all([document.fonts.load('30px Bravura'), document.fonts.load('14px Academico')]).catch(() => {})
+const ACC: Record<number, string> = { [-1]: 'b', 0: 'n', 1: '#' }
+
+function useColours() {
+  const read = () => {
+    const css = getComputedStyle(document.documentElement)
+    const get = (n: string) => css.getPropertyValue(n).trim()
+    return { ink: get('--ink'), line: get('--staff-line'), good: get('--good'), bad: get('--bad'), tint: get('--tint'), soft: get('--soft') }
+  }
+  const [colours, set] = useState(read)
+  useEffect(() => {
+    const q = matchMedia('(prefers-color-scheme: dark)')
+    const change = () => set(read())
+    q.addEventListener('change', change)
+    return () => q.removeEventListener('change', change)
+  }, [])
+  return colours
+}
+
+/** Space taken by the clef and key signature before the first note, in staff units. */
+export const leadIn = (music: KeyName) => 62 + Object.keys(signature[music]).length * 11
+
+export function Staff({ clef, music, steps, marks, present = [], wrong, names, labels, scale = 1, label }: Props) {
+  const host = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  const [fonts, setFonts] = useState(false)
+  const colours = useColours()
+
+  useEffect(() => { void ready.then(() => setFonts(true)) }, [])
+  useLayoutEffect(() => {
+    const el = host.current!
+    const observer = new ResizeObserver(([e]) => setWidth(Math.floor(e.contentRect.width)))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const height = clef === 'grand' ? 268 : 158
+  useLayoutEffect(() => {
+    const el = host.current!
+    el.replaceChildren()
+    if (!width || !fonts) return
+    const renderer = new Renderer(el, Renderer.Backends.SVG)
+    renderer.resize(width, height * scale)
+    const ctx = renderer.getContext()
+    ctx.scale(scale, scale)
+    ctx.setFillStyle(colours.ink)
+    ctx.setStrokeStyle(colours.ink)
+
+    const w = width / scale
+    const inset = clef === 'grand' ? 18 : 2
+    const staves: Partial<Record<'treble' | 'bass', Stave>> = {}
+    const addStave = (kind: 'treble' | 'bass', y: number) => {
+      const s = new Stave(inset, y, w - inset - 2)
+      s.addClef(kind)
+      if (Object.keys(signature[music]).length) s.addKeySignature(music)
+      s.setStyle({ strokeStyle: colours.line, fillStyle: colours.ink })
+      s.setContext(ctx)
+      staves[kind] = s
+    }
+    // VexFlow leaves 40 units above the top line.
+    if (clef !== 'bass') addStave('treble', 16)
+    if (clef !== 'treble') addStave('bass', clef === 'grand' ? 126 : 16)
+
+    const lead = leadIn(music) + inset
+    const column = (w - lead - 8) / steps.length
+    const xAt = (i: number) => lead + column * (i + 0.5)
+    const current = marks?.indexOf('current') ?? -1
+    if (current >= 0) {
+      ctx.save()
+      ctx.setFillStyle(colours.tint)
+      const band = Math.min(column, 92)
+      ctx.fillRect(xAt(current) - band / 2, 4, band, height - 8)
+      ctx.restore()
+    }
+    Object.values(staves).forEach((s) => s.draw())
+    if (staves.treble && staves.bass)
+      for (const type of ['brace', 'singleLeft'] as const)
+        new StaveConnector(staves.treble, staves.bass).setType(type).setContext(ctx).draw()
+
+    // Accidentals last until the end of the line, as in a measure.
+    const active = new Map<number, number>()
+    const shown = (n: Note) => active.get(position(n)) ?? signature[music][n.letter] ?? 0
+    steps.forEach((step, i) => {
+      const mark = marks?.[i] ?? 'todo'
+      const colour = (n: Note) => {
+        if (mark === 'clean' || (mark === 'current' && present.includes(n.midi))) return colours.good
+        if (mark === 'missed') return colours.soft
+        return colours.ink
+      }
+      for (const kind of ['treble', 'bass'] as const) {
+        const stave = staves[kind]
+        const notes = step.notes.filter((n) => (clef === 'grand' ? n.midi >= 60 === (kind === 'treble') : true))
+        if (!stave || !notes.length) continue
+        const marksNeeded = notes.map((n) => {
+          const need = shown(n) !== n.alter || (n.alter !== 0 && signature[music][n.letter] !== n.alter)
+          active.set(position(n), n.alter)
+          return need
+        })
+        drawNote(ctx, stave, kind, notes, step.notes.length > 1 ? 'w' : 'q', xAt(i), marksNeeded, notes.map(colour), colours.ink)
+      }
+      if (mark === 'current' && wrong) {
+        const kind = clef === 'grand' ? (wrong.midi >= 60 ? 'treble' : 'bass') : clef
+        const [low, high] = kind === 'treble' ? [53, 88] : [33, 67]
+        if (wrong.midi >= low && wrong.midi <= high)
+          drawNote(ctx, staves[kind]!, kind, [wrong], step.notes.length > 1 ? 'w' : 'q', xAt(i) + 27, [shown(wrong) !== wrong.alter], [colours.bad], colours.ink)
+      }
+      const text = names ? step.notes.map(fullName).join(' ') : labels ? step.label : undefined
+      if (text) {
+        ctx.save()
+        ctx.setFont('system-ui, sans-serif', names && step.notes.length > 2 ? 9 : 12, 'bold')
+        ctx.setFillStyle(mark === 'missed' ? colours.soft : colours.ink)
+        ctx.fillText(text, xAt(i) - ctx.measureText(text).width / 2, 17)
+        ctx.restore()
+      }
+    })
+  }, [width, fonts, colours, clef, music, steps, marks, present, wrong, names, labels, scale, height])
+
+  return <div ref={host} className="staff" role="img" aria-label={label ?? 'Music staff'} style={{ height: height * scale }} />
+}
+
+function drawNote(ctx: RenderContext, stave: Stave, clef: string, notes: Note[], duration: string, x: number, accidentals: boolean[], colours: string[], ink: string) {
+  const sorted = notes.map((n, i) => ({ n, a: accidentals[i], c: colours[i] })).sort((p, q) => position(p.n) - position(q.n))
+  const vex = new StaveNote({ keys: sorted.map((s) => vexKey(s.n)), duration, clef, autoStem: true })
+  vex.setLedgerLineStyle({ strokeStyle: ink, lineWidth: 1 })
+  sorted.forEach((s, i) => {
+    if (s.a) vex.addModifier(new Accidental(ACC[s.n.alter]), i)
+    vex.setKeyStyle(i, { fillStyle: s.c, strokeStyle: s.c })
+  })
+  if (sorted.length === 1) vex.setStyle({ fillStyle: sorted[0].c, strokeStyle: sorted[0].c })
+  vex.setStave(stave).setContext(ctx)
+  vex.addToModifierContext(new ModifierContext())
+  const tick = new TickContext()
+  tick.addTickable(vex).preFormat()
+  tick.setX(0)
+  tick.setX(x - vex.getNoteHeadBeginX() - 6)
+  vex.draw()
+}

@@ -1,0 +1,104 @@
+import { useEffect, useRef, useState } from 'react'
+import { Detector } from '../audio/detector.ts'
+import { mic } from '../audio/mic.ts'
+import { fromMidi, fullName } from '../music/theory.ts'
+import { FLOORS, update, useData, type Data } from '../store.ts'
+import { meterLevel } from './Practice.tsx'
+import { isMicError, MIC_HELP, silentHelp, useMic } from './useMic.ts'
+
+export function Settings({ onExit }: { onExit: () => void }) {
+  const data = useData()
+  const [state, start] = useMic()
+  const [heard, setHeard] = useState<number | null>(null)
+  const [silent, setSilent] = useState(false)
+  const [tuning, setTuning] = useState(false)
+  const meter = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    if (state !== 'on') return
+    const detector = new Detector(mic.sampleRate, { tuningCents: data.tuningCents, floor: FLOORS[data.sensitivity] })
+    const buffer = new Float32Array(detector.size)
+    let candidate: number | null = null
+    let repeats = 0
+    const readings: number[] = []
+    const timer = setInterval(() => {
+      mic.read(buffer)
+      setSilent(mic.silent)
+      const { level, midi } = detector.listen(buffer)
+      if (meter.current) meter.current.style.transform = `scaleX(${meterLevel(level)})`
+      repeats = midi === candidate ? repeats + 1 : 0
+      candidate = midi
+      if (repeats === 2 && midi !== null) setHeard(midi)
+      if (tuning) {
+        const cents = detector.measureA4(buffer)
+        if (cents === null) readings.length = 0
+        else if (readings.push(cents) >= 15) {
+          update({ tuningCents: readings.sort((a, b) => a - b)[7] })
+          setTuning(false)
+        }
+      }
+    }, 40)
+    return () => clearInterval(timer)
+  }, [state, tuning, data.tuningCents, data.sensitivity])
+
+  return (
+    <main className="settings">
+      <header className="bar">
+        <button className="quiet" onClick={onExit}>← Lessons</button>
+        <h1>Settings</h1>
+        <span />
+      </header>
+
+      <section>
+        <h2>Microphone</h2>
+        {state === 'on' ? (
+          <>
+            <p className="heard" role="status">{heard === null ? 'Play any single note' : `Heard ${fullName(fromMidi(heard))}`}</p>
+            <div className="meter"><span ref={meter} /></div>
+            {mic.device && <p>Listening to {mic.device}</p>}
+            {silent && <p className="notice" role="alert">{silentHelp()}</p>}
+          </>
+        ) : (
+          <>
+            <p>{isMicError(state) ? MIC_HELP[state] : 'Check that your piano is being heard clearly.'}</p>
+            <button className="primary" onClick={start} disabled={state === 'starting'}>Test microphone</button>
+          </>
+        )}
+        <label className="row">
+          <span>Sensitivity<small>Raise it if quiet notes are missed. Lower it if the room is noisy.</small></span>
+          <select value={data.sensitivity} onChange={(e) => update({ sensitivity: e.target.value as Data['sensitivity'] })}>
+            <option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option>
+          </select>
+        </label>
+        <div className="row">
+          <span>Piano tuning<small>{tuning ? 'Play and hold the A above middle C…' : tuningText(data.tuningCents)}</small></span>
+          <span className="pair">
+            {data.tuningCents !== 0 && <button onClick={() => update({ tuningCents: 0 })}>Reset</button>}
+            <button onClick={() => setTuning(!tuning)} disabled={state !== 'on'}>{tuning ? 'Cancel' : 'Match my piano'}</button>
+          </span>
+        </div>
+      </section>
+
+      <section>
+        <h2>Lessons</h2>
+        <label className="row">
+          <span>Notes per lesson<small>Chord lessons use a little over half as many.</small></span>
+          <select value={data.length} onChange={(e) => update({ length: Number(e.target.value) })}>
+            <option>10</option><option>20</option><option>40</option>
+          </select>
+        </label>
+        <label className="row">
+          <span>Show note names<small>Prints the letter above each note.</small></span>
+          <input type="checkbox" checked={data.showNames} onChange={(e) => update({ showNames: e.target.checked })} />
+        </label>
+        <div className="row">
+          <span>Progress<small>Saved only on this device.</small></span>
+          <button onClick={() => confirm('Clear all scores and practice history on this device?') && update({ lessons: {}, misses: {} })}>Clear progress</button>
+        </div>
+      </section>
+    </main>
+  )
+}
+
+const tuningText = (c: number) =>
+  c === 0 ? 'Standard, A = 440 Hz. Turn on the microphone to match an older piano.' : `${Math.abs(c)} cents ${c < 0 ? 'flat' : 'sharp'} of standard`

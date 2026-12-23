@@ -1,0 +1,40 @@
+# Stave
+
+A web app for learning to read music at a real piano. It shows notes and chords on
+treble and bass staves, listens through the device microphone, and waits until the
+right notes are played. It needs no MIDI, and every exercise is generated from music
+theory rules, so no songs are included.
+
+    npm install
+    npm run dev       # http://localhost:5173
+    npm test
+    npm run build     # static site in dist/
+
+Browsers only allow microphone access on `localhost` or over `https`, so to use it on a
+phone it has to be hosted.
+
+Pushing to `main` tests, builds and publishes the app to GitHub Pages
+(`.github/workflows/deploy.yml`). In the repository settings, set Pages > Source to
+"GitHub Actions" first.
+
+## Without a piano
+
+Under `npm run dev`, open `/?sim`. The on-screen keys play synthesized notes into the
+same detector the microphone uses. This is left out of production builds.
+
+## Layout
+
+- `src/audio/detector.ts`: checks the sound against the notes the lesson expects
+- `src/audio/mic.ts`: microphone access and playback
+- `src/music/theory.ts`: pitches, chords and scales with correct spelling
+- `src/music/lessons.ts`: the lessons; add new ones to the list at the bottom
+- `src/ui/`: React screens; `Staff.tsx` draws notation with VexFlow
+- `tests/`: `piano.ts` synthesizes piano-like audio for the detector tests
+
+## Known limits
+
+- The detector has been tuned on synthesized piano sound. Constants are at the top of
+  `detector.ts`.
+- An extra note that lies on an overtone of an expected note (an octave above, for
+  example) can't be told apart from it, so it isn't flagged. Lessons avoid asking for these.
+- Lessons stay between C2 and C6.

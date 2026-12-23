@@ -1,0 +1,71 @@
+export interface Note {
+  letter: number // 0 = C … 6 = B
+  alter: number // -1 flat, 0 natural, 1 sharp
+  octave: number
+  midi: number
+}
+
+const LETTERS = 'CDEFGAB'
+const SEMITONES = [0, 2, 4, 5, 7, 9, 11]
+const ACCIDENTALS: Record<number, string> = { [-2]: '♭♭', [-1]: '♭', 0: '', 1: '♯', 2: '𝄪' }
+const ASCII: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 0: '', 1: '#', 2: '##' }
+
+function make(letter: number, alter: number, octave: number): Note {
+  return { letter, alter, octave, midi: 12 * (octave + 1) + SEMITONES[letter] + alter }
+}
+
+/** Parse scientific pitch such as "C4", "F#3" or "Bb5". */
+export function note(text: string): Note {
+  const m = /^([A-G])(#{0,2}|b{0,2})(-?\d)$/.exec(text)
+  if (!m) throw new Error(`Bad note: ${text}`)
+  const alter = m[2].startsWith('#') ? m[2].length : -m[2].length
+  return make(LETTERS.indexOf(m[1]), alter, Number(m[3]))
+}
+
+/** Counts letter names upward, so it is also the vertical position on a staff. */
+export const position = (n: Note) => n.octave * 7 + n.letter
+export const pitchName = (n: Note) => LETTERS[n.letter] + (ACCIDENTALS[n.alter] ?? '')
+export const fullName = (n: Note) => pitchName(n) + n.octave
+export const vexKey = (n: Note) => `${LETTERS[n.letter].toLowerCase()}${ASCII[n.alter] ?? ''}/${n.octave}`
+
+/** Move by letter names and semitones, which keeps the spelling right (C up a minor third is E♭, not D♯). */
+export function transpose(n: Note, steps: number, semitones: number): Note {
+  const pos = position(n) + steps
+  const letter = ((pos % 7) + 7) % 7
+  const octave = Math.floor(pos / 7)
+  const natural = 12 * (octave + 1) + SEMITONES[letter]
+  return make(letter, n.midi + semitones - natural, octave)
+}
+
+const SHARP_SPELLING = [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [5, 1], [6, 0]]
+const FLAT_SPELLING = [[0, 0], [1, -1], [1, 0], [2, -1], [2, 0], [3, 0], [4, -1], [4, 0], [5, -1], [5, 0], [6, -1], [6, 0]]
+
+export function fromMidi(midi: number, preferFlats = false): Note {
+  const [letter, alter] = (preferFlats ? FLAT_SPELLING : SHARP_SPELLING)[midi % 12]
+  return make(letter, alter, Math.floor(midi / 12) - 1)
+}
+
+export type Quality = 'major' | 'minor' | 'dim' | 'dom7'
+const CHORDS: Record<Quality, [number, number][]> = {
+  major: [[0, 0], [2, 4], [4, 7]],
+  minor: [[0, 0], [2, 3], [4, 7]],
+  dim: [[0, 0], [2, 3], [4, 6]],
+  dom7: [[0, 0], [2, 4], [4, 7], [6, 10]],
+}
+const SUFFIX: Record<Quality, string> = { major: '', minor: 'm', dim: 'dim', dom7: '7' }
+
+export function chord(root: Note, quality: Quality, inversion = 0): { notes: Note[]; label: string } {
+  const notes = CHORDS[quality].map(([steps, semis]) => transpose(root, steps, semis))
+  for (let i = 0; i < inversion; i++) notes.push(transpose(notes.shift()!, 7, 12))
+  const label = pitchName(root) + SUFFIX[quality] + (inversion ? `/${pitchName(notes[0])}` : '')
+  return { notes, label }
+}
+
+const SCALES = {
+  major: [0, 2, 4, 5, 7, 9, 11, 12],
+  harmonicMinor: [0, 2, 3, 5, 7, 8, 11, 12],
+}
+export const scale = (tonic: Note, kind: keyof typeof SCALES) =>
+  SCALES[kind].map((semis, i) => transpose(tonic, i, semis))
+
+export const frequency = (midi: number, tuningCents = 0) => 440 * 2 ** ((midi - 69) / 12 + tuningCents / 1200)

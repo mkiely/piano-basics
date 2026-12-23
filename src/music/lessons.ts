@@ -1,0 +1,195 @@
+import { chord, fullName, note, position, scale, transpose, type Note, type Quality } from './theory.ts'
+
+/* Every exercise is generated from music theory rules. No songs are stored anywhere. */
+
+export interface Step { notes: Note[]; label?: string }
+export type Clef = 'treble' | 'bass' | 'grand'
+export type KeyName = 'C' | 'G' | 'F' | 'D' | 'Am'
+export interface Exercise { key: KeyName; steps: Step[] }
+export interface Context {
+  random: () => number
+  length: number
+  /** How often a note has been missed; missed notes come up more. */
+  weight: (midi: number) => number
+}
+export interface Lesson {
+  id: string
+  group: string
+  name: string
+  blurb: string
+  clef: Clef
+  generate: (ctx: Context) => Exercise
+}
+
+export const signature: Record<KeyName, Record<number, number>> = {
+  C: {}, Am: {}, G: { 3: 1 }, F: { 6: -1 }, D: { 3: 1, 0: 1 },
+}
+
+const pick = <T,>(ctx: Context, items: T[]) => items[Math.floor(ctx.random() * items.length)]
+const same = (a: Step | undefined, b: Step) => !!a && a.notes.map((n) => n.midi).join() === b.notes.map((n) => n.midi).join()
+
+/** Fill a session, never asking for the same thing twice in a row. */
+function fill(count: number, next: (previous: Step | undefined, index: number) => Step): Step[] {
+  const steps: Step[] = []
+  while (steps.length < count) {
+    let step = next(steps.at(-1), steps.length)
+    for (let tries = 0; same(steps.at(-1), step) && tries < 50; tries++) step = next(steps.at(-1), steps.length)
+    steps.push(step)
+  }
+  return steps
+}
+const chordCount = (ctx: Context) => Math.ceil(ctx.length * 0.6)
+
+function white(from: string, to: string): Note[] {
+  const out: Note[] = []
+  const end = position(note(to))
+  for (let octave = 1; octave < 8; octave++)
+    for (const l of 'CDEFGAB') {
+      const n = note(l + octave)
+      if (position(n) >= position(note(from)) && position(n) <= end) out.push(n)
+    }
+  return out
+}
+
+const reading = (id: string, name: string, blurb: string, clef: Clef, pool: Note[]): Lesson => ({
+  id, group: 'Reading notes', name, blurb, clef,
+  generate: (ctx) => ({
+    key: 'C',
+    steps: fill(ctx.length, () => {
+      const weights = pool.map((n) => 1 + ctx.weight(n.midi))
+      let r = ctx.random() * weights.reduce((a, b) => a + b, 0)
+      return { notes: [pool[weights.findIndex((w) => (r -= w) < 0)] ?? pool[0]] }
+    }),
+  }),
+})
+
+const chords = (id: string, name: string, blurb: string, clef: Clef, roots: string[], qualities: Quality[], inversions = [0]): Lesson => ({
+  id, group: 'Chords', name, blurb, clef,
+  generate: (ctx) => ({
+    key: 'C',
+    steps: fill(chordCount(ctx), () => chordStep(note(pick(ctx, roots)), pick(ctx, qualities), pick(ctx, inversions))),
+  }),
+})
+const chordStep = (root: Note, quality: Quality, inversion: number): Step => chord(root, quality, inversion)
+
+const TRIADS: [number, Quality][] = [[0, 'major'], [1, 'minor'], [3, 'major'], [4, 'major'], [5, 'minor']]
+
+const progression: Lesson = {
+  id: 'progressions', group: 'Chords', name: 'Chords in a key',
+  blurb: 'Common chords in C, G or F, moving as little as possible', clef: 'treble',
+  generate: (ctx) => {
+    const key = pick<KeyName>(ctx, ['C', 'G', 'F'])
+    const degrees = scale(note(`${key}3`), 'major')
+    return {
+      key,
+      steps: fill(chordCount(ctx), (previous, i) => {
+        const [degree, quality] = i === 0 ? TRIADS[0] : pick(ctx, TRIADS)
+        const near = previous ? previous.notes[0].midi : 62
+        const voicings = [0, 1].flatMap((up) => (i === 0 ? [0] : [0, 1, 2]).map((inv) => chord(transpose(degrees[degree], up * 7, up * 12), quality, inv)))
+        return voicings
+          .filter((v) => v.notes[0].midi >= 59 && v.notes[0].midi <= 69)
+          .sort((a, b) => Math.abs(a.notes[0].midi - near) - Math.abs(b.notes[0].midi - near))[0]
+      }),
+    }
+  },
+}
+
+const broken: Lesson = {
+  id: 'broken', group: 'Chords', name: 'Broken chords', blurb: 'The same triads, one note at a time', clef: 'treble',
+  generate: (ctx) => {
+    const steps: Step[] = []
+    while (steps.length < ctx.length) {
+      const c = chord(note(pick(ctx, ['C4', 'D4', 'E4', 'F4', 'G4', 'A4'])), pick<Quality>(ctx, ['major', 'minor']))
+      const pattern = [0, 1, 2, 1].map((i): Step => ({ notes: [c.notes[i]], label: i === 0 ? c.label : undefined }))
+      if (!same(steps.at(-1), pattern[0])) steps.push(...pattern)
+    }
+    return { key: 'C', steps }
+  },
+}
+
+const ORDINAL = ['', '', '2nd', '3rd', '4th', '5th', '6th', '7th']
+const interval = (id: string, name: string, blurb: string, sizes: number[]): Lesson => ({
+  id, group: 'Two notes at once', name, blurb, clef: 'treble',
+  generate: (ctx) => ({
+    key: 'C',
+    steps: fill(chordCount(ctx), () => {
+      const size = pick(ctx, sizes)
+      const pool = white('C4', 'G5')
+      const low = Math.floor(ctx.random() * (pool.length - size + 1))
+      return { notes: [pool[low], pool[low + size - 1]], label: ORDINAL[size] }
+    }),
+  }),
+})
+
+// An upper note that sits on a harmonic of the lower one can't be told apart from it by ear.
+const MASKED = new Set([12, 19, 24, 28, 31, 34, 36])
+const together: Lesson = {
+  id: 'together', group: 'Two notes at once', name: 'Hands together', blurb: 'One note in each hand, on both staves', clef: 'grand',
+  generate: (ctx) => ({
+    key: 'C',
+    steps: fill(chordCount(ctx), () => {
+      const low = pick(ctx, white('G2', 'A3'))
+      return { notes: [low, pick(ctx, white('C4', 'F5').filter((n) => !MASKED.has(n.midi - low.midi)))] }
+    }),
+  }),
+}
+
+const scaleLesson = (id: string, name: string, blurb: string, clef: Clef, key: KeyName, tonic: string, kind: 'major' | 'harmonicMinor' = 'major'): Lesson => ({
+  id, group: 'Scales and patterns', name, blurb, clef,
+  generate: () => {
+    const up = scale(note(tonic), kind)
+    return { key, steps: [...up, ...up.slice(0, -1).reverse()].map((n) => ({ notes: [n] })) }
+  },
+})
+
+const fiveFinger: Lesson = {
+  id: 'five-finger', group: 'Scales and patterns', name: 'Five-finger patterns',
+  blurb: 'Steps and skips without moving your right hand', clef: 'treble',
+  generate: (ctx) => {
+    const pool = white('C4', 'G4')
+    let at = 0
+    return {
+      key: 'C',
+      steps: fill(ctx.length, (_, i) => {
+        if (i) {
+          const moves = [-2, -1, -1, 1, 1, 2].filter((m) => pool[at + m])
+          at += pick(ctx, moves)
+        }
+        return { notes: [pool[at]] }
+      }),
+    }
+  },
+}
+
+const accidentals = ['C#3', 'Eb3', 'F#3', 'Ab3', 'Bb3', 'C#4', 'Eb4', 'F#4', 'G#4', 'Ab4', 'Bb4', 'C#5', 'D#5', 'Eb5'].map(note)
+
+export const lessons: Lesson[] = [
+  reading('first-notes', 'First five notes', 'C to G, right hand', 'treble', white('C4', 'G4')),
+  reading('treble', 'Treble staff', 'Every line and space, right hand', 'treble', white('E4', 'F5')),
+  reading('first-bass', 'First bass notes', 'C to G, left hand', 'bass', white('C3', 'G3')),
+  reading('bass', 'Bass staff', 'Every line and space, left hand', 'bass', white('G2', 'A3')),
+  reading('grand', 'Both staves', 'Switch between hands as you read', 'grand', white('G2', 'F5')),
+  reading('ledger', 'Ledger lines', 'Notes above, below and between the staves', 'grand',
+    [...white('C2', 'F2'), ...white('B3', 'D4'), ...white('G5', 'C6')]),
+  reading('accidentals', 'Sharps and flats', 'Black keys on both staves', 'grand', [...accidentals, ...white('F3', 'A4')]),
+  chords('major', 'Major triads', 'Root position, right hand', 'treble', ['C4', 'D4', 'Eb4', 'E4', 'F4', 'G4', 'A4', 'Bb4'], ['major']),
+  chords('minor', 'Minor triads', 'Root position, right hand', 'treble', ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4'], ['minor']),
+  chords('left-triads', 'Left-hand triads', 'Major and minor on the bass staff', 'bass', ['C3', 'D3', 'E3', 'F3', 'G3'], ['major', 'minor']),
+  chords('inversions', 'Inversions', 'The same chords in a different order', 'treble', ['C4', 'D4', 'E4', 'F4', 'G4'], ['major', 'minor'], [0, 1, 2]),
+  progression,
+  chords('sevenths', 'Seventh chords', 'Four notes that want to resolve', 'treble', ['C4', 'D4', 'E4', 'F4', 'G4', 'A4'], ['dom7']),
+  broken,
+  interval('seconds-thirds', 'Steps and skips', '2nds and 3rds', [2, 3]),
+  interval('fourths-fifths', '4ths and 5ths', 'Open sounds, wider reach', [4, 5]),
+  interval('intervals', 'All intervals', 'Anything from a 2nd to a 7th', [2, 3, 4, 5, 6, 7]),
+  together,
+  fiveFinger,
+  scaleLesson('c-major', 'C major', 'Right hand, one octave', 'treble', 'C', 'C4'),
+  scaleLesson('c-major-left', 'C major, left hand', 'One octave on the bass staff', 'bass', 'C', 'C3'),
+  scaleLesson('g-major', 'G major', 'One sharp', 'treble', 'G', 'G4'),
+  scaleLesson('f-major', 'F major', 'One flat', 'treble', 'F', 'F4'),
+  scaleLesson('d-major', 'D major', 'Two sharps', 'treble', 'D', 'D4'),
+  scaleLesson('a-minor', 'A harmonic minor', 'Listen for the raised G', 'treble', 'Am', 'A4', 'harmonicMinor'),
+]
+
+export const describe = (step: Step) => step.label ?? step.notes.map(fullName).join(' + ')

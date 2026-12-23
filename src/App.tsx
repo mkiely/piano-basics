@@ -1,0 +1,54 @@
+import { useEffect, useState } from 'react'
+import { lessons, type Exercise, type Lesson } from './music/lessons.ts'
+import { getData, recordRun } from './store.ts'
+import { Home } from './ui/Home.tsx'
+import { Practice, type Outcome } from './ui/Practice.tsx'
+import { Results } from './ui/Results.tsx'
+import { Settings } from './ui/Settings.tsx'
+
+const generate = (lesson: Lesson): Exercise => {
+  const { length, misses } = getData()
+  return lesson.generate({ random: Math.random, length, weight: (m) => misses[m] ?? 0 })
+}
+
+function useRoute() {
+  const [hash, set] = useState(location.hash)
+  useEffect(() => {
+    const change = () => { set(location.hash); scrollTo(0, 0) }
+    addEventListener('hashchange', change)
+    return () => removeEventListener('hashchange', change)
+  }, [])
+  return hash.replace(/^#\/?/, '')
+}
+const go = (path: string) => { location.hash = `/${path}` }
+
+export function App() {
+  const route = useRoute()
+  if (route === 'settings') return <Settings onExit={() => go('')} />
+  const lesson = lessons.find((l) => l.id === route)
+  if (lesson) return <Session key={lesson.id} lesson={lesson} onExit={() => go('')} />
+  return <Home onPick={(l) => go(l.id)} onSettings={() => go('settings')} />
+}
+
+function Session({ lesson, onExit }: { lesson: Lesson; onExit: () => void }) {
+  const [run, setRun] = useState(() => ({ id: 0, review: false, exercise: generate(lesson) }))
+  const [results, setResults] = useState<Outcome[] | null>(null)
+  const begin = (exercise: Exercise, review: boolean) => {
+    setResults(null)
+    setRun((r) => ({ id: r.id + 1, review, exercise }))
+  }
+  if (!results)
+    return (
+      <Practice key={run.id} title={lesson.name} clef={lesson.clef} exercise={run.exercise} onExit={onExit}
+        onDone={(r) => {
+          // Reviewing only the missed notes shouldn't count towards the lesson's best score.
+          recordRun(run.review ? null : lesson.id, r.map((o) => ({ midis: o.step.notes.map((n) => n.midi), clean: o.clean })))
+          setResults(r)
+        }} />
+    )
+  return (
+    <Results title={lesson.name} results={results} onExit={onExit}
+      onAgain={() => begin(generate(lesson), false)}
+      onMissed={() => begin({ key: run.exercise.key, steps: results.filter((r) => !r.clean).map((r) => r.step) }, true)} />
+  )
+}
