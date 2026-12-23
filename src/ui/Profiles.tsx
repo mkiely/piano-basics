@@ -17,20 +17,20 @@ export function Profiles() {
     <section>
       <h2>Profiles</h2>
       <p>{several
-        ? 'Each person has their own scores, charts and lesson settings. The piano size, tuning and sensitivity are shared. A profile is only a name, not an account: anyone using this device can open it.'
-        : 'If someone else plays here too, add a profile for them to keep your scores apart.'}</p>
-      {several && profiles.map((p) =>
+        ? 'Each person has their own scores, charts and lesson settings. The piano size, tuning and sensitivity are shared.'
+        : 'If someone else plays here too, add a profile for them to keep your scores apart.'} A profile is only a name on this device, not an account: anyone using the device can open it.</p>
+      {profiles.map((p) =>
         open?.id === p.id && open.to === 'rename'
           ? <NameForm key={p.id} label={`New name for ${p.name}`} start={p.name} id={p.id} save={(name) => renameProfile(p.id, name)} onClose={() => setOpen(null)} />
           : open?.id === p.id
             ? <Delete key={p.id} profile={p} onClose={() => setOpen(null)} />
             : (
               <div className="row wrap" key={p.id}>
-                <span><strong>{p.name}</strong><small>{p.id === current && 'In use. '}{p.runs} {p.runs === 1 ? 'lesson' : 'lessons'} finished</small></span>
+                <span><strong>{p.name}</strong><small>{several && p.id === current && 'In use. '}{p.runs} {p.runs === 1 ? 'lesson' : 'lessons'} finished</small></span>
                 <span className="actions">
                   {p.id !== current && <button onClick={() => switchProfile(p.id)} disabled={paused} aria-label={`Use ${p.name}`}>Use</button>}
                   <button onClick={() => setOpen({ id: p.id, to: 'rename' })} disabled={paused} aria-label={`Rename ${p.name}`}>Rename</button>
-                  <button onClick={() => setOpen({ id: p.id, to: 'delete' })} disabled={paused} aria-label={`Delete ${p.name}`}>Delete</button>
+                  {several && <button onClick={() => setOpen({ id: p.id, to: 'delete' })} disabled={paused} aria-label={`Delete ${p.name}`}>Delete</button>}
                 </span>
               </div>
             ))}
@@ -41,7 +41,7 @@ export function Profiles() {
   )
 }
 
-function NameForm({ label, start, id, save, onClose }: { label: string; start: string; id?: string; save: (name: string) => boolean; onClose: () => void }) {
+export function NameForm({ label, start, id, cancel = 'Cancel', save, onClose }: { label: string; start: string; id?: string; cancel?: string; save: (name: string) => boolean; onClose: () => void }) {
   const [text, setText] = useState(start)
   const [problem, setProblem] = useState('')
   const submit = (e: FormEvent) => {
@@ -55,7 +55,7 @@ function NameForm({ label, start, id, save, onClose }: { label: string; start: s
       <div className="row wrap">
         <input type="text" aria-label={label} placeholder="Name" maxLength={LONGEST_NAME} autoComplete="off" autoFocus value={text} onChange={(e) => setText(e.target.value)} />
         <span className="actions">
-          <button type="button" onClick={onClose}>Cancel</button>
+          <button type="button" onClick={onClose}>{cancel}</button>
           <button className="primary">Save</button>
         </span>
       </div>

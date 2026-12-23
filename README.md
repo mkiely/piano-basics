@@ -5,6 +5,23 @@ treble and bass staves, listens through the device microphone, and waits until t
 right notes are played. It needs no MIDI, and every exercise is generated from music
 theory rules, so no songs are included.
 
+## Private by design
+
+**Everything stays on your device. There are no accounts, no tracking and no server that receives your data.**
+
+- **No accounts.** There is nothing to sign up for. A profile is only a name saved in your browser, to keep
+  the scores of people who share a device apart.
+- **No usage data is collected.** The app has no analytics, ads or cookies. Your scores, practice time and
+  settings are saved only in your browser, so that you can see your own progress. Nobody else receives them.
+- **Sound is never recorded or sent.** The microphone is analysed on the device as you play.
+- **Your data is yours to keep or delete.** Because there is no copy anywhere else, clearing the browser's data
+  removes it. Export a backup file from the app to keep it or to move to another device.
+
+The published app is a static site. Its host, GitHub Pages, sees ordinary web requests when the app is
+downloaded or updated, as any website's host does, but nothing about what you play.
+
+## Running it
+
     npm install
     npm run dev       # http://localhost:5173
     npm test
@@ -40,7 +57,7 @@ same detector the microphone uses. This is left out of production builds.
 - `src/piano.ts`: keyboard sizes and the range of keys the player has
 - `src/practice-time.ts`: counts time really spent playing, by day and lesson; `src/timer.ts`: the time a player set out to practise. `src/ui/Timer.tsx` shows both in every header, and `src/ui/Time.tsx` has the totals
 - `src/data.ts`: what is saved, its version, and how it is checked when loaded
-- `src/store.ts`: saving and loading, for the device and for each player's profile; `src/ui/Profiles.tsx` manages them
+- `src/store.ts`: saving and loading, for the device and for each player's profile; `src/ui/Profiles.tsx` manages them, and `src/ui/Welcome.tsx` asks a new player for a name
 - `src/backup.ts` and `src/reminder.ts`: backup files and when to suggest one. A file holds every profile
 - `src/theme.ts`: applies the theme; the colours are in `src/styles.css`
 - `src/wake.ts`: keeps the screen on during a lesson

@@ -18,6 +18,10 @@ const PROFILE = 'piano-basics-profile-'
 const OLD = 'piano-basics'
 /** Always the same, so that two copies converting the old entry at once make one profile. */
 const FIRST = 'first'
+/** The first profile's name until the player chooses one. */
+const UNNAMED = 'Player 1'
+/** Set once the player has been asked for a name. It is about this device, so it isn't in backups. */
+const ASKED = 'piano-basics-name-asked'
 
 export interface ProfileInfo { id: string; name: string; created: number; runs: number; unused: boolean }
 
@@ -71,7 +75,7 @@ function load() {
   const old = read(OLD)
   const before = readData(old ?? {})
   data = saved ? { ...before.data, ...split(device.data).device } : before.data
-  profiles = [describe(FIRST, { name: 'Player 1', created: Date.now(), data })]
+  profiles = [describe(FIRST, { name: UNNAMED, created: Date.now(), data })]
   locked = device.newer || before.newer
   // The profile last: until it exists, this is tried again.
   if (old && !locked && saveDevice()) saveProfile()
@@ -112,6 +116,17 @@ export function update(change: Partial<Data>) {
 export const getProfiles = () => profiles
 export const currentProfile = () => current
 export const useProfiles = () => ({ profiles: useSyncExternalStore(subscribe, getProfiles), current: useSyncExternalStore(subscribe, currentProfile) })
+
+let askedName = read(ASKED) !== null
+/** Whether to ask who is playing: nobody has made a profile, and they haven't been asked before. */
+export const shouldAskName = () => !locked && !askedName && profiles.length === 1 && profiles[0].name === UNNAMED
+export const useShouldAskName = () => useSyncExternalStore(subscribe, shouldAskName)
+/** Whatever the answer was, don't ask again. */
+export function noteNameAsked() {
+  askedName = true
+  write(ASKED, {})
+  tell()
+}
 
 /** Why this can't be the name of a profile, or null when it can. */
 export function nameProblem(text: string, id?: string): string | null {

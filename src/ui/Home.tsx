@@ -2,18 +2,20 @@ import { useMemo } from 'react'
 import { groups, lessons, sample, type Group } from '../music/lessons.ts'
 import { topics } from '../music/topics.ts'
 import { pianoRange } from '../piano.ts'
-import { savingPaused, switchProfile, useData, useProfiles } from '../store.ts'
+import { savingPaused, switchProfile, useData, useProfiles, useShouldAskName } from '../store.ts'
 import { Card } from './Card.tsx'
 import { Preview } from './Preview.tsx'
 import { DiskIcon, GearIcon, PersonIcon } from './icons.tsx'
 import { ThemeMenu } from './ThemeMenu.tsx'
 import { Timer } from './Timer.tsx'
 import { useBackup } from './useBackup.ts'
+import { Welcome } from './Welcome.tsx'
 
 export function Home({ onPick, onTheory, onSettings }: { onPick: (g: Group) => void; onTheory: () => void; onSettings: () => void }) {
   const { low, high } = pianoRange(useData())
   const backup = useBackup()
   const { profiles, current } = useProfiles()
+  const askName = useShouldAskName()
   const items = useMemo(() => groups.map((group) => {
     const all = lessons.filter((l) => l.group === group.id)
     const playable = all.flatMap((lesson) => {
@@ -24,6 +26,7 @@ export function Home({ onPick, onTheory, onSettings }: { onPick: (g: Group) => v
   }), [low, high])
   return (
     <main>
+      {askName && <Welcome />}
       <header className="top">
         <h1>Piano Basics</h1>
         <div className="tools">

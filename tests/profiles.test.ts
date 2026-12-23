@@ -162,3 +162,20 @@ test('a backup holds everyone', async () => {
   app.recordRun(lesson, run, true)
   expect(app.everything()).toMatchObject({ device: { keys: 88 }, profiles: [{ name: 'Anna', data: { lessons: {} } }, { name: 'Ben', data: { lessons: { treble: { runs: 1 } } } }] })
 })
+
+test('a new player is asked for a name once', async () => {
+  const app = await open()
+  expect(app.shouldAskName()).toBe(true)
+  // Skipping it, even after playing under the automatic name.
+  app.recordRun(lesson, run, true)
+  expect((await open()).shouldAskName()).toBe(true)
+  app.noteNameAsked()
+  expect([app.shouldAskName(), (await open()).shouldAskName()]).toEqual([false, false])
+})
+test('naming the first profile keeps its scores, and nobody with a profile is asked', async () => {
+  const app = await open()
+  app.recordRun(lesson, run, true)
+  app.renameProfile(app.currentProfile(), 'Anna')
+  const again = await open()
+  expect([again.shouldAskName(), runs(again)]).toEqual([false, { Anna: 1 }])
+})
