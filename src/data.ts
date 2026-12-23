@@ -17,6 +17,8 @@ export interface Data {
   markRepeats: boolean
   /** Keep the keyboard strip open, showing the key for every note. */
   keysOpen: boolean
+  /** Show the usual finger on each lit key, in lessons that have one. */
+  showFingers: boolean
   tuningCents: number
   sensitivity: 'low' | 'normal' | 'high'
   /** How many keys the piano has, and the MIDI number of the lowest. See `pianoRange`. */
@@ -46,7 +48,7 @@ export interface Data {
 export const VERSION = 2
 
 export const defaults: Data = {
-  theme: 'device', length: 20, showNames: false, markRepeats: true, keysOpen: false, tuningCents: 0, sensitivity: 'normal',
+  theme: 'device', length: 20, showNames: false, markRepeats: true, keysOpen: false, showFingers: false, tuningCents: 0, sensitivity: 'normal',
   keys: 88, lowest: 21, metronomeOn: false, tempo: 72, beatsPerBar: 4, accent: true, clickSound: true, lessons: {}, misses: {}, history: {}, mistakes: {},
 }
 
@@ -63,6 +65,7 @@ const settings: { [K in Exclude<keyof Data, Collection>]: (v: unknown) => boolea
   showNames: isBoolean,
   markRepeats: isBoolean,
   keysOpen: isBoolean,
+  showFingers: isBoolean,
   tuningCents: within(-100, 100),
   sensitivity: (v) => v === 'low' || v === 'normal' || v === 'high',
   keys: (v) => typeof v === 'number' && Object.hasOwn(SIZES, v),

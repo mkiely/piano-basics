@@ -1,4 +1,5 @@
 import type { Range } from '../piano.ts'
+import { chordFingers, fiveFinger as fiveFingers, scaleFingers, type Hand } from './fingering.ts'
 import { chord, fullName, note, position, scale, transpose, type Note, type Quality } from './theory.ts'
 
 /* Every exercise is generated from music theory rules. No songs are stored anywhere. */
@@ -11,6 +12,8 @@ export interface Step {
    * Holding can't be checked: a held note fades until it can't be heard.
    */
   hold?: Note[]
+  /** The usual finger for each of `notes`. Only in lessons with an accepted fingering, so nothing has to be guessed. */
+  fingers?: number[]
 }
 export type Clef = 'treble' | 'bass' | 'grand'
 export type KeyName = 'C' | 'G' | 'F' | 'D' | 'Am'
@@ -60,6 +63,8 @@ function fill(count: number, next: (previous: Step | undefined, index: number) =
   }
   return steps
 }
+/** A chord with its usual fingers. */
+const fingered = (step: Step, hand: Hand): Step => ({ ...step, fingers: chordFingers(step.notes, hand) })
 const chordCount = (ctx: Context) => Math.ceil(ctx.length * 0.6)
 
 const fits = ({ range }: Context, notes: Note[]) => notes.every((n) => n.midi >= range.low && n.midi <= range.high)
@@ -101,6 +106,7 @@ const chords = (id: string, name: string, blurb: string, clef: Clef, roots: stri
   id, group: 'chords', name, blurb, clef,
   generate: (ctx) => {
     const playable = everyChord(roots, qualities, inversions).filter((c) => fits(ctx, c.notes))
+      .map((c) => fingered(c, clef === 'bass' ? 'left' : 'right'))
     if (playable.length < FEWEST_CHORDS) return null
     return { key: 'C', steps: fill(chordCount(ctx), () => pick(ctx, playable)) }
   },
@@ -130,7 +136,7 @@ const progression: Lesson = {
         const { notes, label } = previous
           ? [...pick(ctx, triads)].sort((a, b) => Math.abs(a.notes[0].midi - previous.notes[0].midi) - Math.abs(b.notes[0].midi - previous.notes[0].midi))[0]
           : home!
-        return { notes, label }
+        return fingered({ notes, label }, 'right')
       }),
     }
   },
@@ -173,7 +179,7 @@ const switching: Lesson = {
     // Then round and round, joining in after the last chord.
     const rounds = Math.max(1, Math.ceil((ctx.length - order.length) / SWITCHING.length))
     for (let i = 0; i < rounds * SWITCHING.length; i++) order.push((order.at(-1)! + 1) % SWITCHING.length)
-    return { key: 'C', steps: order.map((i) => shapes[i]) }
+    return { key: 'C', steps: order.map((i) => fingered(shapes[i], 'right')) }
   },
 }
 
@@ -185,7 +191,7 @@ const broken: Lesson = {
     const steps: Step[] = []
     while (steps.length < ctx.length) {
       const c = pick(ctx, playable)
-      const pattern = [0, 1, 2, 1].map((i): Step => ({ notes: [c.notes[i]], label: i === 0 ? c.label : undefined }))
+      const pattern = [0, 1, 2, 1].map((i): Step => ({ notes: [c.notes[i]], label: i === 0 ? c.label : undefined, fingers: [chordFingers(c.notes, 'right')![i]] }))
       if (!same(steps.at(-1), pattern[0])) steps.push(...pattern)
     }
     return { key: 'C', steps }
@@ -227,7 +233,9 @@ const scaleLesson = (id: string, name: string, blurb: string, clef: Clef, key: K
   generate: (ctx) => {
     const up = scale(note(tonic), kind)
     if (!fits(ctx, up)) return null
-    return { key, steps: [...up, ...up.slice(0, -1).reverse()].map((n) => ({ notes: [n] })) }
+    const fingers = scaleFingers(up[0], clef === 'bass' ? 'left' : 'right')
+    const steps = up.map((n, i): Step => ({ notes: [n], fingers: fingers && [fingers[i]] }))
+    return { key, steps: [...steps, ...steps.slice(0, -1).reverse()] }
   },
 })
 
@@ -245,7 +253,7 @@ const fiveFinger: Lesson = {
       key: 'C',
       steps: fill(ctx.length, (_, i) => {
         if (i) at = wander(ctx, pool, at)
-        return { notes: [pool[at]] }
+        return { notes: [pool[at]], fingers: [fiveFingers(at, 'right')] }
       }),
     }
   },
@@ -254,6 +262,9 @@ const fiveFinger: Lesson = {
 // Five keys under each hand, neither hand moving.
 const LEFT_FIVE = white('C3', 'G3')
 const RIGHT_FIVE = white('C4', 'G4')
+
+/** Which hand rests on these five keys. */
+const handOf = (five: Note[]): Hand => (five === LEFT_FIVE ? 'left' : 'right')
 
 const alternating: Lesson = {
   id: 'alternating', group: 'coordination', name: 'Taking turns',
@@ -266,7 +277,7 @@ const alternating: Lesson = {
       steps: Array.from({ length: ctx.length }, (_, i) => {
         const hand = hands[i % 2]
         hand.at = wander(ctx, hand.pool, hand.at)
-        return { notes: [hand.pool[hand.at]] }
+        return { notes: [hand.pool[hand.at]], fingers: [fiveFingers(hand.at, handOf(hand.pool))] }
       }),
     }
   },
@@ -284,7 +295,7 @@ const contrary: Lesson = {
     const keys = white('B2', 'B4')
     const places = THUMBS.map(([left, right]) => {
       const from = (name: string) => keys.findIndex((n) => n.midi === note(name).midi)
-      return [0, 1, 2, 3, 4].map((finger): Step => ({ notes: [keys[from(left) - finger], keys[from(right) + finger]] }))
+      return [0, 1, 2, 3, 4].map((finger): Step => ({ notes: [keys[from(left) - finger], keys[from(right) + finger]], fingers: [finger + 1, finger + 1] }))
     }).filter((place) => fits(ctx, place.flatMap((s) => s.notes)))
     if (!places.length) return null
     const place = pick(ctx, places)
@@ -314,11 +325,11 @@ const chordMelody: Lesson = {
     let last: Step | undefined
     while (steps.length < ctx.length) {
       const { notes: hold, label } = (last = pick(ctx, shapes.filter((s) => s !== last)))
-      steps.push({ notes: hold, label, hold })
+      steps.push(fingered({ notes: hold, label, hold }, 'left'))
       // Start on a note of the chord, so the two hands sound right together.
       let at = pick(ctx, RIGHT_FIVE.flatMap((n, i) => (hold.some((h) => h.letter === n.letter) ? [i] : [])))
       for (let i = 1; i < HELD_STEPS; i++) {
-        steps.push({ notes: [RIGHT_FIVE[at]], hold })
+        steps.push({ notes: [RIGHT_FIVE[at]], hold, fingers: [fiveFingers(at, 'right')] })
         at = wander(ctx, RIGHT_FIVE, at)
       }
     }
@@ -334,14 +345,17 @@ const holding: Lesson = {
     const steps: Step[] = []
     for (let turn = 0; steps.length < ctx.length; turn++) {
       const [still, moving] = turn % 2 ? [RIGHT_FIVE, LEFT_FIVE] : [LEFT_FIVE, RIGHT_FIVE]
-      const held = pick(ctx, still)
+      const place = Math.floor(ctx.random() * still.length)
+      const held = still[place]
       const hold = [held]
       // The two are struck together, so the detector has to be able to tell them apart.
       let at = pick(ctx, moving.flatMap((n, i) => (MASKED.has(Math.abs(n.midi - held.midi)) ? [] : [i])))
-      steps.push({ notes: [held, moving[at]].sort((a, b) => a.midi - b.midi), hold })
+      const struck = [{ note: held, finger: fiveFingers(place, handOf(still)) }, { note: moving[at], finger: fiveFingers(at, handOf(moving)) }]
+        .sort((a, b) => a.note.midi - b.note.midi)
+      steps.push({ notes: struck.map((s) => s.note), hold, fingers: struck.map((s) => s.finger) })
       for (let i = 1; i < HELD_STEPS; i++) {
         at = wander(ctx, moving, at)
-        steps.push({ notes: [moving[at]], hold })
+        steps.push({ notes: [moving[at]], hold, fingers: [fiveFingers(at, handOf(moving))] })
       }
     }
     return { key: 'C', steps }

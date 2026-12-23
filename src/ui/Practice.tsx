@@ -160,6 +160,9 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
   // Also when they are opened and closed again within the step.
   useEffect(() => { if (showKeys) helped.current = true }, [showKeys, index])
   const cares = useMemo(() => careful && visible.map((_, i) => !!careful[start + i]), [careful, visible, start])
+  // Lessons without an accepted fingering don't offer it.
+  const hasFingers = useMemo(() => steps.some((s) => s.fingers), [steps])
+  const fingers = showKeys && data.showFingers ? step?.fingers : undefined
   const all = useMemo(() => steps.flatMap((s) => s.notes.map((n) => n.midi)), [steps])
 
   const hear = () => {
@@ -191,9 +194,15 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
       </div>
 
       {(showKeys || simulated) && micState === 'on' && (
-        <Keyboard piano={pianoRange(data)} low={Math.min(...all)} high={Math.max(...all)} minOctaves={width >= 600 ? 3 : 1}
-          show={showKeys && step ? step.notes.map((n) => n.midi) : NONE}
-          onPlay={simulated ? (m) => mic.sound([m], 2.5) : undefined} />
+        <div className="keys">
+          <Keyboard piano={pianoRange(data)} low={Math.min(...all)} high={Math.max(...all)} minOctaves={width >= 600 ? 3 : 1}
+            show={showKeys && step ? step.notes.map((n) => n.midi) : NONE} fingers={fingers}
+            hint={fingers && step?.notes.map((n, i) => `${fullName(n)}, finger ${fingers[i]}`).join('; ')}
+            onPlay={simulated ? (m) => mic.sound([m], 2.5) : undefined} />
+          {showKeys && hasFingers && (
+            <button aria-pressed={data.showFingers} title="Show which finger to use" onClick={() => update({ showFingers: !data.showFingers })}>Fingers</button>
+          )}
+        </div>
       )}
 
       {micState === 'on' ? (
