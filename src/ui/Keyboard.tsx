@@ -1,9 +1,9 @@
-const BLACK = new Set([1, 3, 6, 8, 10])
-const isBlack = (m: number) => BLACK.has(m % 12)
+import { isBlack } from '../music/theory.ts'
+import type { Range } from '../piano.ts'
 
-interface Props { low: number; high: number; minOctaves: number; show?: number[]; onPlay?: (midi: number) => void }
+interface Props { piano: Range; low: number; high: number; minOctaves: number; show?: number[]; onPlay?: (midi: number) => void }
 
-export function Keyboard({ low, high, minOctaves, show = [], onPlay }: Props) {
+export function Keyboard({ piano, low, high, minOctaves, show = [], onPlay }: Props) {
   let from = low - (low % 12)
   let to = high + 11 - (high % 12)
   // Add octaves towards the middle of the piano so keys keep a natural shape on wide screens.
@@ -11,6 +11,10 @@ export function Keyboard({ low, high, minOctaves, show = [], onPlay }: Props) {
     if (from >= 60) from -= 12
     else to += 12
   }
+  // A small keyboard fits whole, which shows the player exactly where to look. Never draw keys a larger one lacks.
+  const whole = minOctaves > 1 && piano.high - piano.low < 37
+  from = whole ? piano.low : Math.max(from, piano.low)
+  to = whole ? piano.high : Math.min(to, piano.high)
   const keys = Array.from({ length: to - from + 1 }, (_, i) => from + i)
   const whites = keys.filter((m) => !isBlack(m))
   const unit = 100 / whites.length

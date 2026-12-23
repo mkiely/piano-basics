@@ -1,5 +1,7 @@
 import { memo, useMemo } from 'react'
 import { lessons, type Lesson } from '../music/lessons.ts'
+import { fromMidi, fullName } from '../music/theory.ts'
+import { pianoRange } from '../piano.ts'
 import { useData } from '../store.ts'
 import { Staff, staffLayout } from './Staff.tsx'
 import { ThemeSelect } from './ThemeSelect.tsx'
@@ -8,7 +10,9 @@ import { useBackup } from './useBackup.ts'
 const groups = [...new Set(lessons.map((l) => l.group))]
 
 export function Home({ onPick, onSettings }: { onPick: (l: Lesson) => void; onSettings: () => void }) {
-  const { lessons: scores } = useData()
+  const data = useData()
+  const scores = data.lessons
+  const { low, high } = pianoRange(data)
   const backup = useBackup()
   return (
     <main className="home">
@@ -29,16 +33,7 @@ export function Home({ onPick, onSettings }: { onPick: (l: Lesson) => void; onSe
           <h2>{group}</h2>
           <ul>
             {lessons.filter((l) => l.group === group).map((l) => (
-              <li key={l.id}>
-                <button className="lesson" onClick={() => onPick(l)}>
-                  <Preview lesson={l} />
-                  <span className="text">
-                    <strong>{l.name}</strong>
-                    <span>{l.blurb}</span>
-                    {scores[l.id] && <span className="score">Best {scores[l.id].best}%</span>}
-                  </span>
-                </button>
-              </li>
+              <LessonButton key={l.id} lesson={l} low={low} high={high} best={scores[l.id]?.best} onPick={onPick} />
             ))}
           </ul>
         </section>
@@ -47,17 +42,31 @@ export function Home({ onPick, onSettings }: { onPick: (l: Lesson) => void; onSe
   )
 }
 
-const Preview = memo(function Preview({ lesson }: { lesson: Lesson }) {
-  const exercise = useMemo(() => {
+interface ButtonProps { lesson: Lesson; low: number; high: number; best?: number; onPick: (l: Lesson) => void }
+
+const LessonButton = memo(function LessonButton({ lesson, low, high, best, onPick }: ButtonProps) {
+  const preview = useMemo(() => {
     let seed = [...lesson.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647, 7)
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-    const e = lesson.generate({ random, length: 10, weight: () => 0 })
+    const e = lesson.generate({ random, length: 10, weight: () => 0, range: { low, high } })
+    if (!e) return null
     const steps = e.steps.slice(0, 3)
-    return { ...e, steps, layout: staffLayout(lesson.clef, steps, false) }
-  }, [lesson])
+    return { key: e.key, steps, layout: staffLayout(lesson.clef, steps, false) }
+  }, [lesson, low, high])
   return (
-    <span className="preview" aria-hidden="true">
-      <Staff clef={lesson.clef} music={exercise.key} steps={exercise.steps} layout={exercise.layout} scale={lesson.clef === 'grand' ? 0.52 : 0.75} />
-    </span>
+    <li>
+      <button className="lesson" onClick={() => onPick(lesson)} disabled={!preview}>
+        {preview && (
+          <span className="preview" aria-hidden="true">
+            <Staff clef={lesson.clef} music={preview.key} steps={preview.steps} layout={preview.layout} scale={lesson.clef === 'grand' ? 0.52 : 0.75} />
+          </span>
+        )}
+        <span className="text">
+          <strong>{lesson.name}</strong>
+          <span>{preview ? lesson.blurb : `Needs keys beyond your piano's ${fullName(fromMidi(low))} to ${fullName(fromMidi(high))}`}</span>
+          {best !== undefined && <span className="score">Best {best}%</span>}
+        </span>
+      </button>
+    </li>
   )
 })

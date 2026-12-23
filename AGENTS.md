@@ -47,6 +47,8 @@ What broke during tuning, and why the code looks the way it does:
   an overtone of the current or previous notes is never reported as a mistake.
 - So an extra note an octave above an expected one goes unnoticed. Known limit; lessons avoid it.
 - Small microphones lose low fundamentals, so low notes are judged by several overtones.
+- The metronome click lies entirely above `MAX_HZ`, so the detector can't hear it. Raising `MAX_HZ` or
+  lowering the click breaks that.
 
 ## Browser and layout traps
 

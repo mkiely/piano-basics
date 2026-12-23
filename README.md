@@ -26,8 +26,10 @@ same detector the microphone uses. This is left out of production builds.
 
 - `src/audio/detector.ts`: checks the sound against the notes the lesson expects
 - `src/audio/mic.ts`: microphone access and playback
+- `src/audio/clock.ts` and `src/audio/click.ts`: steady beats on the audio clock, and the metronome's click
 - `src/music/theory.ts`: pitches, chords and scales with correct spelling
 - `src/music/lessons.ts`: the lessons; add new ones to the list at the bottom
+- `src/piano.ts`: keyboard sizes and the range of keys the player has
 - `src/data.ts`: what is saved, its version, and how it is checked when loaded
 - `src/store.ts`: saving and loading; `src/backup.ts` and `src/reminder.ts`: backup files and when to suggest one
 - `src/theme.ts`: applies the theme; the colours are in `src/styles.css`

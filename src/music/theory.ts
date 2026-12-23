@@ -68,4 +68,7 @@ const SCALES = {
 export const scale = (tonic: Note, kind: keyof typeof SCALES) =>
   SCALES[kind].map((semis, i) => transpose(tonic, i, semis))
 
+const BLACK = new Set([1, 3, 6, 8, 10])
+export const isBlack = (midi: number) => BLACK.has(midi % 12)
+
 export const frequency = (midi: number, tuningCents = 0) => 440 * 2 ** ((midi - 69) / 12 + tuningCents / 1200)

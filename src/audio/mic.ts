@@ -1,4 +1,5 @@
 import { frequency } from '../music/theory.ts'
+import { clickSamples } from './click.ts'
 
 export const simulated = import.meta.env.DEV && new URLSearchParams(location.search).has('sim')
 export type MicError = 'denied' | 'missing' | 'insecure' | 'failed'
@@ -26,6 +27,11 @@ class Mic {
    */
   get silent() { return !simulated && this.running && performance.now() - this.lastSound > 1500 }
   get sampleRate() { return this.ctx?.sampleRate ?? 48000 }
+
+  /** The audio clock, in seconds. Stands still while the microphone is off. */
+  get time() { return this.ctx?.currentTime ?? 0 }
+  /** Seconds between scheduling a sound and hearing it, where the browser knows. */
+  get delay() { return this.ctx?.outputLatency || 0 }
 
   /** Whether the mic can probably open without asking: already used this visit, or always allowed for this site. */
   async remembered(): Promise<boolean> {
@@ -108,6 +114,20 @@ class Mic {
         this.lastSound = performance.now()
         return
       }
+  }
+
+  /** Sound a metronome click at `time` on the audio clock. */
+  click(time: number, accented: boolean) {
+    const { ctx, analyser } = this
+    if (!ctx) return
+    const samples = clickSamples(ctx.sampleRate, accented)
+    const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate)
+    buffer.copyToChannel(samples, 0)
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    source.connect(ctx.destination)
+    if (simulated && analyser) source.connect(analyser)
+    source.start(time)
   }
 
   /** Play notes through the speaker. In simulation they go to the detector as well. */

@@ -4,6 +4,7 @@ import { VERSION, type Data } from '../src/data.ts'
 
 const data: Data = {
   theme: 'paper', length: 40, showNames: true, keysOpen: true, tuningCents: -12, sensitivity: 'high',
+  keys: 37, lowest: 48, metronomeOn: true, tempo: 90, beatsPerBar: 3, accent: false, clickSound: false,
   lessons: { 'five-finger': { best: 85, runs: 3 } }, misses: { 60: 1.5, 64: 0.54 },
 }
 const now = new Date(2026, 0, 5, 12)
@@ -32,7 +33,7 @@ test('refuses damaged backups', async () => {
   const good = await envelope()
   const bad = [
     { ...good, savedAt: 'yesterday' }, { ...good, savedAt: undefined }, { ...good, formatVersion: undefined }, { ...good, data: undefined }, { ...good, data: [] }, { ...good, data: {} }, { ...good, data: { ...good.data, lessons: undefined } },
-    ...[{ version: 'one' }, { version: -1 }, { theme: 'neon' }, { length: 7 }, { tuningCents: '0' }, { lessons: [] }, { lessons: { a: { best: 101, runs: 1 } } }, { misses: { 60: null } }]
+    ...[{ version: 'one' }, { version: -1 }, { theme: 'neon' }, { length: 7 }, { tuningCents: '0' }, { keys: 50 }, { lowest: 49 }, { tempo: 0 }, { beatsPerBar: 2.5 }, { lessons: [] }, { lessons: { a: { best: 101, runs: 1 } } }, { misses: { 60: null } }]
       .map((change) => ({ ...good, data: { ...good.data, ...change } })),
   ]
   for (const b of bad) expect(await read(b), JSON.stringify(b)).toMatchObject({ ok: false, message: expect.stringContaining('damaged') })

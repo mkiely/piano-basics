@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Detector } from '../audio/detector.ts'
 import { mic } from '../audio/mic.ts'
 import { fromMidi, fullName } from '../music/theory.ts'
+import { lowestKeys, pianoRange, SIZES } from '../piano.ts'
 import type { Data } from '../data.ts'
 import { FLOORS, savingPaused, update, useData } from '../store.ts'
 import { BackupControls } from './BackupControls.tsx'
@@ -16,6 +17,8 @@ export function Settings({ onExit }: { onExit: () => void }) {
   const [silent, setSilent] = useState(false)
   const [tuning, setTuning] = useState(false)
   const meter = useRef<HTMLSpanElement>(null)
+  const piano = pianoRange(data)
+  const starts = lowestKeys(data.keys)
 
   useEffect(() => {
     if (state !== 'on') return
@@ -82,6 +85,24 @@ export function Settings({ onExit }: { onExit: () => void }) {
             <button onClick={() => setTuning(!tuning)} disabled={state !== 'on'}>{tuning ? 'Cancel' : 'Match my piano'}</button>
           </span>
         </div>
+      </section>
+
+      <section>
+        <h2>Piano size</h2>
+        <label className="row">
+          <span>Number of keys<small>Lessons only ask for notes you have.</small></span>
+          <select value={data.keys} onChange={(e) => update({ keys: Number(e.target.value), lowest: SIZES[Number(e.target.value)] })}>
+            {Object.keys(SIZES).map(Number).sort((a, b) => b - a).map((n) => <option key={n} value={n}>{n} keys</option>)}
+          </select>
+        </label>
+        {starts.length > 1 && (
+          <label className="row">
+            <span>Lowest key<small>Test the microphone above, then play your lowest key to see its name. Octave buttons change it.</small></span>
+            <select value={piano.low} onChange={(e) => update({ lowest: Number(e.target.value) })}>
+              {starts.map((m) => <option key={m} value={m}>{fullName(fromMidi(m))} (up to {fullName(fromMidi(m + data.keys - 1))})</option>)}
+            </select>
+          </label>
+        )}
       </section>
 
       <section>

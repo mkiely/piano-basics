@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Detector } from '../audio/detector.ts'
 import { mic, simulated } from '../audio/mic.ts'
 import { describe, type Clef, type Exercise, type Step } from '../music/lessons.ts'
+import { pianoRange } from '../piano.ts'
 import { fromMidi, fullName, pitchName, position, type Note } from '../music/theory.ts'
 import { FLOORS, update, useData } from '../store.ts'
 import { Keyboard } from './Keyboard.tsx'
+import { Metronome } from './Metronome.tsx'
 import { leadIn, Staff, staffLayout, type Mark } from './Staff.tsx'
 import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
 
@@ -150,7 +152,7 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
   return (
     <main className="practice">
       <header className="bar">
-        <button className="quiet" onClick={onExit}>← Lessons</button>
+        <button className="quiet" onClick={onExit} aria-label="Lessons">← <span>Lessons</span></button>
         <h1>{title}</h1>
         <span className="count">{Math.min(index + 1, steps.length)} / {steps.length}</span>
       </header>
@@ -167,7 +169,7 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
       </div>
 
       {(showKeys || simulated) && micState === 'on' && (
-        <Keyboard low={Math.min(...all)} high={Math.max(...all)} minOctaves={width >= 600 ? 3 : 1}
+        <Keyboard piano={pianoRange(data)} low={Math.min(...all)} high={Math.max(...all)} minOctaves={width >= 600 ? 3 : 1}
           show={showKeys && step ? step.notes.map((n) => n.midi) : NONE}
           onPlay={simulated ? (m) => mic.sound([m], 2.5) : undefined} />
       )}
@@ -182,6 +184,7 @@ export function Practice({ title, clef, exercise, onDone, onExit }: Props) {
             <button aria-pressed={data.keysOpen} onClick={() => update({ keysOpen: !data.keysOpen })}>Always show</button>
             <button onClick={hear} disabled={sounding || !step}>Hear it</button>
             <button onClick={() => advance(false)} disabled={sounding || !step}>Skip</button>
+            <Metronome />
           </div>
           <div className="meter" title="Microphone level"><span ref={meter} /></div>
         </>

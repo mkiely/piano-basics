@@ -30,10 +30,10 @@ const unversioned = {
 
 test('data saved before versions existed is kept, then saved with a version', async () => {
   const store = await open(unversioned)
-  expect(store.getData()).toEqual({ ...unversioned, theme: 'device' })
+  expect(store.getData()).toEqual({ ...defaults, ...unversioned, theme: 'device' })
   store.update({ theme: 'dark' })
-  expect(stored()).toEqual({ ...unversioned, theme: 'dark', version: VERSION })
-  expect((await open()).getData()).toEqual({ ...unversioned, theme: 'dark' })
+  expect(stored()).toEqual({ ...defaults, ...unversioned, theme: 'dark', version: VERSION })
+  expect((await open()).getData()).toEqual({ ...defaults, ...unversioned, theme: 'dark' })
 })
 
 test('starts with the defaults when nothing usable is saved', async () => {
