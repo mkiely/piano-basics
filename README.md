@@ -38,7 +38,8 @@ same detector the microphone uses. This is left out of production builds.
 - `src/route.ts`: the app's addresses, and which pages an update may reload
 - `src/piano.ts`: keyboard sizes and the range of keys the player has
 - `src/data.ts`: what is saved, its version, and how it is checked when loaded
-- `src/store.ts`: saving and loading; `src/backup.ts` and `src/reminder.ts`: backup files and when to suggest one
+- `src/store.ts`: saving and loading, for the device and for each player's profile; `src/ui/Profiles.tsx` manages them
+- `src/backup.ts` and `src/reminder.ts`: backup files and when to suggest one. A file holds every profile
 - `src/theme.ts`: applies the theme; the colours are in `src/styles.css`
 - `src/wake.ts`: keeps the screen on during a lesson
 - `src/update.ts`: updates the installed app, but never during a lesson

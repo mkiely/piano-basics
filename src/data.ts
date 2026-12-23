@@ -42,12 +42,12 @@ export interface Data {
 
 /**
  * Version of the saved data. Data from before versions existed counts as 0 and has the same shape as 1.
- * 2 added `history` and `mistakes`.
+ * 2 added `history` and `mistakes`. 3 split one entry into the device's and one for each profile.
  * Raise it, and convert older data at the top of `readData`, when a saved value changes meaning.
  * A new setting only needs a default and a check. Raise it for new history too, as 2 did: an older copy of the app that is
  * still open leaves out what it doesn't know, and would save without it.
  */
-export const VERSION = 2
+export const VERSION = 3
 
 export const defaults: Data = {
   theme: 'device', length: 20, showNames: false, showReferences: false, markRepeats: true, keysOpen: false, showFingers: false, tuningCents: 0, sensitivity: 'normal',
@@ -133,4 +133,38 @@ export function readData(value: unknown): Reading {
   }))
   data.mistakes = Object.fromEntries(entries('mistakes', isMistake))
   return { data: data as unknown as Data, newer: typeof version === 'number' && version > VERSION, damaged }
+}
+
+// ---- Profiles
+
+/** What belongs to the piano and the room, shared by everyone who plays here. The rest of `Data` belongs to a profile. */
+export type Device = Pick<Data, 'keys' | 'lowest' | 'tuningCents' | 'sensitivity'>
+export type Personal = Omit<Data, keyof Device>
+
+export function split({ keys, lowest, tuningCents, sensitivity, ...personal }: Data): { device: Device; personal: Personal } {
+  return { device: { keys, lowest, tuningCents, sensitivity }, personal }
+}
+
+export interface Profile {
+  name: string
+  /** When it was made. Also tells profiles apart in backups, since two people can have the same name. */
+  created: number
+  data: Personal
+}
+export const LONGEST_NAME = 30
+export const tidyName = (text: string) => text.trim().replace(/\s+/g, ' ').slice(0, LONGEST_NAME).trim()
+const isName = (v: unknown): v is string => typeof v === 'string' && v !== '' && tidyName(v) === v
+const isTime = within(0, 8.64e15)
+
+export const totalRuns = (data: Pick<Data, 'lessons'>) => Object.values(data.lessons).reduce((sum, l) => sum + l.runs, 0)
+/** Nothing has been played, so nothing is lost by replacing it. */
+export const isUnused = ({ lessons, misses, history, mistakes }: Personal) => [lessons, misses, history, mistakes].every((c) => !Object.keys(c).length)
+
+export function readProfile(value: unknown): Omit<Reading, 'data'> & { profile: Profile } {
+  const { data, newer, damaged } = readData(value)
+  const { name, created } = isRecord(value) ? value : {}
+  return {
+    profile: { name: isName(name) ? name : 'Unnamed', created: isTime(created) ? (created as number) : 0, data: split(data).personal },
+    newer, damaged: damaged || !isName(name) || !isTime(created),
+  }
 }

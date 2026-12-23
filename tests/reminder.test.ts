@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { lastBackup, noteBackup, reminder } from '../src/reminder.ts'
+import { lastBackup, noteBackup, reminder, shiftBackup } from '../src/reminder.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 const now = new Date(2026, 5, 30).getTime()
@@ -23,6 +23,10 @@ test('remembers the last backup and ignores damaged records', () => {
   expect(lastBackup()).toBeNull()
   noteBackup(7, now)
   expect(lastBackup()).toEqual({ at: now, runs: 7 })
+  shiftBackup(-3)
+  expect(lastBackup()).toEqual({ at: now, runs: 4 })
+  shiftBackup(-9)
+  expect(lastBackup()).toEqual({ at: now, runs: 0 })
   for (const k in saved) saved[k] = '{"at":"x"}'
   expect(lastBackup()).toBeNull()
   vi.unstubAllGlobals()

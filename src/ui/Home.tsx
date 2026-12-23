@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { groups, lessons, sample, type Group } from '../music/lessons.ts'
 import { topics } from '../music/topics.ts'
 import { pianoRange } from '../piano.ts'
-import { useData } from '../store.ts'
+import { savingPaused, switchProfile, useData, useProfiles } from '../store.ts'
 import { Card } from './Card.tsx'
 import { Preview } from './Preview.tsx'
 import { ThemeSelect } from './ThemeSelect.tsx'
@@ -11,6 +11,7 @@ import { useBackup } from './useBackup.ts'
 export function Home({ onPick, onTheory, onSettings }: { onPick: (g: Group) => void; onTheory: () => void; onSettings: () => void }) {
   const { low, high } = pianoRange(useData())
   const backup = useBackup()
+  const { profiles, current } = useProfiles()
   const items = useMemo(() => groups.map((group) => {
     const all = lessons.filter((l) => l.group === group.id)
     const playable = all.flatMap((lesson) => {
@@ -25,6 +26,13 @@ export function Home({ onPick, onTheory, onSettings }: { onPick: (g: Group) => v
         <div>
           <h1>Piano Basics</h1>
           <p>Pick a lesson and play it on your piano. The music waits until you get each note right.</p>
+          {profiles.length > 1 && (
+            <label className="who">Playing as
+              <select value={current} onChange={(e) => switchProfile(e.target.value)} disabled={savingPaused()}>
+                {profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </label>
+          )}
         </div>
         <div className="tools">
           <ThemeSelect />

@@ -47,8 +47,11 @@ context:
 - The mic stops whenever the page is hidden. Some automated screenshot tools hide the page for a
   moment, so a mic that looks "off" afterwards is expected.
 - Pages in background tabs don't get resize events, so the staff may not draw there.
-- Settings persist in `localStorage` under `piano-basics`. "Always show" keys can stay on from an
-  earlier check. Clear the entry before and after testing.
+- Settings persist in `localStorage`, in entries starting with `piano-basics`. "Always show" keys can stay on from an
+  earlier check. Clear them before and after testing, or test on a name of your own such as `http://check.localhost:<port>`,
+  which has separate storage.
+- The plain `piano-basics` entry is from before profiles. It is converted once, when no profile exists yet, and kept so that
+  reverting to an older version loses little.
 - Synthesized sound isn't proof that a real piano works.
 
 ## Note detector (`src/audio/detector.ts`)

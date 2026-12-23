@@ -1,28 +1,25 @@
 import { beforeEach, expect, test, vi } from 'vitest'
+import { fakeStorage } from './storage.ts'
 import { note } from '../src/music/theory.ts'
 import { MOST_RUNS, type Outcome } from '../src/progress.ts'
 import { defaults, readData, VERSION } from '../src/data.ts'
 
-let saved: Record<string, string>
-let full: boolean
-beforeEach(() => {
-  saved = {}
-  full = false
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => saved[k] ?? null,
-    setItem: (k: string, v: string) => {
-      if (full) throw new Error('QuotaExceededError')
-      saved[k] = v
-    },
-  })
-})
-/** Start the store afresh, as a page load does. */
+let store: ReturnType<typeof fakeStorage>
+beforeEach(() => { store = fakeStorage() })
+/** Start the app's store afresh, as a page load does. */
 const open = async (entry?: unknown) => {
-  if (entry !== undefined) saved['piano-basics'] = typeof entry === 'string' ? entry : JSON.stringify(entry)
+  if (entry !== undefined) store.saved['piano-basics'] = typeof entry === 'string' ? entry : JSON.stringify(entry)
   vi.resetModules()
   return import('../src/store.ts')
 }
-const stored = () => JSON.parse(saved['piano-basics'])
+const DEVICE = 'piano-basics-device'
+const FIRST = 'piano-basics-profile-first'
+/** The device's entry and a profile's together, without what only the entries need. */
+const stored = (profile = FIRST) => {
+  const { current: _, ...device } = JSON.parse(store.saved[DEVICE])
+  const { name: __, created: ___, ...personal } = JSON.parse(store.saved[profile])
+  return { ...device, ...personal }
+}
 
 // Exactly what the first published version saved.
 const unversioned = {
@@ -55,24 +52,23 @@ test('replaces only the damaged values', () => {
 
 test('never saves over data from a newer version', async () => {
   const newer = { ...unversioned, version: VERSION + 1, metronome: 90 }
-  const store = await open(newer)
-  expect(store.savingPaused()).toBe(true)
-  expect(store.getData().lessons).toEqual(unversioned.lessons)
-  store.update({ length: 10 })
-  expect(store.getData().length).toBe(10)
-  expect(stored()).toEqual(newer)
-})
+  const old = await open(newer)
+  expect(old.savingPaused()).toBe(true)
+  expect(old.getData().lessons).toEqual(unversioned.lessons)
+  old.update({ length: 10 })
+  expect(old.getData().length).toBe(10)
+  expect(store.saved).toEqual({ 'piano-basics': JSON.stringify(newer) })
 
-test('replacing the data changes nothing when it cannot be saved', async () => {
-  const store = await open(unversioned)
-  const before = store.getData()
-  full = true
-  expect(store.replaceData(defaults)).toBe(false)
-  expect(store.getData()).toBe(before)
-  full = false
-  expect(store.replaceData(defaults)).toBe(true)
-  expect(store.getData()).toEqual(defaults)
-  expect(stored()).toEqual({ ...defaults, version: VERSION })
+  delete store.saved['piano-basics']
+  ;(await open()).update({ length: 40 })
+  store.saved[FIRST] = JSON.stringify({ ...JSON.parse(store.saved[FIRST]), version: VERSION + 1 })
+  const before = { ...store.saved }
+  const app = await open()
+  expect(app.savingPaused()).toBe(true)
+  app.update({ length: 10, tempo: 100, keys: 61 })
+  expect([app.addProfile('Ben'), app.renameProfile('first', 'Ben'), app.importProfiles([])]).toEqual([false, false, false])
+  app.clearProgress()
+  expect(store.saved).toEqual(before)
 })
 
 const outcome = (name: string, change: Partial<Outcome> = {}): Outcome => ({ step: { notes: [note(name)] }, clean: true, ms: 2000, wrong: [], helped: false, skipped: false, ...change })

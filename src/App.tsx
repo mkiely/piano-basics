@@ -3,7 +3,7 @@ import { groups, type Context, type Exercise, type Group as GroupInfo, type Less
 import { pianoRange } from './piano.ts'
 import { mistakeKey, practiseRepeats, repeated, type Outcome } from './progress.ts'
 import { parseRoute } from './route.ts'
-import { getData, keepStorage, recordRun } from './store.ts'
+import { getData, keepStorage, recordRun, useProfiles } from './store.ts'
 import { Group } from './ui/Group.tsx'
 import { Home } from './ui/Home.tsx'
 import { Practice } from './ui/Practice.tsx'
@@ -32,6 +32,7 @@ const go = (path: string) => { location.hash = `/${path}` }
 
 export function App() {
   const route = useRoute()
+  const { current } = useProfiles()
   if (route.page === 'settings') return <Settings onExit={() => go('')} />
   if (route.page === 'home') return <Home onPick={(g) => go(`group/${g.id}`)} onTheory={() => go('theory')} onSettings={() => go('settings')} />
   if (route.page === 'theory')
@@ -44,7 +45,7 @@ export function App() {
   if (route.page === 'lesson') {
     const repeats = !!route.repeats
     const first = repeats ? practise(lesson) : generate(lesson)
-    if (first) return <Session key={`${lesson.id} ${repeats}`} lesson={lesson} first={first} repeats={repeats} onExit={repeats ? toProgress : toGroup} onProgress={toProgress} />
+    if (first) return <Session key={`${current} ${lesson.id} ${repeats}`} lesson={lesson} first={first} repeats={repeats} onExit={repeats ? toProgress : toGroup} onProgress={toProgress} />
     // The piano is too small for it, which the group page says.
     if (!repeats) return <LessonGroup group={groups.find((g) => g.id === lesson.group)!} />
   }
