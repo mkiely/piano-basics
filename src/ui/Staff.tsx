@@ -24,21 +24,8 @@ interface Props {
 const ready = Promise.all([document.fonts.load('30px Bravura'), document.fonts.load('14px Academico')]).catch(() => {})
 const ACC: Record<number, string> = { [-1]: 'b', 0: 'n', 1: '#' }
 
-function useColours() {
-  const read = () => {
-    const css = getComputedStyle(document.documentElement)
-    const get = (n: string) => css.getPropertyValue(n).trim()
-    return { ink: get('--ink'), line: get('--staff-line'), good: get('--good'), bad: get('--bad'), tint: get('--tint'), soft: get('--soft') }
-  }
-  const [colours, set] = useState(read)
-  useEffect(() => {
-    const q = matchMedia('(prefers-color-scheme: dark)')
-    const change = () => set(read())
-    q.addEventListener('change', change)
-    return () => q.removeEventListener('change', change)
-  }, [])
-  return colours
-}
+// Drawn as CSS variables, so the music follows the theme without being redrawn.
+const colours = { ink: 'var(--ink)', line: 'var(--staff-line)', good: 'var(--good)', bad: 'var(--bad)', tint: 'var(--tint)', soft: 'var(--soft)' }
 
 /** Space taken by the clef and key signature before the first note, in staff units. */
 export const leadIn = (music: KeyName) => 62 + Object.keys(signature[music]).length * 11
@@ -67,7 +54,6 @@ export function Staff({ clef, music, steps, marks, present = [], wrong, names, l
   const [measured, setMeasured] = useState(0)
   const width = given ?? measured
   const [fonts, setFonts] = useState(false)
-  const colours = useColours()
 
   useEffect(() => { void ready.then(() => setFonts(true)) }, [])
   useLayoutEffect(() => {
@@ -160,7 +146,7 @@ export function Staff({ clef, music, steps, marks, present = [], wrong, names, l
         ctx.restore()
       }
     })
-  }, [width, fonts, colours, clef, music, steps, marks, present, wrong, names, labels, scale, top, height])
+  }, [width, fonts, clef, music, steps, marks, present, wrong, names, labels, scale, top, height])
 
   return <div ref={host} className="staff" role="img" aria-label={label ?? 'Music staff'} style={{ height: height * scale }} />
 }

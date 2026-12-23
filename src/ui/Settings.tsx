@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Detector } from '../audio/detector.ts'
 import { mic } from '../audio/mic.ts'
 import { fromMidi, fullName } from '../music/theory.ts'
-import type { Data } from '../data.ts'
+import { THEMES, type Data, type Theme } from '../data.ts'
 import { FLOORS, savingPaused, update, useData } from '../store.ts'
 import { meterLevel } from './Practice.tsx'
 import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
@@ -80,6 +80,16 @@ export function Settings({ onExit }: { onExit: () => void }) {
             <button onClick={() => setTuning(!tuning)} disabled={state !== 'on'}>{tuning ? 'Cancel' : 'Match my piano'}</button>
           </span>
         </div>
+      </section>
+
+      <section>
+        <h2>Appearance</h2>
+        <label className="row">
+          <span>Theme<small>Match device follows its light or dark setting.</small></span>
+          <select value={data.theme} onChange={(e) => update({ theme: e.target.value as Theme })}>
+            {Object.entries(THEMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
       </section>
 
       <section>

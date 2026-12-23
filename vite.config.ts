@@ -28,5 +28,5 @@ export default defineConfig({
       },
     }),
   ],
-  test: { testTimeout: 30_000, include: ['tests/**/*.test.ts'] },
+  test: { css: true, testTimeout: 30_000, include: ['tests/**/*.test.ts'] },
 })

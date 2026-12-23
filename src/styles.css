@@ -1,5 +1,9 @@
+/*
+ * Themes. `theme.ts` puts the name on <html>, choosing light or dark for "Match device".
+ * --good and --bad must stay easy to tell apart, also for colour-blind players: tests/themes.test.ts checks.
+ */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --ground: #e8ecea;
   --sheet: #ffffff;
   --ink: #14201c;
@@ -9,25 +13,74 @@
   --staff-line: #7d8984;
   --felt: #0f5c46;
   --on-felt: #ffffff;
-  --good: #0b7d58;
-  --bad: #c0341d;
+  --good: #007585;
+  --bad: #bf3b00;
   --tint: #dcefe7;
+  --key-white: #fdfdfb;
+  --key-black: #14201c;
+  --key-line: #7d8984;
+  --key-text: #46534e;
+  --key-show: #35b487;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ground: #101614;
-    --sheet: #1a2320;
-    --ink: #e9f0ed;
-    --muted: #a3b1ab;
-    --soft: #6a7873;
-    --rule: #303c38;
-    --staff-line: #6f7e78;
-    --felt: #5cc9a1;
-    --on-felt: #08221a;
-    --good: #5fd6a9;
-    --bad: #ff8368;
-    --tint: #21423a;
-  }
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ground: #101614;
+  --sheet: #1a2320;
+  --ink: #e9f0ed;
+  --muted: #a3b1ab;
+  --soft: #6a7873;
+  --rule: #303c38;
+  --staff-line: #6f7e78;
+  --felt: #5cc9a1;
+  --on-felt: #08221a;
+  --good: #4fd8d0;
+  --bad: #ff8450;
+  --tint: #21423a;
+  --key-white: #eaefec;
+  --key-black: #0a100e;
+  --key-line: #6f7e78;
+  --key-text: #46534e;
+  --key-show: #35b487;
+}
+[data-theme='paper'] {
+  color-scheme: light;
+  --ground: #eee2c8;
+  --sheet: #fbf3e0;
+  --ink: #2e2418;
+  --muted: #665640;
+  --soft: #a8987c;
+  --rule: #d8c8a6;
+  --staff-line: #8f7f64;
+  --felt: #6b4a1f;
+  --on-felt: #ffffff;
+  --good: #006a80;
+  --bad: #b83600;
+  --tint: #e6e6c4;
+  --key-white: #fffaf0;
+  --key-black: #2e2418;
+  --key-line: #8f7f64;
+  --key-text: #5c4c36;
+  --key-show: #35a7a0;
+}
+[data-theme='contrast'] {
+  color-scheme: light;
+  --ground: #ffffff;
+  --sheet: #ffffff;
+  --ink: #000000;
+  --muted: #333333;
+  --soft: #767676;
+  --rule: #595959;
+  --staff-line: #595959;
+  --felt: #003c96;
+  --on-felt: #ffffff;
+  --good: #0050c8;
+  --bad: #c02a00;
+  --tint: #ffee99;
+  --key-white: #ffffff;
+  --key-black: #000000;
+  --key-line: #000000;
+  --key-text: #000000;
+  --key-show: #2f80f0;
 }
 * { box-sizing: border-box; }
 body {
@@ -117,10 +170,10 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 
 .keyboard { grid-area: keys; position: relative; height: clamp(3.5rem, 16dvh, 9rem); margin-top: 0.5rem; overflow: hidden; border-radius: 4px; user-select: none; touch-action: manipulation; }
 .keyboard span { position: absolute; top: 0; }
-.keyboard .white { display: flex; align-items: flex-end; justify-content: center; height: 100%; padding-bottom: 0.125rem; background: #fdfdfb; border: 1px solid #7d8984; border-radius: 0 0 3px 3px; color: #46534e; font-size: 0.6875rem; font-weight: 600; line-height: 1.2; }
-.keyboard .black { height: 60%; background: #14201c; border-radius: 0 0 3px 3px; }
-.keyboard [data-state='show'] { background: #35b487; }
-.keyboard .black[data-state='show'] { box-shadow: inset 0 0 0 1px #14201c; }
+.keyboard .white { display: flex; align-items: flex-end; justify-content: center; height: 100%; padding-bottom: 0.125rem; background: var(--key-white); border: 1px solid var(--key-line); border-radius: 0 0 3px 3px; color: var(--key-text); font-size: 0.6875rem; font-weight: 600; line-height: 1.2; }
+.keyboard .black { height: 60%; background: var(--key-black); border-radius: 0 0 3px 3px; }
+.keyboard [data-state='show'] { background: var(--key-show); color: var(--key-black); }
+.keyboard .black[data-state='show'] { box-shadow: inset 0 0 0 1px var(--key-black); }
 
 /* Phones on their side: one row of controls, everything else is music. */
 @media (orientation: landscape) and (max-height: 500px) {

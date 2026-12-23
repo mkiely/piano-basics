@@ -8,6 +8,14 @@
     <meta name="theme-color" content="#101614" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <script>
+      // Set the saved theme before anything is drawn, to avoid a flash. src/theme.ts does the rest.
+      try {
+        var theme = JSON.parse(localStorage.getItem('piano-basics')).theme
+      } catch (e) {}
+      if (!theme || theme === 'device') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      document.documentElement.dataset.theme = theme
+    </script>
     <title>Piano Basics</title>
   </head>
   <body>
