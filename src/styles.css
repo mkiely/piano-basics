@@ -121,6 +121,8 @@ button.quiet { background: none; border-color: transparent; padding: 0 0.5rem; m
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; padding-block: 1rem 0.5rem; }
 .top h1 { font-size: 2.25rem; line-height: 1.1; letter-spacing: -0.03em; }
 .top p { max-width: 34rem; margin-top: 0.5rem; color: var(--muted); }
+.who { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; font-weight: 550; }
+.who select { min-width: 8rem; max-width: 16rem; text-overflow: ellipsis; }
 .tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; max-width: 26rem; }
 .top .tools p { flex-basis: 100%; margin: 0; text-align: right; font-size: 0.9375rem; }
 .top .tools p:empty { display: none; }
@@ -250,6 +252,12 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .row small { display: block; color: var(--muted); font-size: 0.875rem; }
 .row button, .row select { flex: none; }
 .row input { flex: none; width: 1.5rem; height: 1.5rem; accent-color: var(--felt); }
+.row input[type='text'] { flex: 1; min-width: 0; width: auto; height: 2.75rem; padding: 0 0.75rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--sheet); color: inherit; font: inherit; }
+.row strong { overflow-wrap: anywhere; }
+.row.wrap { flex-wrap: wrap; }
+.row.wrap > span { flex: 1 1 12rem; }
+.row.wrap > .actions { flex: 0 1 auto; justify-content: flex-end; margin: 0; }
+.row.wrap select { max-width: 100%; }
 .pair { flex: none; max-width: 11rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
 
 .results { max-width: 40rem; padding-top: 3rem; text-align: center; }

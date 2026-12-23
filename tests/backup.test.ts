@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { buildBackup, deliver, readBackup } from '../src/backup.ts'
-import { VERSION, type Data } from '../src/data.ts'
+import { split, VERSION, type Data } from '../src/data.ts'
 import { lessons } from '../src/music/lessons.ts'
 import { MOST_RUNS } from '../src/progress.ts'
 
@@ -15,14 +15,23 @@ const data: Data = {
   },
 }
 const now = new Date(2026, 0, 5, 12)
-const envelope = async () => JSON.parse(await buildBackup(data, now).text())
+const { device, personal } = split(data)
+const anna = { name: 'Anna', created: 1767500000000, data: personal }
+const all = { device, profiles: [anna, { name: 'Ben', created: 1767500000001, data: { ...personal, lessons: {}, theme: 'dark' as const } }] }
+const envelope = async () => JSON.parse(await buildBackup(all, now).text())
+/** What the app exported before it had profiles. */
+const single = { format: 'piano-basics-backup', formatVersion: 1, savedAt: now.toISOString(), data: { version: 2, ...data } }
 const read = (value: unknown) => readBackup(new Blob([typeof value === 'string' ? value : JSON.stringify(value)]))
 afterEach(() => vi.unstubAllGlobals())
 
 test('an exported file reads back to the same data', async () => {
-  const file = buildBackup(data, now)
+  const file = buildBackup(all, now)
   expect(file.name).toBe('piano-basics-2026-01-05.json')
-  expect(await readBackup(file)).toEqual({ ok: true, data, savedAt: now })
+  expect(await readBackup(file)).toEqual({ ok: true, ...all, savedAt: now })
+})
+
+test('a file from before profiles existed holds one person without a name', async () => {
+  expect(await read(single)).toEqual({ ok: true, device, profiles: [{ data: personal }], savedAt: now })
 })
 
 test('refuses files that are not backups', async () => {
@@ -31,29 +40,34 @@ test('refuses files that are not backups', async () => {
 })
 
 test('backups from before charts existed keep their scores', async () => {
-  const good = await envelope()
-  const { history: _, mistakes: __, markRepeats: ___, ...old } = good.data
-  expect(await read({ ...good, data: { ...old, version: 1 } })).toMatchObject({ ok: true, data: { lessons: data.lessons, misses: data.misses, history: {}, mistakes: {}, markRepeats: true } })
+  const { history: _, mistakes: __, markRepeats: ___, ...old } = single.data
+  expect(await read({ ...single, data: { ...old, version: 1 } })).toMatchObject({ ok: true, profiles: [{ data: { lessons: data.lessons, misses: data.misses, history: {}, mistakes: {}, markRepeats: true } }] })
 })
 
 test('a backup with full history for every lesson still fits', async () => {
   const runs = Array.from({ length: MOST_RUNS }, (_, i) => ({ at: 1767600000000 + i, steps: 40, clean: 38, ms: 12345 }))
-  const full = { ...data, history: Object.fromEntries(lessons.map((l) => [l.id, runs])) }
-  expect(await readBackup(buildBackup(full, now))).toMatchObject({ ok: true, data: full })
+  const full = { device, profiles: [{ ...anna, data: { ...personal, history: Object.fromEntries(lessons.map((l) => [l.id, runs])) } }] }
+  expect(await readBackup(buildBackup(full, now))).toMatchObject({ ok: true, ...full })
 })
 
 test('refuses backups from a newer version', async () => {
   const good = await envelope()
-  for (const newer of [{ ...good, formatVersion: 2, data: 'unknown' }, { ...good, data: { ...good.data, version: VERSION + 1, theme: 'neon' } }])
+  for (const newer of [
+    { ...good, formatVersion: 3, profiles: 'unknown' }, { ...good, device: { ...good.device, version: VERSION + 1, keys: 97 } },
+    { ...good, profiles: [good.profiles[0], { ...good.profiles[1], version: VERSION + 1, theme: 'neon' }] }, { ...single, data: { ...single.data, version: VERSION + 1, theme: 'neon' } },
+  ])
     expect(await read(newer)).toMatchObject({ ok: false, message: expect.stringContaining('newer version') })
 })
 
 test('refuses damaged backups', async () => {
   const good = await envelope()
+  const [first, second] = good.profiles
   const bad = [
-    { ...good, savedAt: 'yesterday' }, { ...good, savedAt: undefined }, { ...good, formatVersion: undefined }, { ...good, data: undefined }, { ...good, data: [] }, { ...good, data: {} }, { ...good, data: { ...good.data, lessons: undefined } }, { ...good, data: { ...good.data, history: undefined } }, { ...good, data: { ...good.data, mistakes: undefined } },
+    { ...good, savedAt: 'yesterday' }, { ...good, savedAt: undefined }, { ...good, formatVersion: undefined }, { ...good, profiles: undefined }, { ...good, profiles: [] }, { ...good, device: undefined }, { ...good, device: {} },
+    ...[{}, [], null, { ...second, lessons: undefined }, { ...second, name: '' }, { ...second, name: ' Ben' }, { ...second, name: undefined }, { ...second, created: 'today' }].map((p) => ({ ...good, profiles: [first, p] })),
+    ...[undefined, [], {}, { ...single.data, lessons: undefined }, { ...single.data, history: undefined }, { ...single.data, mistakes: undefined }].map((d) => ({ ...single, data: d })),
     ...[{ version: 'one' }, { version: -1 }, { theme: 'neon' }, { length: 7 }, { tuningCents: '0' }, { keys: 50 }, { lowest: 49 }, { tempo: 0 }, { beatsPerBar: 2.5 }, { lessons: [] }, { lessons: { a: { best: 101, runs: 1 } } }, { misses: { 60: null } }, { history: { a: [{ at: 1, steps: 2, clean: 3, ms: null }] } }, { mistakes: { G4: {} } }]
-      .map((change) => ({ ...good, data: { ...good.data, ...change } })),
+      .map((change) => ({ ...single, data: { ...single.data, ...change } })),
   ]
   for (const b of bad) expect(await read(b), JSON.stringify(b)).toMatchObject({ ok: false, message: expect.stringContaining('damaged') })
 })
@@ -67,7 +81,7 @@ const browser = ({ coarse = true, share }: { coarse?: boolean; share?: () => Pro
   return click
 }
 test('phones share the file, everything else downloads it', async () => {
-  const file = buildBackup(data, now)
+  const file = buildBackup(all, now)
   const share = vi.fn(async () => {})
   let click = browser({ share })
   expect(await deliver(file)).toBe('shared')

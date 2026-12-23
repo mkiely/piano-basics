@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { buildBackup, deliver } from '../backup.ts'
-import { lastBackup, noteBackup, reminder, totalRuns } from '../reminder.ts'
-import { getData, keepStorage, savingPaused, useData } from '../store.ts'
+import { lastBackup, noteBackup, reminder } from '../reminder.ts'
+import { everyonesRuns, everything, keepStorage, savingPaused, useProfiles } from '../store.ts'
 
 const DELIVERED = {
   shared: 'Backup exported.',
@@ -9,18 +9,18 @@ const DELIVERED = {
   cancelled: '',
 }
 
-/** Export the player's data, and say when it's time to. */
+/** Export the data of everyone on this device, and say when it's time to. */
 export function useBackup() {
-  const data = useData()
+  const { profiles } = useProfiles()
   const [status, setStatus] = useState('')
   const paused = savingPaused()
   const save = async () => {
     setStatus('')
-    const now = getData()
-    const how = await deliver(buildBackup(now))
-    if (how !== 'cancelled') noteBackup(totalRuns(now))
+    const runs = everyonesRuns()
+    const how = await deliver(buildBackup(everything()))
+    if (how !== 'cancelled') noteBackup(runs)
     setStatus(DELIVERED[how])
     keepStorage()
   }
-  return { save, status, setStatus, paused, due: paused ? null : reminder(lastBackup(), totalRuns(data), Date.now()) }
+  return { save, status, setStatus, paused, due: paused ? null : reminder(lastBackup(), everyonesRuns(profiles), Date.now()) }
 }

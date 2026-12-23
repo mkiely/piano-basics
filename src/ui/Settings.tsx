@@ -4,14 +4,17 @@ import { mic } from '../audio/mic.ts'
 import { fromMidi, fullName } from '../music/theory.ts'
 import { lowestKeys, pianoRange, SIZES } from '../piano.ts'
 import type { Data } from '../data.ts'
-import { FLOORS, savingPaused, update, useData } from '../store.ts'
+import { clearProgress, FLOORS, savingPaused, update, useData, useProfiles } from '../store.ts'
 import { BackupControls } from './BackupControls.tsx'
+import { Profiles } from './Profiles.tsx'
 import { ThemeSelect } from './ThemeSelect.tsx'
 import { meterLevel } from './Practice.tsx'
 import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
 
 export function Settings({ onExit }: { onExit: () => void }) {
   const data = useData()
+  const { profiles, current } = useProfiles()
+  const whose = profiles.length > 1 ? ` for ${profiles.find((p) => p.id === current)!.name}` : ''
   const [state, start] = useMic()
   const [heard, setHeard] = useState<number | null>(null)
   const [silent, setSilent] = useState(false)
@@ -135,10 +138,11 @@ export function Settings({ onExit }: { onExit: () => void }) {
         </label>
         <div className="row">
           <span>Progress<small>Saved only on this device.</small></span>
-          <button onClick={() => confirm('Clear all scores and practice history on this device?') && update({ lessons: {}, misses: {}, history: {}, mistakes: {} })}>Clear progress</button>
+          <button disabled={savingPaused()} onClick={() => confirm(`Clear all scores and practice history${whose} on this device?`) && clearProgress()}>Clear progress</button>
         </div>
       </section>
 
+      <Profiles />
       <BackupControls />
     </main>
   )

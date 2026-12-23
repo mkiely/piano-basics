@@ -1,4 +1,4 @@
-import { isRecord, type Data } from './data.ts'
+import { isRecord } from './data.ts'
 
 /** Kept apart from the saved data: it describes this device, so it doesn't belong in a backup. */
 const KEY = 'piano-basics-backup'
@@ -6,8 +6,6 @@ const FIRST_AFTER_RUNS = 5
 const AGAIN_AFTER_MS = 14 * 24 * 60 * 60 * 1000
 
 export interface LastBackup { at: number; runs: number }
-
-export const totalRuns = (data: Data) => Object.values(data.lessons).reduce((sum, l) => sum + l.runs, 0)
 
 export function lastBackup(): LastBackup | null {
   try {
@@ -18,11 +16,17 @@ export function lastBackup(): LastBackup | null {
   }
 }
 
-/** Record that a file now holds everything up to `runs` finished lessons. */
+/** Record that a file now holds everything up to `runs` finished lessons, by everyone on this device. */
 export function noteBackup(runs: number, at = Date.now()) {
   try {
     localStorage.setItem(KEY, JSON.stringify({ at, runs }))
   } catch { /* the reminder just shows again */ }
+}
+
+/** Runs were removed, or came from a file, so they aren't new since the last backup. */
+export function shiftBackup(change: number) {
+  const last = lastBackup()
+  if (last && change) noteBackup(Math.max(0, last.runs + change), last.at)
 }
 
 /** The reminder to show, or null when there is nothing new worth saving. */
