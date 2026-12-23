@@ -67,6 +67,8 @@ What broke during tuning, and why the code looks the way it does:
 - Echo cancellation, noise suppression and auto gain stay off: they treat held notes as noise.
 - Safari asks for the mic on every visit unless the player sets it to Allow for the site. Code can't
   change that.
+- Safari only allows a screen wake lock just after a touch, and hiding the page drops it. `src/wake.ts` retries on each touch.
+  Home Screen apps before iOS 18.4 ignore the lock, which code can't fix.
 - `fit()` in `Practice.tsx` sizes the music. Notes per line deliberately ignore the keyboard strip, so
   opening it doesn't move the player's place.
 - Feedback text has a fixed height so that a longer message doesn't resize the music.

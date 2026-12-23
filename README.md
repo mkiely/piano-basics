@@ -39,6 +39,7 @@ same detector the microphone uses. This is left out of production builds.
 - `src/data.ts`: what is saved, its version, and how it is checked when loaded
 - `src/store.ts`: saving and loading; `src/backup.ts` and `src/reminder.ts`: backup files and when to suggest one
 - `src/theme.ts`: applies the theme; the colours are in `src/styles.css`
+- `src/wake.ts`: keeps the screen on during a lesson
 - `src/update.ts`: updates the installed app, but never during a lesson
 - `src/ui/Progress.tsx` and `src/ui/Chart.tsx`: each lesson's progress page and its charts
 - `src/ui/`: React screens; `Staff.tsx` draws notation with VexFlow
