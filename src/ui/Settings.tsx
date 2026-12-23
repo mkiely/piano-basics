@@ -126,6 +126,10 @@ export function Settings({ onExit }: { onExit: () => void }) {
           <input type="checkbox" checked={data.showNames} onChange={(e) => update({ showNames: e.target.checked })} />
         </label>
         <label className="row">
+          <span>Show reference notes<small>Labels a few lines and spaces on the staff, so you can count steps to the other notes.</small></span>
+          <input type="checkbox" checked={data.showReferences} onChange={(e) => update({ showReferences: e.target.checked })} />
+        </label>
+        <label className="row">
           <span>Mark repeated mistakes<small>Puts a small ▲ under notes you often miss. It doesn't give the answer.</small></span>
           <input type="checkbox" checked={data.markRepeats} onChange={(e) => update({ markRepeats: e.target.checked })} />
         </label>

@@ -178,6 +178,8 @@ progress::-moz-progress-bar { background: var(--felt); }
 .mic-gate { grid-area: status; max-width: 34rem; margin: 1rem auto; text-align: center; }
 .mic-gate button { margin-top: 0.75rem; }
 .mic-gate small, .tip { display: block; margin-top: 0.5rem; color: var(--muted); font-size: 0.875rem; }
+.icon { width: 2.75rem; padding: 0; }
+.icon svg { display: block; margin: auto; }
 .beat { width: 2.75rem; padding: 0; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .beat svg { display: block; margin: auto; }
 .beat span { display: grid; place-content: center; height: calc(2.75rem - 2px); border-radius: 5px; animation: beat 0.3s ease-in; }
@@ -222,6 +224,7 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
   .practice .feedback { height: 2.75rem; margin: 0; font-size: 0.9375rem; line-height: 1.25; }
   .practice .actions { flex-wrap: nowrap; gap: 0.375rem; margin: 0; }
   .practice .actions > button { padding: 0 0.625rem; font-size: 0.875rem; }
+  .practice .actions > .icon { padding: 0; }
   .practice .actions > .beat { padding: 0; font-size: 1.125rem; }
   .practice .meter { width: 100%; max-width: none; height: 3px; margin-top: 0.25rem; }
   .practice .keys { height: 3.75rem; margin-top: 0.25rem; }
@@ -230,6 +233,12 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
   .mic-gate small { display: none; }
   .results { padding-top: 1rem; }
   .results .big { margin-bottom: 1rem; font-size: 3rem; }
+}
+/* The narrowest of them: closer buttons, so the feedback beside them keeps room for its text. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 740px) {
+  .practice { column-gap: 0.25rem; }
+  .practice .actions { gap: 0.25rem; }
+  .practice .actions > button:not(.icon, .beat) { padding: 0 0.375rem; }
 }
 
 .settings { max-width: 40rem; }

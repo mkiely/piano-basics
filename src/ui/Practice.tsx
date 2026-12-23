@@ -9,7 +9,7 @@ import { FLOORS, update, useData } from '../store.ts'
 import { keepAwake } from '../wake.ts'
 import { Keyboard } from './Keyboard.tsx'
 import { Metronome } from './Metronome.tsx'
-import { leadIn, Staff, staffLayout, type Mark } from './Staff.tsx'
+import { leadIn, REFERENCE_WIDTH, Staff, staffLayout, type Mark } from './Staff.tsx'
 import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
 
 interface Props { title: string; clef: Clef; exercise: Exercise;
@@ -130,6 +130,7 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
   const { perPage, scale } = fit(width, height, {
     units: layout.height,
     lead: leadIn(key) + (clef === 'grand' ? 28 : 12),
+    extra: data.showReferences ? REFERENCE_WIDTH : 0,
     column: steps[0].notes.length === 1 ? 44 : data.showNames ? 64 : 52,
     total: steps.length,
   })
@@ -190,7 +191,7 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
       <div className="sheet" ref={box}>
         {width > 0 && height > 0 && (
           <Staff clef={clef} music={key} steps={visible} marks={marks} careful={cares} present={present} wrong={wrong} layout={layout} width={width}
-            names={data.showNames} labels scale={scale} label={`Music staff, item ${Math.min(index + 1, steps.length)} of ${steps.length}`} />
+            names={data.showNames} labels showReferences={data.showReferences} scale={scale} label={`Music staff, item ${Math.min(index + 1, steps.length)} of ${steps.length}`} />
         )}
       </div>
 
@@ -216,6 +217,8 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
             <button aria-pressed={data.keysOpen} onClick={() => update({ keysOpen: !data.keysOpen })}>Always show</button>
             <button onClick={hear} disabled={sounding || !step}>Hear it</button>
             <button onClick={() => advance(false, true)} disabled={sounding || !step}>Skip</button>
+            <button className="icon" aria-pressed={data.showReferences} aria-label="Reference notes" title="Label a few notes on the staff to count from"
+              onClick={() => update({ showReferences: !data.showReferences })}><ReferenceIcon /></button>
             <Metronome />
           </div>
           <div className="meter" title="Microphone level"><span ref={meter} /></div>
@@ -235,19 +238,29 @@ export function Practice({ title, clef, exercise, careful, onDone, onExit }: Pro
   )
 }
 
-interface Needs { units: number; lead: number; column: number; total: number }
+const ReferenceIcon = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+    <path d="M2 5h20M2 12h3M19 12h3M2 19h20" />
+    <text x="12" y="16.5" textAnchor="middle" fontSize="13" fontWeight="800" fill="currentColor" stroke="none">G</text>
+  </svg>
+)
+
+interface Needs { units: number; lead: number;
+  /** Space the reference notes add to `lead`. */
+  extra: number
+  column: number; total: number }
 
 /**
  * Make the music as large as the space allows while keeping enough notes in view to read ahead.
- * The number per line ignores the keyboard strip, so opening it never moves the player's place.
+ * The number per line ignores the keyboard strip and the reference notes, so showing them never moves the player's place.
  */
-function fit(width: number, height: number, { units, lead, column, total }: Needs) {
+function fit(width: number, height: number, { units, lead, extra, column, total }: Needs) {
   if (!width || !height) return { perPage: 1, scale: 1 }
   const [fewest, most] = width >= 600 ? [6, 8] : [4, 5]
   const widest = width / (lead + Math.min(fewest, total) * column)
   const roomy = Math.min(widest, (window.innerHeight - 90) / units)
   const perPage = Math.max(1, Math.min(total, most, Math.max(fewest, Math.floor((width / roomy - lead) / column))))
-  return { perPage, scale: Math.max(0.5, Math.min(width / (lead + perPage * column), height / units)) }
+  return { perPage, scale: Math.max(0.5, Math.min(width / (lead + extra + perPage * column), height / units)) }
 }
 
 export const meterLevel = (rms: number) => Math.max(0, Math.min(1, 1 + Math.log10(rms + 1e-6) / 3.2))
