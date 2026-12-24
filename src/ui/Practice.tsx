@@ -23,15 +23,25 @@ import { silentHelp, useMic } from './useMic.ts'
 interface Props { title: string; clef: Clef; exercise: Exercise;
   /** Which steps the player keeps getting wrong. */
   careful?: boolean[]
+  /** Part of a test, so nothing on screen may help. */
+  test?: {
+    /** Said until the first note is played. */
+    intro: string
+    /** Steps in the parts already played, and in the whole test. */
+    before: number; total: number
+    /** The last notes of the part before, which may still sound. */
+    ringing: Note[]
+  }
   /** Called often, with the practice time since the last call. */
   onTime: (ms: number) => void
   onDone: (results: Outcome[], guided: boolean) => void; onExit: () => void }
 
 const NONE: number[] = []
 
-export function Practice({ title, clef, exercise, careful, onTime, onDone, onExit }: Props) {
+export function Practice({ title, clef, exercise, careful, test, onTime, onDone, onExit }: Props) {
   const { steps, key } = exercise
-  const data = useData()
+  const saved = useData()
+  const data = useMemo(() => (test ? { ...saved, keysOpen: false, showNames: false, showReferences: false } : saved), [saved, !test])
   const [micState, startMic] = useMic()
   const [index, setIndex] = useState(0)
   const [results, setResults] = useState<Omit<Outcome, 'step'>[]>([])
@@ -51,6 +61,7 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
   const spend = useRef(onTime)
   spend.current = onTime
 
+  const ringing = useRef(test?.ringing ?? [])
   const step = steps[index] as Step | undefined
   const listening = micState === 'on' && !sounding && !!step
 
@@ -130,7 +141,7 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
   useEffect(() => {
     if (!listening || !detector) return
     const current = steps[index]
-    detector.setTarget(current.notes.map((n) => n.midi), index ? steps[index - 1].notes.map((n) => n.midi) : [], current.hold?.map((n) => n.midi))
+    detector.setTarget(current.notes.map((n) => n.midi), (index ? steps[index - 1].notes : ringing.current).map((n) => n.midi), current.hold?.map((n) => n.midi))
     const buffer = new Float32Array(detector.size)
     const flats = usesFlats(key) || current.notes.some((n) => n.alter < 0)
     let last = ''
@@ -228,7 +239,7 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
     [visible, start, index, results],
   )
 
-  const hinting = revealed || mistakes >= 3
+  const hinting = !test && (revealed || mistakes >= 3)
   const showKeys = hinting || data.keysOpen
   // A label on the note itself names it, as the keys do.
   const given = !!step && givenAway(step, labels)
@@ -256,11 +267,11 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
         <button className="quiet" onClick={onExit} aria-label="Lessons" title="Lessons">←</button>
         <h1>{title}</h1>
         <span className="end">
-          <span className="count">{Math.min(index + 1, steps.length)} / {steps.length}</span>
+          <span className="count">{(test?.before ?? 0) + Math.min(index + 1, steps.length)} / {test?.total ?? steps.length}</span>
           <Timer />
         </span>
       </header>
-      <progress value={index} max={steps.length} aria-label="Lesson progress" />
+      <progress value={(test?.before ?? 0) + index} max={test?.total ?? steps.length} aria-label="Lesson progress" />
 
       {simulated && <p className="notice">Simulator: the microphone is not used. Click the keys to play. <a href={`./${location.hash}`}>Use the microphone instead</a></p>}
       {micState === 'on' && silent && <p className="notice" role="alert">{silentHelp()}</p>}
@@ -285,14 +296,18 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
       {micState === 'on' ? (
         <>
           <p className="feedback" role="status" data-tone={wrong ? 'bad' : undefined}>
-            {!step ? 'Done' : idle ? 'Paused. Play a note or tap to carry on.' : sounding ? 'Listen…' : `${careful?.[index] && !wrong && !hinting && !present.length && !step.hold ? 'Take care. ' : ''}${message(step, wrong, present, hinting)}`}
+            {!step ? 'Done' : idle ? 'Paused. Play a note or tap to carry on.' : sounding ? 'Listen…' : `${careful?.[index] && !wrong && !hinting && !present.length && !step.hold ? 'Take care. ' : ''}${test && !index && !wrong && !present.length ? `${test.intro} ` : ''}${message(step, wrong, present, hinting)}`}
           </p>
           <div className="actions">
-            <button className="tool" aria-label={showWord} title={`${showWord} for this step`} onClick={() => setRevealed(true)} disabled={showKeys || !step}><EyeIcon /><span>{showWord}</span></button>
-            <button className="tool" aria-pressed={data.keysOpen} aria-label="Always show" title="Always show the keys" onClick={() => update({ keysOpen: !data.keysOpen })}><KeysIcon /><span>Always show</span></button>
-            <button className="tool" aria-label="Hear it" title="Hear it" onClick={hear} disabled={sounding || !step}><SpeakerIcon /><span>Hear it</span></button>
+            {!test && (
+              <>
+                <button className="tool" aria-label={showWord} title={`${showWord} for this step`} onClick={() => setRevealed(true)} disabled={showKeys || !step}><EyeIcon /><span>{showWord}</span></button>
+                <button className="tool" aria-pressed={data.keysOpen} aria-label="Always show" title="Always show the keys" onClick={() => update({ keysOpen: !data.keysOpen })}><KeysIcon /><span>Always show</span></button>
+                <button className="tool" aria-label="Hear it" title="Hear it" onClick={hear} disabled={sounding || !step}><SpeakerIcon /><span>Hear it</span></button>
+              </>
+            )}
             <button className="tool" aria-label="Skip" title="Skip" onClick={() => advance(false, true)} disabled={sounding || !step}><SkipIcon /><span>Skip</span></button>
-            <Extras hasFingers={hasFingers} showKeys={showKeys} />
+            {!test && <Extras hasFingers={hasFingers} showKeys={showKeys} />}
           </div>
           <div className="meter" title="Microphone level"><span ref={meter} /></div>
         </>

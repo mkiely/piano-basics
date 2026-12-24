@@ -91,6 +91,8 @@ What broke during tuning, and why the code looks the way it does:
   Home Screen apps before iOS 18.4 ignore the lock, which code can't fix.
 - `fit()` in `Practice.tsx` sizes the music. Notes per line deliberately ignore the keyboard strip and the
   reference notes, so showing them doesn't move the player's place.
+- A test in the learning path is `Practice` with `test` set, which hides everything that helps. Hide any new help there too. Chord names stay,
+  because the lessons show them.
 - `ScrollNotes.tsx` draws a whole lesson once, then only moves and recolours it. Don't make it redraw on each beat.
 - Feedback text has a fixed height so that a longer message doesn't resize the music.
 - Check practice at 667x325, 844x340, 932x365, 1024x700, 1180x750 and 390x664, with the keys open.
