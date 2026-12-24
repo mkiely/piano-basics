@@ -74,6 +74,11 @@ export function spansFor(lesson: string, { practised, days }: { practised: Times
 export const sumSpans = (list: Spans[]): Spans =>
   list.reduce((sum, s) => ({ today: sum.today + s.today, week: sum.week + s.week, all: sum.all + s.all }), { today: 0, week: 0, all: 0 })
 
+/** Weekly goals to choose from, in minutes. By the week, because one missed day would break a daily streak. */
+export const GOALS = [0, 30, 60, 90, 120, 180, 300]
+/** This week's time beside the goal, such as "40 min of 1 h". */
+export const towardsGoal = (week: number, goal: number) => (goal ? `${week > 0 ? duration(week) : 'none'} of ${duration(goal * 60_000)}` : duration(week))
+
 export function duration(ms: number): string {
   if (ms <= 0) return '–'
   const minutes = Math.floor(ms / 60_000)

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { clockTime, dayOf, duration, spansFor, sumSpans } from '../practice-time.ts'
+import { clockTime, dayOf, duration, spansFor, sumSpans, towardsGoal } from '../practice-time.ts'
 import { useData, useProfiles } from '../store.ts'
 import { addMinutes, millisecondsLeft, pauseTimer, restartTimer, startTimer, stopTimer, TIMER_CHOICES, useLive, useTimer } from '../timer.ts'
 import { ClockIcon } from './icons.tsx'
@@ -46,7 +46,7 @@ export function Timer() {
           ) : TIMER_CHOICES.map((m) => <button key={m} onClick={() => startTimer(current, m)}>{m} min</button>)}
         </div>
         <footer>
-          <p>Today {duration(today)}, this week {duration(week)}.<br />Time runs while a lesson is listening to you.</p>
+          <p>Today {duration(today)}, this week {towardsGoal(week, data.weeklyGoal)}.<br />Time runs while a lesson is listening to you.</p>
           {/* Not in a lesson, which following it would end. */}
           {!live && <a href="#/time">All practice time</a>}
         </footer>

@@ -1,10 +1,12 @@
 import { Fragment } from 'react'
 import { groups, lessons } from '../music/lessons.ts'
-import { duration, spansFor, sumSpans, type Spans } from '../practice-time.ts'
-import { useData, useProfiles } from '../store.ts'
+import { keyTitle } from '../music/signatures.ts'
+import { duration, GOALS, spansFor, sumSpans, towardsGoal, type Spans } from '../practice-time.ts'
+import { dayReport, type DayReport } from '../progress.ts'
+import { update, useData, useProfiles } from '../store.ts'
 import { Timer } from './Timer.tsx'
 
-/** Where the practice time so far went. */
+/** Practice so far: this week beside the goal, what today covered, and where the time went. */
 export function Time({ onExit }: { onExit: () => void }) {
   const data = useData()
   const { profiles, current } = useProfiles()
@@ -18,6 +20,9 @@ export function Time({ onExit }: { onExit: () => void }) {
     const each = items.map((l) => ({ ...l, spans: spansFor(l.id, data, now) })).filter((l) => l.spans.all > 0)
     return { name, each, spans: sumSpans(each.map((l) => l.spans)) }
   }).filter((g) => g.each.length)
+  const total = sumSpans(rows.map((g) => g.spans))
+  const today = dayReport(data, now)
+  const goal = data.weeklyGoal
   return (
     <main className="progress">
       <header className="bar">
@@ -26,12 +31,29 @@ export function Time({ onExit }: { onExit: () => void }) {
         <span className="end"><Timer /></span>
       </header>
       <section>
+        <h2>This week</h2>
+        <label className="row">
+          <span>Weekly goal<small>{!goal ? 'Pick how long you would like to practise each week.'
+            : total.week >= goal * 60_000 ? `Reached: ${duration(total.week)} this week.` : `${towardsGoal(total.week, goal)} so far.`}</small></span>
+          <select value={goal} onChange={(e) => update({ weeklyGoal: Number(e.target.value) })}>
+            {GOALS.map((g) => <option key={g} value={g}>{g ? duration(g * 60_000) : 'No goal'}</option>)}
+          </select>
+        </label>
+        {goal > 0 && <progress value={Math.min(total.week / 60_000, goal)} max={goal} aria-label="Practice this week towards your goal" />}
+      </section>
+      {today.length > 0 && (
+        <section>
+          <h2>Today</h2>
+          <ul className="repeats">{today.map((r) => <li key={r.id}><strong>{lessons.find((l) => l.id === r.id)?.name ?? r.id}</strong> {describeDay(r)}</li>)}</ul>
+        </section>
+      )}
+      <section>
         <h2>Time practised</h2>
         {rows.length ? (
           <table className="times">
             <thead><tr><th>Lesson</th><th>Today</th><th>This week</th><th>In all</th></tr></thead>
             <tbody>
-              <Row name="All lessons" spans={sumSpans(rows.map((g) => g.spans))} group />
+              <Row name="All lessons" spans={total} group />
               {rows.map((g) => (
                 <Fragment key={g.name}>
                   <Row name={g.name} spans={g.spans} group />
@@ -45,6 +67,14 @@ export function Time({ onExit }: { onExit: () => void }) {
       </section>
     </main>
   )
+}
+
+function describeDay({ ms, runs, best, beaten, key }: DayReport) {
+  const time = ms > 0 ? `${duration(ms)}, ` : ''
+  // Runs left early, or with the keys showing.
+  if (best === null) return `${time}no finished runs that count`
+  const score = `${time}${runs} ${runs === 1 ? 'run' : 'runs'}, best ${best}%${key ? ` in ${keyTitle(key)}` : ''}`
+  return beaten === null ? score : `${score}: up from ${beaten}%, a new best`
 }
 
 const Row = ({ name, spans, group }: { name: string; spans: Spans; group?: boolean }) => (

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { ActiveTime, addTime, clockTime, dayOf, duration, IDLE_MS, MOST_DAYS, spansFor, type Days, type Times } from '../src/practice-time.ts'
+import { ActiveTime, addTime, clockTime, dayOf, duration, IDLE_MS, MOST_DAYS, spansFor, towardsGoal, type Days, type Times } from '../src/practice-time.ts'
 import { fakeStorage } from './storage.ts'
 
 const MIN = 60_000
@@ -128,4 +128,8 @@ describe('saving and the timer', () => {
     restartTimer()
     expect(left()).toBe(15)
   })
+})
+
+test('says how far along the weekly goal is', () => {
+  expect([towardsGoal(40 * MIN, 60), towardsGoal(0, 90), towardsGoal(40 * MIN, 0)]).toEqual(['40 min of 1 h', 'none of 1 h 30 min', '40 min'])
 })

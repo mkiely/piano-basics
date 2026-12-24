@@ -39,7 +39,7 @@ export function Results({ title, lesson, music, results, guided, review, timeUp,
   return (
     <main className="results">
       <header className="bar"><span /><h1>{title}</h1><span className="end"><Timer /></span></header>
-      {timeUp !== null && <p className="time-up" role="status">Your {timeUp} minutes of practice are done.</p>}
+      {timeUp !== null && <p className="time-up" role="status">Your {timeUp} minutes of practice are done. <a href="#/time">See what you did today</a></p>}
       <p className="big">{clean} <small>of {results.length} right first time</small></p>
       {time !== null && <p className="pace"><strong>{seconds(time)}</strong> typical time to the next {unitOf(results.map((r) => r.step))}</p>}
       {guided ? <p className="note">The keys were showing, so this doesn't count towards your best score or progress charts.</p>
