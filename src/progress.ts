@@ -253,6 +253,29 @@ export function recordMistakes(old: Mistakes, lesson: { id: string; clef: Clef }
   return next
 }
 
+/**
+ * For each single note, as "treble:A4": the finished lessons in a row in which it was right first time whenever it came up. `mistakes` can't
+ * tell this, since it only has notes that were missed. 0 means missed the last time, and a note with no entry has shown nothing yet.
+ */
+export type Streaks = Record<string, number>
+export const MOST_STREAK = 10
+export const isStreakKey = (text: string) => isMistakeKey(text) && !text.includes(' ')
+
+/**
+ * Only runs that count can add to a streak: extra practice repeats notes just missed, which may be remembered instead of read, a section of a
+ * test is too short, and in a guided run the keys were open. A miss is a miss in all of them.
+ */
+export function recordStreaks(old: Streaks, { clef }: { clef: Clef }, outcomes: Outcome[], counts: boolean): Streaks {
+  // Chords don't say which of their notes was misread.
+  const single = outcomes.filter((o) => o.step.notes.length === 1).map((o) => ({ ...o, key: mistakeKey(clef, o.step) }))
+  const lost = new Set(single.filter((o) => !o.clean).map((o) => o.key))
+  const read = new Set(single.filter((o) => counts && !o.helped && !lost.has(o.key)).map((o) => o.key))
+  const next = { ...old }
+  for (const key of lost) next[key] = 0
+  for (const key of read) next[key] = Math.min(MOST_STREAK, (next[key] ?? 0) + 1)
+  return next
+}
+
 export interface Repeat { key: string; step: Step; instead?: Note }
 const often = ({ times, runs }: { times: number; runs: number }) => times >= REPEAT_TIMES && runs >= REPEAT_RUNS
 /** Mistakes that keep happening, the most frequent first. With a lesson, only those made in it. */

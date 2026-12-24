@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Lesson } from '../music/lessons.ts'
-import { suggestReference } from '../music/references.ts'
+import { suggestReference, suggestRemoval } from '../music/references.ts'
 import { keyTitle, type KeyName } from '../music/signatures.ts'
 import { describeRepeat, describeSignatureMiss, describeTrends, missed, repeated, seconds, signatureMisses, slowest, stepName, typicalTime, unitOf, type Outcome } from '../progress.ts'
 import { update, useData } from '../store.ts'
@@ -14,6 +14,8 @@ interface Props {
   results: Outcome[]
   guided: boolean
   review: boolean
+  /** Each note was hidden when its turn came. */
+  readAhead: boolean
   /** The length of a practice timer that has run out. */
   timeUp: number | null
   /** How near the lesson is to ready, when it was played from the learning path. */
@@ -25,7 +27,7 @@ interface Props {
   onExit: () => void
 }
 
-export function Results({ title, lesson, music, results, guided, review, timeUp, standing, onAgain, onMissed, onRepeats, onProgress, onExit }: Props) {
+export function Results({ title, lesson, music, results, guided, review, readAhead, timeUp, standing, onAgain, onMissed, onRepeats, onProgress, onExit }: Props) {
   const data = useData()
   const clean = results.filter((r) => r.clean).length
   const misses = missed(results)
@@ -37,14 +39,19 @@ export function Results({ title, lesson, music, results, guided, review, timeUp,
   const [labelled, setLabelled] = useState('')
   const label = labelled ? null : suggestReference(repeats, data.showReferences, data.references)
   const adds = label && label.chosen !== data.references
-  const counted = !guided && !review
+  const [answered, setAnswered] = useState('')
+  const counted = !guided && !review && !readAhead
+  // Never offer to add and remove at once, or praise the reading after a run that doesn't show it.
+  const spare = !counted || label || labelled || answered ? null : suggestRemoval(lesson.clef, data.streaks, repeated(data.mistakes), data.showReferences, data.references)
+  const where = spare?.staff ? ` on the ${spare.staff} staff` : ''
   return (
     <main className="results">
       <header className="bar"><span /><h1>{title}</h1><span className="end"><Timer /></span></header>
       {timeUp !== null && <p className="time-up" role="status">Your {timeUp} minutes of practice are done. <a href="#/time">See what you did today</a></p>}
       <p className="big">{clean} <small>of {results.length} right first time</small></p>
       {time !== null && <p className="pace"><strong>{seconds(time)}</strong> typical time to the next {unitOf(results.map((r) => r.step))}</p>}
-      {guided ? <p className="note">The keys were showing, so this doesn't count towards your best score or progress charts.</p>
+      {readAhead ? <p className="note">Notes were hidden so that you read ahead, so this doesn't count towards your best score or progress charts.</p>
+        : guided ? <p className="note">The keys were showing, so this doesn't count towards your best score or progress charts.</p>
         : review ? <p className="note">Extra practice doesn't count towards your best score or progress charts.</p>
         : (accuracy || speed) && <p className="note">Lately{lesson.keyed && ` in ${keyTitle(music)}`}: {[accuracy, speed].filter((t) => t !== undefined).map((t, i) => (i ? t[0].toLowerCase() + t.slice(1) : t)).join('; ')}.</p>}
       {standing && <p className="standing">On the learning path: {standing[0].toLowerCase() + standing.slice(1)}</p>}
@@ -74,6 +81,25 @@ export function Results({ title, lesson, music, results, guided, review, timeUp,
           <p className="offer" role="status">{labelled}</p>
         </section>
       )}
+      {spare && (
+        <section>
+          <h2>Reference notes</h2>
+          <p>You read the notes around {spare.label}{where} well now. Try without its label?</p>
+          <div className="actions">
+            <button onClick={() => {
+              update(spare.change)
+              setAnswered('references' in spare.change ? `${spare.label} is no longer labelled${where}. You can put it back in Settings.`
+                : 'That was the last label, so reference notes are off. You can turn them on again in Settings.')
+            }}>Remove the {spare.label} label</button>
+            <button onClick={() => {
+              // Asking again takes as many good runs as the first time.
+              update({ streaks: {} })
+              setAnswered(`${spare.label} stays labelled.`)
+            }}>Keep it</button>
+          </div>
+        </section>
+      )}
+      <p className="offer" role="status">{answered}</p>
       {slow.length > 0 && (
         <section>
           <h2>Slowest changes</h2>

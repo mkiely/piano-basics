@@ -20,6 +20,7 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
     () => lessons.filter((l) => l.group === group.id).map((lesson) => ({ lesson, exercise: sample(lesson, { low, high }, key) })),
     [group, low, high, key],
   )
+  const keyed = items.some((i) => i.lesson.keyed)
   return (
     <main>
       <header className="bar">
@@ -27,7 +28,7 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
         <h1>{group.name}</h1>
         <span className="end"><Timer /></span>
       </header>
-      {items.some((i) => i.lesson.keyed) && (
+      {keyed && (
         <label className="key-choice">Key
           <select value={sightKey} onChange={(e) => update({ sightKey: e.target.value as Data['sightKey'] })}>
             <option value="any">Surprise me</option>
@@ -41,6 +42,14 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
           <option value="scroll">Scroll at a tempo</option>
         </select>
       </label>
+      {keyed && !data.scrolling && (
+        <label className="key-choice">Read ahead
+          <select value={data.readAhead ? 'hide' : 'off'} onChange={(e) => update({ readAhead: e.target.value === 'hide' })}>
+            <option value="off">Off</option>
+            <option value="hide">Hide the current note</option>
+          </select>
+        </label>
+      )}
       {data.scrolling && (
         <label className="key-choice">Rhythm
           <select value={data.rhythm} onChange={(e) => update({ rhythm: e.target.value as Rhythm })}>

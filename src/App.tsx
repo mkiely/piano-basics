@@ -121,7 +121,9 @@ interface SessionProps { player: string; lesson: Lesson; first: Exercise; repeat
   onPath: boolean; onExit: () => void; onProgress: () => void }
 
 function Session({ player, lesson, first, repeats, onPath, onExit, onProgress }: SessionProps) {
-  const [run, setRun] = useState(() => ({ id: 0, review: repeats, exercise: first }))
+  // Fixed when a run begins, so changing the setting can't affect how it is scored. The learning path judges readiness, so it stays as usual.
+  const readsAhead = (review: boolean) => !!lesson.keyed && !review && !onPath && getData().readAhead
+  const [run, setRun] = useState(() => ({ id: 0, review: repeats, readAhead: readsAhead(repeats), exercise: first }))
   const [results, setResults] = useState<Outcome[] | null>(null)
   const [guided, setGuided] = useState(false)
   /** The minutes that were set, once a lesson ends with the time up. */
@@ -130,7 +132,7 @@ function Session({ player, lesson, first, repeats, onPath, onExit, onProgress }:
   const title = titleOf(lesson, run.exercise)
   const begin = (exercise: Exercise, review: boolean) => {
     setResults(null)
-    setRun((r) => ({ id: r.id + 1, review, exercise }))
+    setRun((r) => ({ id: r.id + 1, review, readAhead: readsAhead(review), exercise }))
   }
   // Fixed when a run begins, so marks don't change under the player. Extra practice is all trouble spots, so it has none.
   const careful = useMemo(() => {
@@ -141,10 +143,11 @@ function Session({ player, lesson, first, repeats, onPath, onExit, onProgress }:
   }, [run, lesson])
   if (!results)
     return (
-      <Practice key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} careful={careful} onTime={spend} onExit={onExit}
+      <Practice key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} careful={careful} readAhead={run.readAhead} onTime={spend} onExit={onExit}
         onDone={(r, guided) => {
           // Only a whole lesson, played without the keys showing, can be compared with other runs.
-          recordRun(lesson, r, !run.review && !guided, undefined, lesson.keyed && run.exercise.key)
+          // Reading ahead tests memory too, so its mistakes don't show which notes are hard to read either.
+          if (!run.readAhead) recordRun(lesson, r, !run.review && !guided, undefined, lesson.keyed && run.exercise.key)
           keepStorage()
           setResults(r)
           setGuided(guided)
@@ -152,7 +155,7 @@ function Session({ player, lesson, first, repeats, onPath, onExit, onProgress }:
         }} />
     )
   return (
-    <Results title={title} lesson={lesson} music={run.exercise.key} results={results} guided={guided} review={run.review} timeUp={timeUp}
+    <Results title={title} lesson={lesson} music={run.exercise.key} results={results} guided={guided} review={run.review} readAhead={run.readAhead} timeUp={timeUp}
       standing={onPath ? describeStanding(standing(pathRuns(getData(), lesson))) : undefined} onExit={onExit} onProgress={onProgress}
       onAgain={() => begin(generate(lesson, onPath) ?? first, false)}
       onRepeats={() => {

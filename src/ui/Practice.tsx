@@ -7,6 +7,7 @@ import { usesFlats } from '../music/signatures.ts'
 import { pianoRange } from '../piano.ts'
 import { fromMidi, fullName, pitchName, position, type Note } from '../music/theory.ts'
 import { ActiveTime } from '../practice-time.ts'
+import { canReadNext, isHidden } from '../read-ahead.ts'
 import { StepClock, type Outcome } from '../progress.ts'
 import { FLOORS, update, useData } from '../store.ts'
 import { setLive } from '../timer.ts'
@@ -23,6 +24,8 @@ import { silentHelp, useMic } from './useMic.ts'
 interface Props { title: string; clef: Clef; exercise: Exercise;
   /** Which steps the player keeps getting wrong. */
   careful?: boolean[]
+  /** Hide each note when its turn comes. */
+  readAhead?: boolean
   /** Part of a test, so nothing on screen may help. */
   test?: {
     /** Said until the first note is played. */
@@ -38,7 +41,7 @@ interface Props { title: string; clef: Clef; exercise: Exercise;
 
 const NONE: number[] = []
 
-export function Practice({ title, clef, exercise, careful, test, onTime, onDone, onExit }: Props) {
+export function Practice({ title, clef, exercise, careful, readAhead = false, test, onTime, onDone, onExit }: Props) {
   const { steps, key } = exercise
   const saved = useData()
   const data = useMemo(() => (test ? { ...saved, keysOpen: false, showNames: false, showReferences: false } : saved), [saved, !test])
@@ -49,6 +52,8 @@ export function Practice({ title, clef, exercise, careful, test, onTime, onDone,
   const [wrong, setWrong] = useState<Note | null>(null)
   const [mistakes, setMistakes] = useState(0)
   const [revealed, setRevealed] = useState(false)
+  // The current step could be read before its turn, and hasn't been shown again since.
+  const [ahead, setAhead] = useState(false)
   const [sounding, setSounding] = useState(false)
   const [silent, setSilent] = useState(false)
   const [idle, setIdle] = useState(false)
@@ -74,6 +79,7 @@ export function Practice({ title, clef, exercise, careful, test, onTime, onDone,
   // About the current step. Kept out of state because nothing on screen needs them.
   const wrongs = useRef<Note[]>([])
   const helped = useRef(false)
+  const nextInView = useRef(false)
   const advance = useCallback((clean: boolean, skipped = false) => {
     if (keysOpen.current) guided.current = true
     const result = { clean, skipped, helped: helped.current, wrong: wrongs.current, ms: clock.current.lap(performance.now(), !skipped) }
@@ -82,6 +88,7 @@ export function Practice({ title, clef, exercise, careful, test, onTime, onDone,
     wrongs.current = []
     helped.current = false
     setIndex((i) => i + 1)
+    setAhead(nextInView.current)
     setPresent(NONE)
     setWrong(null)
     setMistakes(0)
@@ -225,6 +232,7 @@ export function Practice({ title, clef, exercise, careful, test, onTime, onDone,
   const page = Math.floor(Math.min(shown, steps.length - 1) / perPage)
 
   const start = page * perPage
+  nextInView.current = canReadNext(index, start, Math.min(start + perPage, steps.length))
   const visible = useMemo(() => {
     const slice: Step[] = steps.slice(start, start + perPage)
     // Keep columns the same width on a short last line.
@@ -245,6 +253,10 @@ export function Practice({ title, clef, exercise, careful, test, onTime, onDone,
   const given = !!step && givenAway(step, labels)
   // Also when they are opened and closed again within the step.
   useEffect(() => { if (showKeys || given) helped.current = true }, [showKeys, given, index])
+  // Once shown it stays, so that coming back from a pause doesn't take it away again.
+  const away = idle || micState !== 'on'
+  useEffect(() => { if (showKeys || away) setAhead(false) }, [showKeys, away, index])
+  const hidden = isHidden({ readAhead, ahead, first: index === start, mistakes, showKeys, away })
   const cares = useMemo(() => careful && visible.map((_, i) => !!careful[start + i]), [careful, visible, start])
   // Lessons without an accepted fingering don't offer it.
   const hasFingers = useMemo(() => steps.some((s) => s.fingers), [steps])
@@ -279,7 +291,7 @@ export function Practice({ title, clef, exercise, careful, test, onTime, onDone,
 
       <div className="sheet" ref={box}>
         {width > 0 && height > 0 && (
-          <Staff clef={clef} music={key} steps={visible} marks={marks} careful={cares} present={present} wrong={wrong} layout={layout} width={width}
+          <Staff clef={clef} music={key} steps={visible} marks={marks} careful={cares} hideCurrent={hidden} present={present} wrong={wrong} layout={layout} width={width}
             names={data.showNames} labels references={references} scale={scale} label={`Music staff, item ${Math.min(index + 1, steps.length)} of ${steps.length}`} />
         )}
       </div>
@@ -296,7 +308,7 @@ export function Practice({ title, clef, exercise, careful, test, onTime, onDone,
       {micState === 'on' ? (
         <>
           <p className="feedback" role="status" data-tone={wrong ? 'bad' : undefined}>
-            {!step ? 'Done' : idle ? 'Paused. Play a note or tap to carry on.' : sounding ? 'Listen…' : `${careful?.[index] && !wrong && !hinting && !present.length && !step.hold ? 'Take care. ' : ''}${test && !index && !wrong && !present.length ? `${test.intro} ` : ''}${message(step, wrong, present, hinting)}`}
+            {!step ? 'Done' : idle ? 'Paused. Play a note or tap to carry on.' : sounding ? 'Listen…' : hidden ? `Play the note you just read.${nextInView.current ? ' Look at the next one.' : ''}` : `${careful?.[index] && !wrong && !hinting && !present.length && !step.hold ? 'Take care. ' : ''}${test && !index && !wrong && !present.length ? `${test.intro} ` : ''}${message(step, wrong, present, hinting)}`}
           </p>
           <div className="actions">
             {!test && (

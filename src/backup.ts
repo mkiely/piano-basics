@@ -66,7 +66,8 @@ export async function readBackup(file: Blob): Promise<Backup> {
 function isComplete(data: unknown) {
   const always = ['version', 'lessons', 'misses', ...(isRecord(data) && Number(data.version) >= 2 ? ['history', 'mistakes'] : []),
     ...(isRecord(data) && Number(data.version) >= 4 ? ['practised', 'days'] : []),
-    ...(isRecord(data) && Number(data.version) >= 6 ? ['tests'] : [])]
+    ...(isRecord(data) && Number(data.version) >= 6 ? ['tests'] : []),
+    ...(isRecord(data) && Number(data.version) >= 7 ? ['streaks'] : [])]
   return isRecord(data) && always.every((k) => Object.hasOwn(data, k))
 }
 

@@ -1,5 +1,5 @@
 import type { Clef, Step } from './lessons.ts'
-import type { Repeat } from '../progress.ts'
+import type { Repeat, Streaks } from '../progress.ts'
 import { signature, type KeyName } from './signatures.ts'
 import { fullName, note, position, type Note } from './theory.ts'
 
@@ -115,5 +115,42 @@ export function suggestReference(repeats: Repeat[], showing: boolean, chosen: Re
     const { names, replaced } = added ?? { ...addLabel(chosen[staff].filter((n) => n !== furthest), from)!, replaced: [furthest] }
     return { missed, from, replaced, chosen: { ...chosen, [staff]: names } }
   }
+  return null
+}
+
+/** Different places near a label that must be read well before it can go. */
+const ENOUGH = 3
+/** The runs in a row that takes. */
+const STEADY = 3
+
+export interface Removal {
+  label: string
+  /** Null for middle C between both staves. */
+  staff: StaffName | null
+  /** What to save. The last label stays chosen with reference notes off, so that turning them on again shows something. */
+  change: { references: References } | { showReferences: false }
+}
+/**
+ * A label the lesson shows that is no longer needed, or null. A right answer on the label's own line proves nothing, so the notes around it
+ * decide. `repeats` should be from every lesson: with none near the label, removing it can't bring a suggestion to put it back.
+ */
+export function suggestRemoval(clef: Clef, streaks: Streaks, repeats: Repeat[], showing: boolean, chosen: References): Removal | null {
+  if (!showing) return null
+  const unneeded = (staff: StaffName, name: string) => {
+    const away = (key: string) => (key.startsWith(`${staff}:`) && !key.includes(' ') ? Math.abs(position(note(key.slice(staff.length + 1))) - at(name)) : Infinity)
+    const around = Object.keys(streaks).filter((key) => away(key) >= 1 && away(key) <= REACH)
+    // A sharp or flat is on the same line as its natural.
+    const places = new Set(around.map((key) => position(note(key.slice(staff.length + 1)))))
+    return places.size >= ENOUGH && around.every((key) => streaks[key] >= STEADY) && !repeats.some((r) => away(r.key) <= REACH)
+  }
+  for (const staff of STAVES.filter((s) => clef === 'grand' || clef === s))
+    for (const label of drawn(staff, clef, chosen)) {
+      // With both staves, middle C is one label that either staff's choice can put there. Notes on both are counted from it.
+      const shared = clef === 'grand' && label === 'C4'
+      if (!(shared ? STAVES : [staff]).every((s) => unneeded(s, label))) continue
+      const without = chosen[staff].filter((n) => n !== label)
+      const references = shared ? { treble: without, bass: chosen.bass.filter((n) => n !== label) } : { ...chosen, [staff]: without }
+      return { label, staff: shared ? null : staff, change: STAVES.some((s) => references[s].length) ? { references } : { showReferences: false } }
+    }
   return null
 }

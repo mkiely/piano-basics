@@ -6,7 +6,7 @@ import { isReferences, USUAL, type References } from './music/references.ts'
 import { SIZES } from './piano.ts'
 import { GOALS, isDay, MOST_DAYS, type Days, type Times } from './practice-time.ts'
 import { RHYTHMS, type Rhythm } from './music/pace.ts'
-import { FORGET_AFTER, isMistakeKey, isNoteCode, MOST_RUNS, type Mistakes, type Run } from './progress.ts'
+import { FORGET_AFTER, isMistakeKey, isNoteCode, isStreakKey, MOST_RUNS, MOST_STREAK, type Mistakes, type Run, type Streaks } from './progress.ts'
 
 export const THEMES = { device: 'Match device', light: 'Light', dark: 'Dark', paper: 'Warm paper', contrast: 'High contrast' }
 export type Theme = keyof typeof THEMES
@@ -30,6 +30,8 @@ export interface Data {
   showFingers: boolean
   /** The key for sight reading, or a different one each time. */
   sightKey: KeyName | 'any'
+  /** Sight reading hides each note when its turn comes, so the eyes have to be on the next. */
+  readAhead: boolean
   /** Lessons scroll at the tempo instead of waiting for each note. */
   scrolling: boolean
   /** The note lengths in lessons that scroll. */
@@ -53,6 +55,8 @@ export interface Data {
   /** Finished runs of each lesson, oldest first. */
   history: Record<string, Run[]>
   mistakes: Mistakes
+  /** How steadily each note is read, with the reference notes as they are now. */
+  streaks: Streaks
   /** Time spent in each lesson, ever. Includes lessons left early. */
   practised: Times
   /** The same for each of the latest days. */
@@ -63,17 +67,17 @@ export interface Data {
 
 /**
  * Version of the saved data. Data from before versions existed counts as 0 and has the same shape as 1.
- * 2 added `history` and `mistakes`. 3 split one entry into the device's and one for each profile. 4 added `practised` and `days`. 5 added `key` to runs. 6 added `tests`.
+ * 2 added `history` and `mistakes`. 3 split one entry into the device's and one for each profile. 4 added `practised` and `days`. 5 added `key` to runs. 6 added `tests`. 7 added `streaks`.
  * Raise it, and convert older data at the top of `readData`, when a saved value changes meaning.
  * A new setting only needs a default and a check. Raise it for new history too, as 2 did: an older copy of the app that is
  * still open leaves out what it doesn't know, and would save without it.
  */
-export const VERSION = 6
+export const VERSION = 7
 
 /** What "Clear progress" goes back to. */
-export const noProgress = { lessons: {}, misses: {}, history: {}, mistakes: {}, practised: {}, days: {}, tests: {} }
+export const noProgress = { lessons: {}, misses: {}, history: {}, mistakes: {}, streaks: {}, practised: {}, days: {}, tests: {} }
 export const defaults: Data = {
-  theme: 'device', length: 20, showNames: false, showReferences: false, references: USUAL, markRepeats: true, keysOpen: false, showFingers: false, sightKey: 'any', scrolling: false, rhythm: 'even', weeklyGoal: 0, tuningCents: 0, sensitivity: 'normal',
+  theme: 'device', length: 20, showNames: false, showReferences: false, references: USUAL, markRepeats: true, keysOpen: false, showFingers: false, sightKey: 'any', readAhead: false, scrolling: false, rhythm: 'even', weeklyGoal: 0, tuningCents: 0, sensitivity: 'normal',
   keys: 88, lowest: 21, metronomeOn: false, tempo: 72, beatsPerBar: 4, accent: true, clickSound: true, ...noProgress,
 }
 
@@ -94,6 +98,7 @@ const settings: { [K in Exclude<keyof Data, Collection>]: (v: unknown) => boolea
   keysOpen: isBoolean,
   showFingers: isBoolean,
   sightKey: (v) => v === 'any' || SIGHT_KEYS.some((k) => k === v),
+  readAhead: isBoolean,
   scrolling: isBoolean,
   rhythm: (v) => typeof v === 'string' && Object.hasOwn(RHYTHMS, v),
   weeklyGoal: (v) => GOALS.some((g) => g === v),
@@ -165,6 +170,7 @@ export function readData(value: unknown): Reading {
     return [id, good.slice(-MOST_RUNS).map(({ at, steps, clean, ms, key }) => ({ at, steps, clean, ms, ...(key && { key }) }))]
   }))
   data.mistakes = Object.fromEntries(entries('mistakes', isMistake))
+  data.streaks = Object.fromEntries(entries('streaks', (key, v) => isStreakKey(key) && wholeWithin(0, MOST_STREAK)(v)))
   data.practised = Object.fromEntries(entries('practised', (_, v) => positive(v)))
   data.days = Object.fromEntries(entries('days', (day, v) => isDay(day) && isTimes(v)).slice(-MOST_DAYS))
   data.tests = Object.fromEntries(entries('tests', isTest))
