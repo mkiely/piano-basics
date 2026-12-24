@@ -483,7 +483,7 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
   }
   /* A theory page fits on one sheet, or one for each .sheet-each. */
   body { font-size: 11pt; line-height: 1.4; }
-  button { display: none; }
+  button, .bar .end { display: none; }
   main { max-width: none; padding: 0; }
   .bar { display: block; }
   .bar h1 { font-size: 1.75rem; }
