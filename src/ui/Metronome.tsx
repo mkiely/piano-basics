@@ -3,13 +3,16 @@ import { startClock } from '../audio/clock.ts'
 import { mic } from '../audio/mic.ts'
 import { MAX_BEATS, TEMPO } from '../data.ts'
 import { update, useData } from '../store.ts'
+import { MetronomeIcon } from './icons.tsx'
 
 const setTempo = (tempo: number) => update({ tempo: Math.max(TEMPO.min, Math.min(TEMPO.max, tempo)) })
 
-/** The metronome button, which shows the beat, and its panel. Uses the microphone's audio clock, so show it only while that is on. */
-export function Metronome() {
+export interface Beat { count: number; inBar: number; accent: boolean }
+
+/** Runs the metronome while it is on, and gives the current beat. Uses the microphone's audio clock, so call it only while that is on. */
+export function useBeat(): Beat | null {
   const data = useData()
-  const { metronomeOn: on, tempo, beatsPerBar, accent, clickSound } = data
+  const { metronomeOn: on, beatsPerBar, accent } = data
   const [count, setCount] = useState<number | null>(null)
   const settings = useRef(data)
   settings.current = data
@@ -33,11 +36,21 @@ export function Metronome() {
     }
   }, [on, beatsPerBar])
 
-  const beat = count === null ? null : count % beatsPerBar
+  if (count === null) return null
+  const inBar = count % beatsPerBar
+  return { count, inBar, accent: accent && inBar === 0 }
+}
+
+/** The number of the beat, flashing. */
+export const MetronomeFace = ({ beat }: { beat: Beat }) => <b key={beat.count} className="beat" data-accent={beat.accent}>{beat.inBar + 1}</b>
+
+/** The metronome button, which shows the beat, and its panel. */
+export function Metronome({ beat }: { beat: Beat | null }) {
+  const { metronomeOn: on, tempo, beatsPerBar, accent, clickSound } = useData()
   return (
     <>
-      <button className="beat" popoverTarget="metronome" aria-label={on ? 'Metronome, on' : 'Metronome'} title="Metronome">
-        {beat === null ? <Icon /> : <span key={count} data-accent={accent && beat === 0}>{beat + 1}</span>}
+      <button className="tool brief" popoverTarget="metronome" aria-label={on ? 'Metronome, on' : 'Metronome'} title="Metronome">
+        {beat ? <MetronomeFace beat={beat} /> : <MetronomeIcon />}<span>Metronome</span>
       </button>
       <div id="metronome" className="panel" popover="auto" role="dialog" aria-label="Metronome">
         <header>
@@ -70,9 +83,3 @@ export function Metronome() {
     </>
   )
 }
-
-const Icon = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M9 3h6l4 18H5zM6.5 15h11M12 15l6-9" />
-  </svg>
-)

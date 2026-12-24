@@ -10,9 +10,9 @@ import { StepClock, type Outcome } from '../progress.ts'
 import { FLOORS, update, useData } from '../store.ts'
 import { setLive } from '../timer.ts'
 import { keepAwake } from '../wake.ts'
-import { KeysIcon } from './icons.tsx'
+import { Extras } from './Extras.tsx'
+import { EyeIcon, KeysIcon, SkipIcon, SpeakerIcon } from './icons.tsx'
 import { Keyboard } from './Keyboard.tsx'
-import { Metronome } from './Metronome.tsx'
 import { leadIn, REFERENCE_WIDTH, Staff, staffLayout, type Mark } from './Staff.tsx'
 import { Timer } from './Timer.tsx'
 import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
@@ -231,6 +231,7 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
   const fingers = showKeys && data.showFingers ? step?.fingers : undefined
   const all = useMemo(() => steps.flatMap((s) => s.notes.map((n) => n.midi)), [steps])
 
+  const showWord = step && step.notes.length > 1 ? 'Show keys' : 'Show key'
   const hear = () => {
     if (!step) return
     helped.current = true
@@ -243,7 +244,7 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
   return (
     <main className="practice">
       <header className="bar">
-        <button className="quiet" onClick={onExit} aria-label="Lessons">← <span>Lessons</span></button>
+        <button className="quiet" onClick={onExit} aria-label="Lessons" title="Lessons">←</button>
         <h1>{title}</h1>
         <span className="end">
           <span className="count">{Math.min(index + 1, steps.length)} / {steps.length}</span>
@@ -269,9 +270,6 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
             show={showKeys && step ? step.notes.map((n) => n.midi) : NONE} fingers={fingers}
             hint={fingers && step?.notes.map((n, i) => `${fullName(n)}, finger ${fingers[i]}`).join('; ')}
             onPlay={simulated ? (m) => mic.sound([m], 2.5) : undefined} />
-          {showKeys && hasFingers && (
-            <button aria-pressed={data.showFingers} title="Show which finger to use" onClick={() => update({ showFingers: !data.showFingers })}>Fingers</button>
-          )}
         </div>
       )}
 
@@ -281,13 +279,11 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
             {!step ? 'Done' : idle ? 'Paused. Play a note or tap to carry on.' : sounding ? 'Listen…' : `${careful?.[index] && !wrong && !hinting && !present.length && !step.hold ? 'Take care. ' : ''}${message(step, wrong, present, hinting)}`}
           </p>
           <div className="actions">
-            <button onClick={() => setRevealed(true)} disabled={showKeys || !step}>Show {step && step.notes.length > 1 ? 'keys' : 'key'}</button>
-            <button className="always" aria-pressed={data.keysOpen} aria-label="Always show" title="Always show the keys" onClick={() => update({ keysOpen: !data.keysOpen })}><KeysIcon /><span>Always show</span></button>
-            <button onClick={hear} disabled={sounding || !step}>Hear it</button>
-            <button onClick={() => advance(false, true)} disabled={sounding || !step}>Skip</button>
-            <button className="icon" aria-pressed={data.showReferences} aria-label="Reference notes" title="Label a few notes on the staff to count from"
-              onClick={() => update({ showReferences: !data.showReferences })}><ReferenceIcon /></button>
-            <Metronome />
+            <button className="tool" aria-label={showWord} title={`${showWord} for this step`} onClick={() => setRevealed(true)} disabled={showKeys || !step}><EyeIcon /><span>{showWord}</span></button>
+            <button className="tool" aria-pressed={data.keysOpen} aria-label="Always show" title="Always show the keys" onClick={() => update({ keysOpen: !data.keysOpen })}><KeysIcon /><span>Always show</span></button>
+            <button className="tool" aria-label="Hear it" title="Hear it" onClick={hear} disabled={sounding || !step}><SpeakerIcon /><span>Hear it</span></button>
+            <button className="tool" aria-label="Skip" title="Skip" onClick={() => advance(false, true)} disabled={sounding || !step}><SkipIcon /><span>Skip</span></button>
+            <Extras hasFingers={hasFingers} showKeys={showKeys} />
           </div>
           <div className="meter" title="Microphone level"><span ref={meter} /></div>
         </>
@@ -305,13 +301,6 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
     </main>
   )
 }
-
-const ReferenceIcon = () => (
-  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-    <path d="M2 5h20M2 12h3M19 12h3M2 19h20" />
-    <text x="12" y="16.5" textAnchor="middle" fontSize="13" fontWeight="800" fill="currentColor" stroke="none">G</text>
-  </svg>
-)
 
 interface Needs { units: number; lead: number;
   /** Space the reference notes add to `lead`. */

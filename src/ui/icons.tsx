@@ -15,3 +15,13 @@ export const GearIcon = () => <Icon><circle cx="12" cy="12" r="6.6" /><circle cx
 export const PersonIcon = () => <Icon><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7" /></Icon>
 export const ClockIcon = () => <Icon><circle cx="12" cy="13.5" r="7.5" /><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5" /></Icon>
 export const KeysIcon = () => <Icon><rect x="2.5" y="5" width="19" height="14" rx="1.5" /><path d="M8.8 12.5V19M15.2 12.5V19" /><path d="M8.8 5.5v6M15.2 5.5v6" strokeWidth="3.6" strokeLinecap="butt" /></Icon>
+export const MetronomeIcon = () => <Icon><path d="M9 3h6l4 18H5zM6.5 15h11M12 15l6-9" /></Icon>
+export const EyeIcon = () => <Icon><path d="M2 12c2.4-4.4 5.7-6.6 10-6.6s7.6 2.2 10 6.6c-2.4 4.4-5.7 6.6-10 6.6S4.4 16.4 2 12z" /><circle cx="12" cy="12" r="3" /></Icon>
+export const SpeakerIcon = () => <Icon><path d="M3.5 9.5v5H7.5l5 4.5V5l-5 4.5zM16 9.2a4.2 4.2 0 0 1 0 5.6M18.7 6.5a8 8 0 0 1 0 11" /></Icon>
+export const SkipIcon = () => <Icon><path d="M5 5l10.5 7L5 19zM19 5v14" /></Icon>
+export const FingersIcon = () => <Icon><path d="M8 13V6M11.3 12V3.5M14.6 12V4.5M18 13.5V7.5M18 13.5v2c0 3.5-2.2 5.5-5 5.5-2.6 0-4.3-1.1-5.6-3.2L4 12.8M8 13v3" /></Icon>
+export const MoreIcon = () => <Icon><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3.6" /></Icon>
+/** Staff lines with a letter on them. */
+export const ReferenceIcon = () => (
+  <Icon><path d="M2 5h20M2 12h3M19 12h3M2 19h20" /><text x="12" y="16.5" textAnchor="middle" fontSize="13" fontWeight="800" fill="currentColor" stroke="none">G</text></Icon>
+)
