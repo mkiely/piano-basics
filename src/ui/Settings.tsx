@@ -7,6 +7,7 @@ import type { Data } from '../data.ts'
 import { clearProgress, FLOORS, savingPaused, update, useData, useProfiles } from '../store.ts'
 import { BackupControls } from './BackupControls.tsx'
 import { Profiles } from './Profiles.tsx'
+import { ReferencePicker } from './ReferencePicker.tsx'
 import { ThemeSelect } from './ThemeSelect.tsx'
 import { meterLevel } from './Practice.tsx'
 import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
@@ -133,6 +134,7 @@ export function Settings({ onExit }: { onExit: () => void }) {
           <span>Show reference notes<small>Labels a few lines and spaces on the staff, so you can count steps to the other notes.</small></span>
           <input type="checkbox" checked={data.showReferences} onChange={(e) => update({ showReferences: e.target.checked })} />
         </label>
+        {data.showReferences && <ReferencePicker />}
         <label className="row">
           <span>Mark repeated mistakes<small>Puts a small ▲ under notes you often miss. It doesn't give the answer.</small></span>
           <input type="checkbox" checked={data.markRepeats} onChange={(e) => update({ markRepeats: e.target.checked })} />

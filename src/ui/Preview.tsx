@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react'
 import type { Clef, Exercise } from '../music/lessons.ts'
-import { Staff, staffLayout } from './Staff.tsx'
+import { staffLayout } from './staff-layout.ts'
+import { Staff } from './Staff.tsx'
 
 /** The first few notes of an exercise, small. */
 export const Preview = memo(function Preview({ clef, exercise }: { clef: Clef; exercise: Exercise }) {

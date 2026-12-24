@@ -1,6 +1,7 @@
 /** What the app saves, and how to check it. No browser APIs here. */
 import { isBlack } from './music/theory.ts'
 import { isKeyName, SIGHT_KEYS, type KeyName } from './music/signatures.ts'
+import { isReferences, USUAL, type References } from './music/references.ts'
 import { SIZES } from './piano.ts'
 import { isDay, MOST_DAYS, type Days, type Times } from './practice-time.ts'
 import { FORGET_AFTER, isMistakeKey, isNoteCode, MOST_RUNS, type Mistakes, type Run } from './progress.ts'
@@ -17,6 +18,8 @@ export interface Data {
   showNames: boolean
   /** Label a few lines and spaces on the staff, to count the other notes from. */
   showReferences: boolean
+  /** Which ones, for each staff. */
+  references: References
   /** Mark the notes the player keeps missing. */
   markRepeats: boolean
   /** Keep the keyboard strip open, showing the key for every note. */
@@ -60,7 +63,7 @@ export const VERSION = 5
 /** What "Clear progress" goes back to. */
 export const noProgress = { lessons: {}, misses: {}, history: {}, mistakes: {}, practised: {}, days: {} }
 export const defaults: Data = {
-  theme: 'device', length: 20, showNames: false, showReferences: false, markRepeats: true, keysOpen: false, showFingers: false, sightKey: 'any', tuningCents: 0, sensitivity: 'normal',
+  theme: 'device', length: 20, showNames: false, showReferences: false, references: USUAL, markRepeats: true, keysOpen: false, showFingers: false, sightKey: 'any', tuningCents: 0, sensitivity: 'normal',
   keys: 88, lowest: 21, metronomeOn: false, tempo: 72, beatsPerBar: 4, accent: true, clickSound: true, ...noProgress,
 }
 
@@ -76,6 +79,7 @@ const settings: { [K in Exclude<keyof Data, Collection>]: (v: unknown) => boolea
   length: (v) => v === 10 || v === 20 || v === 40,
   showNames: isBoolean,
   showReferences: isBoolean,
+  references: isReferences,
   markRepeats: isBoolean,
   keysOpen: isBoolean,
   showFingers: isBoolean,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Detector } from '../audio/detector.ts'
 import { mic, simulated } from '../audio/mic.ts'
 import { describe, type Clef, type Exercise, type Step } from '../music/lessons.ts'
+import { allReferences, givenAway } from '../music/references.ts'
 import { usesFlats } from '../music/signatures.ts'
 import { pianoRange } from '../piano.ts'
 import { fromMidi, fullName, pitchName, position, type Note } from '../music/theory.ts'
@@ -13,7 +14,8 @@ import { keepAwake } from '../wake.ts'
 import { Extras } from './Extras.tsx'
 import { EyeIcon, KeysIcon, SkipIcon, SpeakerIcon } from './icons.tsx'
 import { Keyboard } from './Keyboard.tsx'
-import { leadIn, REFERENCE_WIDTH, Staff, staffLayout, type Mark } from './Staff.tsx'
+import { leadIn, REFERENCE_WIDTH, Staff, type Mark } from './Staff.tsx'
+import { staffLayout } from './staff-layout.ts'
 import { Timer } from './Timer.tsx'
 import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
 
@@ -191,8 +193,12 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
     return () => observer.disconnect()
   }, [])
   const hasText = data.showNames || steps.some((s) => s.label)
-  const layout = useMemo(() => staffLayout(clef, steps, hasText), [clef, steps, hasText])
+  const references = data.showReferences ? data.references : undefined
+  const labels = useMemo(() => (references ? allReferences(clef, key, references) : []), [clef, key, references])
+  const plain = useMemo(() => staffLayout(clef, steps, hasText).height, [clef, steps, hasText])
+  const layout = useMemo(() => staffLayout(clef, steps, hasText, labels), [clef, steps, hasText, labels])
   const { perPage, scale } = fit(width, height, {
+    plain,
     units: layout.height,
     lead: leadIn(key) + (clef === 'grand' ? 28 : 12),
     extra: data.showReferences ? REFERENCE_WIDTH : 0,
@@ -223,8 +229,10 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
 
   const hinting = revealed || mistakes >= 3
   const showKeys = hinting || data.keysOpen
+  // A label on the note itself names it, as the keys do.
+  const given = !!step && givenAway(step, labels)
   // Also when they are opened and closed again within the step.
-  useEffect(() => { if (showKeys) helped.current = true }, [showKeys, index])
+  useEffect(() => { if (showKeys || given) helped.current = true }, [showKeys, given, index])
   const cares = useMemo(() => careful && visible.map((_, i) => !!careful[start + i]), [careful, visible, start])
   // Lessons without an accepted fingering don't offer it.
   const hasFingers = useMemo(() => steps.some((s) => s.fingers), [steps])
@@ -260,7 +268,7 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
       <div className="sheet" ref={box}>
         {width > 0 && height > 0 && (
           <Staff clef={clef} music={key} steps={visible} marks={marks} careful={cares} present={present} wrong={wrong} layout={layout} width={width}
-            names={data.showNames} labels showReferences={data.showReferences} scale={scale} label={`Music staff, item ${Math.min(index + 1, steps.length)} of ${steps.length}`} />
+            names={data.showNames} labels references={references} scale={scale} label={`Music staff, item ${Math.min(index + 1, steps.length)} of ${steps.length}`} />
         )}
       </div>
 
@@ -302,7 +310,10 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
   )
 }
 
-interface Needs { units: number; lead: number;
+interface Needs { units: number;
+  /** The same without the reference notes. */
+  plain: number
+  lead: number;
   /** Space the reference notes add to `lead`. */
   extra: number
   column: number; total: number }
@@ -311,11 +322,11 @@ interface Needs { units: number; lead: number;
  * Make the music as large as the space allows while keeping enough notes in view to read ahead.
  * The number per line ignores the keyboard strip and the reference notes, so showing them never moves the player's place.
  */
-function fit(width: number, height: number, { units, lead, extra, column, total }: Needs) {
+function fit(width: number, height: number, { units, plain, lead, extra, column, total }: Needs) {
   if (!width || !height) return { perPage: 1, scale: 1 }
   const [fewest, most] = width >= 600 ? [6, 8] : [4, 5]
   const widest = width / (lead + Math.min(fewest, total) * column)
-  const roomy = Math.min(widest, (window.innerHeight - 90) / units)
+  const roomy = Math.min(widest, (window.innerHeight - 90) / plain)
   const perPage = Math.max(1, Math.min(total, most, Math.max(fewest, Math.floor((width / roomy - lead) / column))))
   return { perPage, scale: Math.max(0.5, Math.min(width / (lead + extra + perPage * column), height / units)) }
 }

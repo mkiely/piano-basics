@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Accidental, ModifierContext, Renderer, Stave, StaveConnector, StaveNote, TickContext, type RenderContext } from 'vexflow/bravura'
 import type { Clef, Step } from '../music/lessons.ts'
-import { references } from '../music/references.ts'
+import { references as labelsFor, type References } from '../music/references.ts'
 import { signature, type KeyName } from '../music/signatures.ts'
 import { fullName, pitchName, position, vexKey, type Note } from '../music/theory.ts'
+import { GRAND_STEP, ledgerLines, OUTER, type StaffLayout } from './staff-layout.ts'
 
 export type Mark = 'todo' | 'current' | 'clean' | 'missed'
 interface Props {
@@ -18,8 +19,8 @@ interface Props {
   wrong?: Note | null
   names?: boolean
   labels?: boolean
-  /** Label a few lines and spaces after the clef. Takes `REFERENCE_WIDTH` more before the first note. */
-  showReferences?: boolean
+  /** Label these lines and spaces after the clef. Takes `REFERENCE_WIDTH` more before the first note. */
+  references?: References
   scale?: number
   layout: StaffLayout
   /** Width in pixels. Measured from the page when left out. */
@@ -38,26 +39,7 @@ export const leadIn = (music: KeyName) => 62 + Object.keys(signature[music]).len
 
 export const REFERENCE_WIDTH = 20
 
-export interface StaffLayout { top: number; height: number }
-
-// Staff positions (see `position`) of the outer lines.
-const TREBLE = { top: 38, bottom: 30 }
-const BASS = { top: 26, bottom: 18 }
-const STAFF_HEIGHT = 40
-/** From the top line of the treble staff to the top line of the bass staff. */
-const GRAND_STEP = 98
-
-/** Smallest height that fits every note in the exercise, in staff units. */
-export function staffLayout(clef: Clef, steps: Step[], text: boolean): StaffLayout {
-  const all = steps.flatMap((s) => s.notes.map(position))
-  const upper = clef === 'bass' ? BASS : TREBLE
-  const lower = clef === 'treble' ? TREBLE : BASS
-  const top = Math.max(22, (Math.max(...all) - upper.top) * 5 + 12) + (text ? 18 : 0)
-  const bottom = Math.max(24, (lower.bottom - Math.min(...all)) * 5 + 12)
-  return { top, height: top + (clef === 'grand' ? GRAND_STEP : 0) + STAFF_HEIGHT + bottom }
-}
-
-export function Staff({ clef, music, steps, marks, careful, present = [], wrong, names, labels, showReferences, scale = 1, layout, width: given, label }: Props) {
+export function Staff({ clef, music, steps, marks, careful, present = [], wrong, names, labels, references, scale = 1, layout, width: given, label }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const [measured, setMeasured] = useState(0)
   const width = given ?? measured
@@ -99,7 +81,7 @@ export function Staff({ clef, music, steps, marks, careful, present = [], wrong,
     if (clef !== 'bass') addStave('treble', top - 40)
     if (clef !== 'treble') addStave('bass', top - 40 + (clef === 'grand' ? GRAND_STEP : 0))
 
-    const lead = leadIn(music) + inset + (showReferences ? REFERENCE_WIDTH : 0)
+    const lead = leadIn(music) + inset + (references ? REFERENCE_WIDTH : 0)
     const column = (w - lead - 8) / steps.length
     const xAt = (i: number) => lead + column * (i + 0.5)
     const current = marks?.indexOf('current') ?? -1
@@ -115,12 +97,12 @@ export function Staff({ clef, music, steps, marks, careful, present = [], wrong,
       for (const type of ['brace', 'singleLeft'] as const)
         new StaveConnector(staves.treble, staves.bass).setType(type).setContext(ctx).draw()
 
-    if (showReferences)
+    if (references)
       for (const kind of ['treble', 'bass'] as const)
         if (staves[kind])
-          for (const n of references(kind, clef, music)) {
-            const y = top + (kind === 'bass' && clef === 'grand' ? GRAND_STEP : 0) + ((kind === 'treble' ? TREBLE.top : BASS.top) - position(n)) * 5
-            drawReference(ctx, pitchName(n), lead - 14, y, n.octave === 4 && n.letter === 0)
+          for (const n of labelsFor(kind, clef, music, references)) {
+            const y = top + (kind === 'bass' && clef === 'grand' ? GRAND_STEP : 0) + ((OUTER[kind].top) - position(n)) * 5
+            drawReference(ctx, pitchName(n), lead - 14, y, ledgerLines(kind, position(n)).map((l) => y + (position(n) - l) * 5))
           }
 
     // Accidentals last until the end of the line, as in a measure.
@@ -150,7 +132,7 @@ export function Staff({ clef, music, steps, marks, careful, present = [], wrong,
         const kind = clef === 'grand' ? (wrong.midi >= 60 ? 'treble' : 'bass') : clef
         // Leave it off when it would fall outside the drawing or into the other staff.
         const at = position(wrong)
-        const line = kind === 'treble' ? TREBLE.top : BASS.top
+        const line = OUTER[kind].top
         const y = top + (kind === 'bass' && clef === 'grand' ? GRAND_STEP : 0) + (line - at) * 5
         if (y > 6 && y < height - 6)
           drawNote(ctx, staves[kind]!, kind, [wrong], step.notes.length > 1 ? 'w' : 'q', xAt(i) + Math.min(27, column / 2), [shown(wrong) !== wrong.alter], [colours.bad], colours.ink)
@@ -177,23 +159,23 @@ export function Staff({ clef, music, steps, marks, careful, present = [], wrong,
         ctx.restore()
       }
     })
-  }, [width, fonts, clef, music, steps, marks, careful, present, wrong, names, labels, showReferences, scale, top, height])
+  }, [width, fonts, clef, music, steps, marks, careful, present, wrong, names, labels, references, scale, top, height])
 
   return <div ref={host} className="staff" role="img" aria-label={label ?? 'Music staff'} style={{ height: height * scale }} />
 }
 
 /** A letter in a small round tag, which can't be mistaken for a note to play. */
-function drawReference(ctx: RenderContext, text: string, x: number, y: number, ledger: boolean) {
-  const line = (half: number, width: number, colour: string) => {
+function drawReference(ctx: RenderContext, text: string, x: number, y: number, ledgers: number[]) {
+  const line = (half: number, width: number, colour: string, at = y) => {
     ctx.setLineWidth(width)
     ctx.setStrokeStyle(colour)
     ctx.beginPath()
-    ctx.moveTo(x - half, y)
-    ctx.lineTo(x + half, y)
+    ctx.moveTo(x - half, at)
+    ctx.lineTo(x + half, at)
     ctx.stroke()
   }
   ctx.save()
-  if (ledger) line(12, 1, colours.line)
+  for (const at of ledgers) line(12, 1, colours.line, at)
   ctx.setLineCap('round')
   const half = text.length > 1 ? 3 : 0.01
   line(half, 12, colours.felt)

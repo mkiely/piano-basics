@@ -12,7 +12,7 @@ export interface Outcome {
   ms: number | null
   /** Wrong notes heard, in order. */
   wrong: Note[]
-  /** The keys were showing or the notes were played aloud, so a right answer doesn't prove they were read. */
+  /** The keys were showing, the notes were played aloud, or a label on the staff named them, so a right answer doesn't prove they were read. */
   helped: boolean
   skipped: boolean
 }
