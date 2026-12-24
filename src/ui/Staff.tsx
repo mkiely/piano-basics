@@ -14,8 +14,8 @@ interface Props {
   marks?: Mark[]
   /** Steps to put a small "take care" mark under. */
   careful?: boolean[]
-  /** Leave out the current step's notes and name. They still take their space, and their accidentals still last. */
-  hideCurrent?: boolean
+  /** Steps whose notes and names to leave out. They still take their space, and their accidentals still last. */
+  hidden?: boolean[]
   /** Notes of the current step already heard. */
   present?: number[]
   wrong?: Note | null
@@ -44,7 +44,7 @@ export const leadIn = (music: KeyName) => 62 + Object.keys(signature[music]).len
 export const REFERENCE_WIDTH = 20
 export const TIME_WIDTH = 24
 
-export function Staff({ clef, music, steps, marks, careful, hideCurrent, present = [], wrong, names, labels, references, scale = 1, layout, time, width: given, label }: Props) {
+export function Staff({ clef, music, steps, marks, careful, hidden: hiding, present = [], wrong, names, labels, references, scale = 1, layout, time, width: given, label }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const [measured, setMeasured] = useState(0)
   const width = given ?? measured
@@ -116,7 +116,7 @@ export function Staff({ clef, music, steps, marks, careful, hideCurrent, present
     const shown = (n: Note) => active.get(position(n)) ?? signature[music][n.letter] ?? 0
     steps.forEach((step, i) => {
       const mark = marks?.[i] ?? 'todo'
-      const hidden = hideCurrent && mark === 'current'
+      const hidden = hiding?.[i]
       const colour = (n: Note) => {
         if (mark === 'clean' || (mark === 'current' && present.includes(n.midi))) return colours.good
         if (mark === 'missed') return colours.soft
@@ -167,7 +167,7 @@ export function Staff({ clef, music, steps, marks, careful, hideCurrent, present
         ctx.restore()
       }
     })
-  }, [width, fonts, clef, music, steps, marks, careful, hideCurrent, present, wrong, names, labels, references, scale, top, height, time])
+  }, [width, fonts, clef, music, steps, marks, careful, hiding, present, wrong, names, labels, references, scale, top, height, time])
 
   return <div ref={host} className="staff" role="img" aria-label={label ?? 'Music staff'} style={{ height: height * scale }} />
 }

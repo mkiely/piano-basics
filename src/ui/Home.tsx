@@ -58,7 +58,7 @@ export function Home({ onPick, onPath, onRhythm, onTheory, onSettings }: { onPic
           <Card key={group.id} name={group.name} onPick={() => onPick(group)}
             preview={preview && <Preview clef={preview.clef} exercise={preview.exercise} />}>
             <span>{group.blurb}</span>
-            <span>{fitting < total ? `${fitting} of ${total} lessons fit your piano` : `${total} lessons`}</span>
+            <span>{fitting < total ? `${fitting} of ${total} lessons fit your piano` : `${total} ${total === 1 ? 'lesson' : 'lessons'}`}</span>
           </Card>
         ))}
         <Card name="Rhythm" onPick={onRhythm} preview={<span className="preview letters" aria-hidden="true">1 &amp; 2 &amp;</span>}>

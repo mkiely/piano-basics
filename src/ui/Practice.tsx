@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Detector } from '../audio/detector.ts'
 import { mic, simulated } from '../audio/mic.ts'
-import { describe, type Clef, type Exercise, type Step } from '../music/lessons.ts'
+import { askFor, isUnheard, phraseStart } from '../by-ear.ts'
+import { describe, PHRASE, type Clef, type Exercise, type Step } from '../music/lessons.ts'
 import { allReferences, givenAway } from '../music/references.ts'
 import { usesFlats } from '../music/signatures.ts'
 import { pianoRange } from '../piano.ts'
@@ -26,6 +27,8 @@ interface Props { title: string; clef: Clef; exercise: Exercise;
   careful?: boolean[]
   /** Hide each note when its turn comes. */
   readAhead?: boolean
+  /** Each phrase is played aloud, and only its first note is on the staff. */
+  byEar?: boolean
   /** Part of a test, so nothing on screen may help. */
   test?: {
     /** Said until the first note is played. */
@@ -40,8 +43,11 @@ interface Props { title: string; clef: Clef; exercise: Exercise;
   onDone: (results: Outcome[], guided: boolean) => void; onExit: () => void }
 
 const NONE: number[] = []
+/** For phrases played aloud: milliseconds before the first note, so the last answer can fade, and from one note to the next. */
+const BREATH = 600
+const SPACING = 700
 
-export function Practice({ title, clef, exercise, careful, readAhead = false, test, onTime, onDone, onExit }: Props) {
+export function Practice({ title, clef, exercise, careful, readAhead = false, byEar = false, test, onTime, onDone, onExit }: Props) {
   const { steps, key } = exercise
   const saved = useData()
   const data = useMemo(() => (test ? { ...saved, keysOpen: false, showNames: false, showReferences: false } : saved), [saved, !test])
@@ -223,6 +229,7 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, te
     extra: data.showReferences ? REFERENCE_WIDTH : 0,
     column: steps[0].notes.length === 1 ? 44 : data.showNames ? 64 : 52,
     total: steps.length,
+    together: byEar ? PHRASE : 1,
   })
   // Follows the index with a delay, so a resize re-flows at once but a page turn waits.
   useEffect(() => {
@@ -257,15 +264,36 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, te
   const away = idle || micState !== 'on'
   useEffect(() => { if (showKeys || away) setAhead(false) }, [showKeys, away, index])
   const hidden = isHidden({ readAhead, ahead, first: index === start, mistakes, showKeys, away })
+  const hiding = useMemo(
+    () => visible.map((_, i) => (byEar ? isUnheard(start + i, { index, showKeys }) : hidden && start + i === index)),
+    [visible, start, index, byEar, showKeys, hidden],
+  )
   const cares = useMemo(() => careful && visible.map((_, i) => !!careful[start + i]), [careful, visible, start])
   // Lessons without an accepted fingering don't offer it.
   const hasFingers = useMemo(() => steps.some((s) => s.fingers), [steps])
   const fingers = showKeys && data.showFingers ? step?.fingers : undefined
   const all = useMemo(() => steps.flatMap((s) => s.notes.map((n) => n.midi)), [steps])
 
+  const hearWord = byEar ? 'Hear again' : 'Hear it'
   const showWord = step && step.notes.length > 1 ? 'Show keys' : 'Show key'
+  // A new phrase is played by itself, and again after a break, since it may have been forgotten.
+  const phrase = byEar && micState === 'on' && step ? phraseStart(index) : null
+  const [replays, setReplays] = useState(0)
+  useEffect(() => {
+    if (phrase === null) return
+    // Stop listening while the speaker plays, or the app would hear itself.
+    setSounding(true)
+    const notes = steps.slice(phrase, phrase + PHRASE)
+    const at = (i: number) => BREATH + i * SPACING
+    const timers = [
+      ...notes.map((s, i) => setTimeout(() => mic.sound(s.notes.map((n) => n.midi), 0.9), at(i))),
+      setTimeout(() => setSounding(false), at(notes.length - 1) + 1000),
+    ]
+    return () => timers.forEach(clearTimeout)
+  }, [phrase, steps, replays])
   const hear = () => {
     if (!step) return
+    if (byEar) return setReplays((r) => r + 1)
     helped.current = true
     // Stop listening while the speaker plays, or the app would hear itself.
     setSounding(true)
@@ -291,7 +319,7 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, te
 
       <div className="sheet" ref={box}>
         {width > 0 && height > 0 && (
-          <Staff clef={clef} music={key} steps={visible} marks={marks} careful={cares} hideCurrent={hidden} present={present} wrong={wrong} layout={layout} width={width}
+          <Staff clef={clef} music={key} steps={visible} marks={marks} careful={cares} hidden={hiding} present={present} wrong={wrong} layout={layout} width={width}
             names={data.showNames} labels references={references} scale={scale} label={`Music staff, item ${Math.min(index + 1, steps.length)} of ${steps.length}`} />
         )}
       </div>
@@ -308,16 +336,17 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, te
       {micState === 'on' ? (
         <>
           <p className="feedback" role="status" data-tone={wrong ? 'bad' : undefined}>
-            {!step ? 'Done' : idle ? 'Paused. Play a note or tap to carry on.' : sounding ? 'Listen…' : hidden ? `Play the note you just read.${nextInView.current ? ' Look at the next one.' : ''}` : `${careful?.[index] && !wrong && !hinting && !present.length && !step.hold ? 'Take care. ' : ''}${test && !index && !wrong && !present.length ? `${test.intro} ` : ''}${message(step, wrong, present, hinting)}`}
+            {!step ? 'Done' : idle ? 'Paused. Play a note or tap to carry on.' : sounding ? `${test && byEar && !index ? `${test.intro} ` : ''}Listen…` : hidden ? `Play the note you just read.${nextInView.current ? ' Look at the next one.' : ''}` : `${careful?.[index] && !wrong && !hinting && !present.length && !step.hold ? 'Take care. ' : ''}${test && !byEar && !index && !wrong && !present.length ? `${test.intro} ` : ''}${byEar && !wrong && !hinting ? askFor(index, steps.length, fullName(steps[phraseStart(index)].notes[0])) : message(step, wrong, present, hinting)}`}
           </p>
           <div className="actions">
             {!test && (
               <>
                 <button className="tool" aria-label={showWord} title={`${showWord} for this step`} onClick={() => setRevealed(true)} disabled={showKeys || !step}><EyeIcon /><span>{showWord}</span></button>
                 <button className="tool" aria-pressed={data.keysOpen} aria-label="Always show" title="Always show the keys" onClick={() => update({ keysOpen: !data.keysOpen })}><KeysIcon /><span>Always show</span></button>
-                <button className="tool" aria-label="Hear it" title="Hear it" onClick={hear} disabled={sounding || !step}><SpeakerIcon /><span>Hear it</span></button>
               </>
             )}
+            {/* Played by ear, hearing it is the question and not a hint. */}
+            {(!test || byEar) && <button className="tool" aria-label={hearWord} title={hearWord} onClick={hear} disabled={sounding || !step}><SpeakerIcon /><span>{hearWord}</span></button>}
             <button className="tool" aria-label="Skip" title="Skip" onClick={() => advance(false, true)} disabled={sounding || !step}><SkipIcon /><span>Skip</span></button>
             {!test && <Extras hasFingers={hasFingers} showKeys={showKeys} />}
           </div>
@@ -334,18 +363,21 @@ interface Needs { units: number;
   lead: number;
   /** Space the reference notes add to `lead`. */
   extra: number
-  column: number; total: number }
+  column: number; total: number;
+  /** Never split this many steps between two lines. */
+  together: number }
 
 /**
  * Make the music as large as the space allows while keeping enough notes in view to read ahead.
  * The number per line ignores the keyboard strip and the reference notes, so showing them never moves the player's place.
  */
-function fit(width: number, height: number, { units, plain, lead, extra, column, total }: Needs) {
+function fit(width: number, height: number, { units, plain, lead, extra, column, total, together }: Needs) {
   if (!width || !height) return { perPage: 1, scale: 1 }
   const [fewest, most] = width >= 600 ? [6, 8] : [4, 5]
   const widest = width / (lead + Math.min(fewest, total) * column)
   const roomy = Math.min(widest, (window.innerHeight - 90) / plain)
-  const perPage = Math.max(1, Math.min(total, most, Math.max(fewest, Math.floor((width / roomy - lead) / column))))
+  const count = Math.max(1, Math.min(total, most, Math.max(fewest, Math.floor((width / roomy - lead) / column))))
+  const perPage = Math.max(together, count - (count % together))
   return { perPage, scale: Math.max(0.5, Math.min(width / (lead + extra + perPage * column), height / units)) }
 }
 

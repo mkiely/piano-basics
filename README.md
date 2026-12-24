@@ -59,6 +59,7 @@ same detector the microphone uses. This is left out of production builds.
 - `src/music/staves.ts`: the notes drawn on the theory page about the staff
 - `src/music/rhythm.ts`: note lengths and the example bars on the theory pages, drawn by `src/ui/Rhythm.tsx`
 - `src/progress.ts`: what a run shows: step times, how far off wrong notes were, repeated mistakes and trends
+- `src/by-ear.ts`: which notes a lesson played by ear keeps off the staff, and what it asks for. Its mistakes aren't counted as reading mistakes
 - `src/read-ahead.ts`: when sight reading hides the current note, so that the player reads the next one
 - `src/route.ts`: the app's addresses, and which pages an update may reload
 - `src/piano.ts`: keyboard sizes and the range of keys the player has

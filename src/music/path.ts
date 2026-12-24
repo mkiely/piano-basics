@@ -18,10 +18,10 @@ const level = (id: number, name: string, blurb: string, lessons: string[], theor
 
 /** The order is our own judgement, guided by common beginner courses. It isn't equivalent to any exam grade. */
 export const levels: Level[] = [
-  level(1, 'First notes', 'Five notes for each hand', ['first-notes', 'first-bass', 'five-finger'], ['keyboard-map', 'alphabet']),
-  level(2, 'Steps and skips', 'Neighbouring notes, and hands taking turns', ['seconds-thirds', 'alternating'], ['note-values']),
-  level(3, 'The whole staff', 'Every line and space, for both hands', ['treble', 'bass', 'grand', 'fourths-fifths', 'contrary'], ['time-signatures']),
-  level(4, 'Sharps, flats and keys', 'Black keys, and what a key signature does', ['accidentals', 'sight-five']),
+  level(1, 'First notes', 'Five notes for each hand, read and by ear', ['first-notes', 'first-bass', 'five-finger', 'five-finger-left', 'echo'], ['keyboard-map', 'alphabet']),
+  level(2, 'Steps and skips', 'Neighbouring notes, and hands taking turns', ['steps-skips-right', 'steps-skips-left', 'seconds-thirds', 'alternating'], ['note-values']),
+  level(3, 'The whole staff', 'Every line and space, for both hands', ['treble', 'bass', 'grand', 'fourths-fifths', 'intervals-left', 'contrary'], ['time-signatures']),
+  level(4, 'Sharps, flats and keys', 'Black keys, and what a key signature does', ['accidentals', 'five-finger-keys', 'sight-five', 'sight-five-left']),
   level(5, 'First chords and scale', 'Triads for each hand, and C major', ['major', 'minor', 'left-triads', 'broken', 'c-major', 'c-major-left']),
   level(6, 'Moving around', 'Chords in other shapes, and three more scales', ['inversions', 'chord-switching', 'chord-melody', 'g-major', 'f-major', 'd-major', 'sight-octave'], ['circle-of-fifths']),
   level(7, 'Hands together', 'Two hands at once, and a minor scale', ['together', 'holding', 'a-minor']),

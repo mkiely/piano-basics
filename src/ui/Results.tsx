@@ -31,7 +31,9 @@ export function Results({ title, lesson, music, results, guided, review, readAhe
   const data = useData()
   const clean = results.filter((r) => r.clean).length
   const misses = missed(results)
-  const slow = slowest(results)
+  // A note missed by ear means nothing without the phrase it was in.
+  const canRetry = misses.length > 0 && !lesson.byEar
+  const slow = lesson.byEar ? [] : slowest(results)
   const time = typicalTime(results)
   const repeats = repeated(data.mistakes, lesson.id)
   const { accuracy, speed } = describeTrends((data.history[lesson.id] ?? []).filter((r) => !lesson.keyed || r.key === music))
@@ -42,7 +44,7 @@ export function Results({ title, lesson, music, results, guided, review, readAhe
   const [answered, setAnswered] = useState('')
   const counted = !guided && !review && !readAhead
   // Never offer to add and remove at once, or praise the reading after a run that doesn't show it.
-  const spare = !counted || label || labelled || answered ? null : suggestRemoval(lesson.clef, data.streaks, repeated(data.mistakes), data.showReferences, data.references)
+  const spare = !counted || lesson.byEar || label || labelled || answered ? null : suggestRemoval(lesson.clef, data.streaks, repeated(data.mistakes), data.showReferences, data.references)
   const where = spare?.staff ? ` on the ${spare.staff} staff` : ''
   return (
     <main className="results">
@@ -107,8 +109,8 @@ export function Results({ title, lesson, music, results, guided, review, readAhe
         </section>
       )}
       <div className="actions">
-        {misses.length > 0 && <button className="primary" onClick={onMissed}>Practise these misses</button>}
-        <button className={misses.length ? undefined : 'primary'} onClick={onAgain}>{review ? 'Play the lesson' : 'Play again'}</button>
+        {canRetry && <button className="primary" onClick={onMissed}>Practise these misses</button>}
+        <button className={canRetry ? undefined : 'primary'} onClick={onAgain}>{review ? 'Play the lesson' : 'Play again'}</button>
         <button onClick={onProgress}>{counted ? 'See progress' : 'Progress'}</button>
         <button onClick={onExit}>{standing ? 'Back to the path' : 'More lessons'}</button>
       </div>

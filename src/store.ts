@@ -317,12 +317,13 @@ export const useData = () =>
 export const FLOORS = { low: 0.003, normal: 0.0008, high: 0.0003 }
 
 /** Save a finished run. `counts` is false for runs that shouldn't set a best score or join the progress charts. */
-export function recordRun(lesson: Pick<Lesson, 'id' | 'clef'>, outcomes: Outcome[], counts: boolean, now = Date.now(), key?: KeyName) {
+export function recordRun(lesson: Pick<Lesson, 'id' | 'clef' | 'byEar'>, outcomes: Outcome[], counts: boolean, now = Date.now(), key?: KeyName) {
   const misses = { ...data.misses }
   // With help, a right answer doesn't prove the note was read, so only keep the misses.
   for (const { step, clean } of outcomes.filter((o) => !o.helped || !o.clean))
     for (const { midi: m } of step.notes) misses[m] = clean ? (misses[m] ?? 0) * 0.6 : Math.min(4, (misses[m] ?? 0) + 1.5)
-  const next: Partial<Data> = { misses, mistakes: recordMistakes(data.mistakes, lesson, outcomes), streaks: recordStreaks(data.streaks, lesson, outcomes, counts) }
+  // Notes played by ear say nothing about reading.
+  const next: Partial<Data> = lesson.byEar ? {} : { misses, mistakes: recordMistakes(data.mistakes, lesson, outcomes), streaks: recordStreaks(data.streaks, lesson, outcomes, counts) }
   if (counts) {
     const { id } = lesson
     const run = summarize(outcomes, now, key)

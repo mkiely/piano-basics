@@ -130,3 +130,10 @@ test('keeps the good runs and mistakes beside damaged ones', () => {
   expect(damaged).toBe(true)
   expect(data).toEqual({ ...defaults, history: { bass: [run] }, mistakes: { 'bass:G3': mistake } })
 })
+test('playing by ear is scored, but says nothing about reading', async () => {
+  const store = await open(unversioned)
+  const { misses, mistakes, streaks } = store.getData()
+  store.recordRun({ id: 'echo', clef: 'treble', byEar: true }, [outcome('C4'), outcome('E4', { clean: false, wrong: [note('F4')] })], true, 5)
+  expect(store.getData()).toMatchObject({ misses, mistakes, streaks })
+  expect(store.getData().lessons.echo).toEqual({ best: 50, runs: 1 })
+})

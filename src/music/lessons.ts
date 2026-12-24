@@ -32,9 +32,10 @@ export interface Context {
 export const groups = [
   { id: 'reading', name: 'Reading notes', blurb: 'Find the notes on the staff, one at a time' },
   { id: 'chords', name: 'Chords', blurb: 'Three or four notes together, and moving between them' },
-  { id: 'intervals', name: 'Two notes at once', blurb: 'Hear and read the distance between two notes' },
+  { id: 'intervals', name: 'Intervals', blurb: 'Hear and read the distance between two notes' },
   { id: 'scales', name: 'Scales and patterns', blurb: 'Notes in order, up and down the keys' },
   { id: 'sight', name: 'Sight reading', blurb: 'New notes every time, in a key you choose' },
+  { id: 'ear', name: 'Playing by ear', blurb: 'Listen, then play back what you heard' },
   { id: 'coordination', name: 'Hand coordination', blurb: 'Both hands taking turns, moving together and holding' },
 ] as const
 export type Group = (typeof groups)[number]
@@ -47,6 +48,8 @@ export interface Lesson {
   clef: Clef
   /** The player chooses the key, so its runs are compared only with others in the same key. */
   keyed?: true
+  /** Played aloud in phrases of `PHRASE` notes, to be played back. Only the first note of each is on the staff. */
+  byEar?: true
   /** Null when the player's keyboard has too few of the keys this lesson needs. Only the range decides that, and the key if there is a choice. */
   generate: (ctx: Context) => Exercise | null
 }
@@ -199,15 +202,35 @@ const broken: Lesson = {
   },
 }
 
+/** Notes in each phrase of a lesson played by ear. */
+export const PHRASE = 3
+
 const ORDINAL = ['', '', '2nd', '3rd', '4th', '5th', '6th', '7th']
-const interval = (id: string, name: string, blurb: string, sizes: number[]): Lesson => ({
-  id, group: 'intervals', name, blurb, clef: 'treble',
+const interval = (id: string, name: string, blurb: string, sizes: number[], clef: 'treble' | 'bass' = 'treble'): Lesson => ({
+  id, group: 'intervals', name, blurb, clef,
   generate: (ctx) => {
-    const pool = white('C4', 'G5').filter((n) => fits(ctx, [n]))
+    const pool = (clef === 'bass' ? white('G2', 'B3') : white('C4', 'G5')).filter((n) => fits(ctx, [n]))
     const bySize = sizes.map((size) => pool.slice(size - 1).map((high, i): Step => ({ notes: [pool[i], high], label: ORDINAL[size] })))
     // Every size the lesson promises has to be there, with some variety.
     if (bySize.some((pairs) => pairs.length < 2)) return null
     return { key: 'C', steps: fill(chordCount(ctx), () => pick(ctx, pick(ctx, bySize))) }
+  },
+})
+
+/** Pairs of notes one after the other, a 2nd or a 3rd apart. The second is labelled with the distance. */
+const stepOrSkip = (id: string, name: string, blurb: string, clef: Clef, all: Note[]): Lesson => ({
+  id, group: 'intervals', name, blurb, clef,
+  generate: (ctx) => {
+    const pool = all.filter((n) => fits(ctx, [n]))
+    if (pool.length < FEWEST_NOTES) return null
+    const steps: Step[] = []
+    while (steps.length < ctx.length) {
+      const from = Math.floor(ctx.random() * pool.length)
+      const by = pick(ctx, [-2, -1, 1, 2].filter((m) => pool[from + m]))
+      const first: Step = { notes: [pool[from]] }
+      if (!same(steps.at(-1), first)) steps.push(first, { notes: [pool[from + by]], label: ORDINAL[Math.abs(by) + 1] })
+    }
+    return { key: 'C', steps }
   },
 })
 
@@ -243,29 +266,44 @@ const scaleLesson = (id: string, name: string, blurb: string, clef: Clef, key: K
 /** Move a step or a skip away from place `at`, staying in the pool. */
 const wander = (ctx: Context, pool: Note[], at: number) => at + pick(ctx, [-2, -1, -1, 1, 1, 2].filter((m) => pool[at + m]))
 
-const fiveFinger: Lesson = {
-  id: 'five-finger', group: 'scales', name: 'Five-finger patterns',
-  blurb: 'Steps and skips without moving your right hand', clef: 'treble',
-  generate: (ctx) => {
-    const pool = white('C4', 'G4')
-    if (!fits(ctx, pool)) return null
-    let at = 0
-    return {
-      key: 'C',
-      steps: fill(ctx.length, (_, i) => {
-        if (i) at = wander(ctx, pool, at)
-        return { notes: [pool[at]], fingers: [fiveFingers(at, 'right')] }
-      }),
-    }
-  },
-}
-
 // Five keys under each hand, neither hand moving.
 const LEFT_FIVE = white('C3', 'G3')
 const RIGHT_FIVE = white('C4', 'G4')
 
 /** Which hand rests on these five keys. */
 const handOf = (five: Note[]): Hand => (five === LEFT_FIVE ? 'left' : 'right')
+
+const fiveFinger = (id: string, name: string, blurb: string, pool: Note[]): Lesson => ({
+  id, group: 'scales', name, blurb, clef: handOf(pool) === 'left' ? 'bass' : 'treble',
+  generate: (ctx) => {
+    if (!fits(ctx, pool)) return null
+    let at = 0
+    return {
+      key: 'C',
+      steps: fill(ctx.length, (_, i) => {
+        if (i) at = wander(ctx, pool, at)
+        return { notes: [pool[at]], fingers: [fiveFingers(at, handOf(pool))] }
+      }),
+    }
+  },
+})
+
+const echo: Lesson = {
+  id: 'echo', group: 'ear', name: 'Echo three notes', blurb: 'Hear three notes from C to G, then play them back', clef: 'treble', byEar: true,
+  generate: (ctx) => {
+    if (!fits(ctx, RIGHT_FIVE)) return null
+    const steps: Step[] = []
+    while (steps.length < ctx.length) {
+      let at = Math.floor(ctx.random() * RIGHT_FIVE.length)
+      if (same(steps.at(-1), { notes: [RIGHT_FIVE[at]] })) continue
+      for (let i = 0; i < PHRASE; i++) {
+        if (i) at = wander(ctx, RIGHT_FIVE, at)
+        steps.push({ notes: [RIGHT_FIVE[at]], fingers: [fiveFingers(at, 'right')] })
+      }
+    }
+    return { key: 'C', steps }
+  },
+}
 
 const alternating: Lesson = {
   id: 'alternating', group: 'coordination', name: 'Taking turns',
@@ -366,12 +404,15 @@ const holding: Lesson = {
 /** Where a hand can rest: some neighbouring notes of a key, and which of them are the first or fifth note of that key. */
 interface Place { key: KeyName; pool: Note[]; home: number[] }
 
-/** Middle C to the G above the staff, starting on the first or fifth note. Always with a note the signature changes, if there is one. */
-function placesFor(ctx: Context, key: KeyName, size: number): Place[] {
+/** Lowest and highest notes to sight-read: from the ledger line of middle C, or that far past the staff on the other side. */
+const SIGHT_RANGE = { treble: [note('C4').midi, note('G5').midi], bass: [note('F2').midi, note('C4').midi] }
+/** Starting on the first or fifth note. Always with a note the signature changes, if there is one. */
+function placesFor(ctx: Context, key: KeyName, size: number, clef: 'treble' | 'bass'): Place[] {
+  const [lowest, highest] = SIGHT_RANGE[clef]
   const tonic = tonicLetter(key)
   const ends = [tonic, (tonic + 4) % 7]
-  return ends.flatMap((letter) => [4, 5].map((octave) => notesIn(key, letter, octave, size)))
-    .filter((pool) => pool[0].midi >= 60 && pool.at(-1)!.midi <= 79 && fits(ctx, pool))
+  return ends.flatMap((letter) => [2, 3, 4, 5].map((octave) => notesIn(key, letter, octave, size)))
+    .filter((pool) => pool[0].midi >= lowest && pool.at(-1)!.midi <= highest && fits(ctx, pool))
     .filter((pool) => !Object.keys(signature[key]).length || pool.some((n) => n.alter))
     .map((pool) => ({ key, pool, home: pool.flatMap((n, i) => (ends.includes(n.letter) ? [i] : [])) }))
 }
@@ -413,10 +454,10 @@ function melody(ctx: Context, { pool, home }: Place, moves: [number, number][]):
 /** About as many notes as fit on one line of music. */
 const ON_A_LINE = 10
 
-const sight = (id: string, name: string, blurb: string, size: number, moves: [number, number][]): Lesson => ({
-  id, group: 'sight', name, blurb, clef: 'treble', keyed: true,
+const sight = (id: string, name: string, blurb: string, size: number, moves: [number, number][], clef: 'treble' | 'bass' = 'treble'): Lesson => ({
+  id, group: 'sight', name, blurb, clef, keyed: true,
   generate: (ctx) => {
-    const byKey = (ctx.key ? [ctx.key] : SIGHT_KEYS).map((key) => placesFor(ctx, key, size)).filter((places) => places.length)
+    const byKey = (ctx.key ? [ctx.key] : SIGHT_KEYS).map((key) => placesFor(ctx, key, size, clef)).filter((places) => places.length)
     if (!byKey.length) return null
     const place = pick(ctx, pick(ctx, byKey))
     const { key, pool, home } = place
@@ -429,6 +470,30 @@ const sight = (id: string, name: string, blurb: string, size: number, moves: [nu
     return { key, steps: line.map((i) => ({ notes: [pool[i]] })) }
   },
 })
+
+/** The first five notes of a key, up and down so that its sound is heard, then mixed, and home again. */
+const fiveInKey: Lesson = {
+  id: 'five-finger-keys', group: 'sight', name: 'Five-finger patterns in a key',
+  blurb: 'Start on the key note, up and down, then mixed, right hand', clef: 'treble', keyed: true,
+  generate: (ctx) => {
+    const [lowest, highest] = SIGHT_RANGE.treble
+    const hands = (ctx.key ? [ctx.key] : SIGHT_KEYS).flatMap((key) =>
+      [4, 5].map((octave) => ({ key, pool: notesIn(key, tonicLetter(key), octave, 5) }))
+        .filter(({ pool }) => pool[0].midi >= lowest && pool[4].midi <= highest && fits(ctx, pool)).slice(0, 1))
+    if (!hands.length) return null
+    const { key, pool } = pick(ctx, hands)
+    // A test's section is short, so there it is mostly up and down.
+    const line = [0, 1, 2, 3, 4, 3, 2, 1, 0].slice(0, ctx.length)
+    // With room for only one more note after that, home is already the end.
+    while (line.length < ctx.length && (line.at(-1) || ctx.length - line.length > 1)) {
+      const [at, left] = [line.at(-1)!, ctx.length - line.length]
+      // Two places at most in each move, so turn for home in time. The last move can't be a repeat of the key note.
+      const next = [-2, -1, -1, 1, 1, 2].map((m) => at + m).filter((to) => pool[to] && to <= (left - 1) * 2 && (left !== 2 || to > 0))
+      line.push(left === 1 ? 0 : pick(ctx, next))
+    }
+    return { key, steps: line.map((at) => ({ notes: [pool[at]], fingers: [fiveFingers(at, 'right')] })) }
+  },
+}
 
 const accidentals = ['C#3', 'Eb3', 'F#3', 'Ab3', 'Bb3', 'C#4', 'Eb4', 'F#4', 'G#4', 'Ab4', 'Bb4', 'C#5', 'D#5', 'Eb5'].map(note)
 
@@ -449,18 +514,25 @@ export const lessons: Lesson[] = [
   progression,
   chords('sevenths', 'Seventh chords', 'Four notes that want to resolve', 'treble', ['C4', 'D4', 'E4', 'F4', 'G4', 'A4'], ['dom7']),
   broken,
-  interval('seconds-thirds', 'Steps and skips', '2nds and 3rds', [2, 3]),
+  stepOrSkip('steps-skips-right', 'Step or skip', 'One note, then the next: a 2nd or a 3rd, right hand', 'treble', white('C4', 'C5')),
+  stepOrSkip('steps-skips-left', 'Step or skip, left hand', 'One note, then the next: a 2nd or a 3rd', 'bass', white('C3', 'C4')),
+  interval('seconds-thirds', 'Steps and skips together', '2nds and 3rds, both notes at once', [2, 3]),
   interval('fourths-fifths', '4ths and 5ths', 'Open sounds, wider reach', [4, 5]),
+  interval('intervals-left', 'Left-hand intervals', '2nds to 5ths on the bass staff', [2, 3, 4, 5], 'bass'),
   interval('intervals', 'All intervals', 'Anything from a 2nd to a 7th', [2, 3, 4, 5, 6, 7]),
-  fiveFinger,
+  fiveFinger('five-finger', 'Five-finger patterns', 'Steps and skips without moving your right hand', RIGHT_FIVE),
+  fiveFinger('five-finger-left', 'Five-finger patterns, left hand', 'Steps and skips without moving your left hand', LEFT_FIVE),
   scaleLesson('c-major', 'C major', 'Right hand, one octave', 'treble', 'C', 'C4'),
   scaleLesson('c-major-left', 'C major, left hand', 'One octave on the bass staff', 'bass', 'C', 'C3'),
   scaleLesson('g-major', 'G major', 'One sharp', 'treble', 'G', 'G4'),
   scaleLesson('f-major', 'F major', 'One flat', 'treble', 'F', 'F4'),
   scaleLesson('d-major', 'D major', 'Two sharps', 'treble', 'D', 'D4'),
   scaleLesson('a-minor', 'A harmonic minor', 'Listen for the raised G', 'treble', 'Am', 'A4', 'harmonicMinor'),
+  fiveInKey,
   sight('sight-five', 'Five notes in a key', 'Mostly steps, right hand', 5, MOVES.skips),
+  sight('sight-five-left', 'Five notes in a key, left hand', 'Mostly steps, on the bass staff', 5, MOVES.skips, 'bass'),
   sight('sight-octave', 'One octave in a key', 'Steps, skips and a few leaps, right hand', 8, MOVES.leaps),
+  echo,
   alternating,
   together,
   contrary,
