@@ -74,6 +74,8 @@ What broke during tuning, and why the code looks the way it does:
   background, which can swallow the right note. So lessons pass held notes to `setTarget`. Holding itself isn't checked.
 - So an extra note an octave above an expected one goes unnoticed. Known limit; lessons avoid it.
 - Small microphones lose low fundamentals, so low notes are judged by several overtones.
+- Scrolling lessons (`follow.ts`) give each step its own detector, with overlapping times, because one detector ignores sound just after
+  its target changes. Tested up to `FASTEST` in `pace.ts`, so don't raise that without tests. A chord with one wrong note sometimes passes.
 - The metronome click lies entirely above `MAX_HZ`, so the detector can't hear it. Raising `MAX_HZ` or
   lowering the click breaks that.
 
@@ -88,6 +90,7 @@ What broke during tuning, and why the code looks the way it does:
   Home Screen apps before iOS 18.4 ignore the lock, which code can't fix.
 - `fit()` in `Practice.tsx` sizes the music. Notes per line deliberately ignore the keyboard strip and the
   reference notes, so showing them doesn't move the player's place.
+- `ScrollNotes.tsx` draws a whole lesson once, then only moves and recolours it. Don't make it redraw on each beat.
 - Feedback text has a fixed height so that a longer message doesn't resize the music.
 - Check practice at 667x325, 844x340, 932x365, 1024x700, 1180x750 and 390x664, with the keys open.
   Both staves with the keys open at 667x325 is the tightest case.

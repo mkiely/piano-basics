@@ -28,6 +28,8 @@ export interface Data {
   showFingers: boolean
   /** The key for sight reading, or a different one each time. */
   sightKey: KeyName | 'any'
+  /** Lessons scroll at the tempo instead of waiting for each note. */
+  scrolling: boolean
   tuningCents: number
   sensitivity: 'low' | 'normal' | 'high'
   /** How many keys the piano has, and the MIDI number of the lowest. See `pianoRange`. */
@@ -63,7 +65,7 @@ export const VERSION = 5
 /** What "Clear progress" goes back to. */
 export const noProgress = { lessons: {}, misses: {}, history: {}, mistakes: {}, practised: {}, days: {} }
 export const defaults: Data = {
-  theme: 'device', length: 20, showNames: false, showReferences: false, references: USUAL, markRepeats: true, keysOpen: false, showFingers: false, sightKey: 'any', tuningCents: 0, sensitivity: 'normal',
+  theme: 'device', length: 20, showNames: false, showReferences: false, references: USUAL, markRepeats: true, keysOpen: false, showFingers: false, sightKey: 'any', scrolling: false, tuningCents: 0, sensitivity: 'normal',
   keys: 88, lowest: 21, metronomeOn: false, tempo: 72, beatsPerBar: 4, accent: true, clickSound: true, ...noProgress,
 }
 
@@ -84,6 +86,7 @@ const settings: { [K in Exclude<keyof Data, Collection>]: (v: unknown) => boolea
   keysOpen: isBoolean,
   showFingers: isBoolean,
   sightKey: (v) => v === 'any' || SIGHT_KEYS.some((k) => k === v),
+  scrolling: isBoolean,
   tuningCents: within(-100, 100),
   sensitivity: (v) => v === 'low' || v === 'normal' || v === 'high',
   keys: (v) => typeof v === 'number' && Object.hasOwn(SIZES, v),

@@ -14,10 +14,11 @@ import { keepAwake } from '../wake.ts'
 import { Extras } from './Extras.tsx'
 import { EyeIcon, KeysIcon, SkipIcon, SpeakerIcon } from './icons.tsx'
 import { Keyboard } from './Keyboard.tsx'
+import { MicGate } from './MicGate.tsx'
 import { leadIn, REFERENCE_WIDTH, Staff, type Mark } from './Staff.tsx'
 import { staffLayout } from './staff-layout.ts'
 import { Timer } from './Timer.tsx'
-import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
+import { silentHelp, useMic } from './useMic.ts'
 
 interface Props { title: string; clef: Clef; exercise: Exercise;
   /** Which steps the player keeps getting wrong. */
@@ -295,17 +296,7 @@ export function Practice({ title, clef, exercise, careful, onTime, onDone, onExi
           </div>
           <div className="meter" title="Microphone level"><span ref={meter} /></div>
         </>
-      ) : (
-        <div className="mic-gate">
-          <p>{isMicError(micState)
-            ? MIC_HELP[micState]
-            : 'Piano Basics listens to your piano and moves on when you play the right notes. Sound is checked on this device and never recorded or sent.'}
-            {safariTip && !isMicError(micState) && <small>{safariTip}</small>}</p>
-          <button className="primary" onClick={startMic} disabled={micState === 'starting'}>
-            {micState === 'starting' ? 'Starting…' : isMicError(micState) ? 'Try again' : simulated ? 'Start simulator' : 'Turn on microphone'}
-          </button>
-        </div>
-      )}
+      ) : <MicGate state={micState} onStart={startMic} />}
     </main>
   )
 }

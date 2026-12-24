@@ -2,7 +2,7 @@
 
 A web app for learning to read music at a real piano. It shows notes and chords on
 treble and bass staves, listens through the device microphone, and waits until the
-right notes are played. It needs no MIDI, and every exercise is generated from music
+right notes are played. Lessons can also scroll at a set tempo without waiting. It needs no MIDI, and every exercise is generated from music
 theory rules, so no songs are included.
 
 ## Private by design
@@ -42,10 +42,12 @@ same detector the microphone uses. This is left out of production builds.
 ## Layout
 
 - `src/audio/detector.ts`: checks the sound against the notes the lesson expects
+- `src/audio/follow.ts`: listens to lessons that scroll, with a detector for each step that is due
 - `src/audio/mic.ts`: microphone access and playback
 - `src/audio/clock.ts` and `src/audio/click.ts`: steady beats on the audio clock, and the metronome's click
 - `src/music/theory.ts`: pitches, chords and scales with correct spelling
 - `src/music/lessons.ts`: the lessons and their groups; add new lessons to the list near the bottom
+- `src/music/pace.ts`: beats for each step, count-in and top tempo of lessons that scroll. `src/ui/Scroll.tsx` is their screen, and `src/ui/ScrollNotes.tsx` draws the moving notes
 - `src/music/signatures.ts`: the sharps and flats of every key, and the keys offered for sight reading
 - `src/music/fingering.ts`: the usual fingers for scales and chords, shown on the keys in lessons that have them
 - `src/music/references.ts`: the few notes labelled on the staff to count the others from, which ones a player may choose, and when to suggest one. `src/ui/ReferencePicker.tsx` is the picker in Settings

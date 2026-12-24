@@ -34,6 +34,12 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
           </select>
         </label>
       )}
+      <label className="key-choice">Notes
+        <select value={data.scrolling ? 'scroll' : 'wait'} onChange={(e) => update({ scrolling: e.target.value === 'scroll' })}>
+          <option value="wait">Wait for me</option>
+          <option value="scroll">Scroll at a tempo</option>
+        </select>
+      </label>
       <ul className="list">
         {items.map(({ lesson, exercise }) => {
           const best = data.lessons[lesson.id]?.best
