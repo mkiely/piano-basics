@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import type { Lesson } from '../music/lessons.ts'
+import { suggestReference } from '../music/references.ts'
 import { keyTitle, type KeyName } from '../music/signatures.ts'
 import { describeRepeat, describeSignatureMiss, describeTrends, missed, repeated, seconds, signatureMisses, slowest, stepName, typicalTime, unitOf, type Outcome } from '../progress.ts'
-import { useData } from '../store.ts'
+import { update, useData } from '../store.ts'
 import { Timer } from './Timer.tsx'
 
 interface Props {
@@ -30,6 +32,9 @@ export function Results({ title, lesson, music, results, guided, review, timeUp,
   const repeats = repeated(data.mistakes, lesson.id)
   const { accuracy, speed } = describeTrends((data.history[lesson.id] ?? []).filter((r) => !lesson.keyed || r.key === music))
   const signature = signatureMisses(results, music)
+  const [labelled, setLabelled] = useState('')
+  const label = labelled ? null : suggestReference(repeats, data.showReferences, data.references)
+  const adds = label && label.chosen !== data.references
   const counted = !guided && !review
   return (
     <main className="results">
@@ -52,6 +57,18 @@ export function Results({ title, lesson, music, results, guided, review, timeUp,
           <h2>Keeps happening</h2>
           <ul className="missed">{repeats.slice(0, 5).map((r) => <li key={r.key}>{describeRepeat(r)}</li>)}</ul>
           <button onClick={onRepeats}>Practise repeated mistakes</button>
+          {label && (
+            <div className="offer">
+              <p>{adds
+                ? `You often miss ${label.missed}. Label ${label.from}${label.replaced.length ? ` instead of ${label.replaced.join(' and ')}` : ''} on the staff to count from?`
+                : `You often miss ${label.missed}. Show reference notes, so you can count from ${label.from}?`}</p>
+              <button onClick={() => {
+                update({ references: label.chosen, showReferences: true })
+                setLabelled(`${label.from} will be labelled in your lessons. You can change the labels in Settings.`)
+              }}>{adds ? `Label ${label.from}` : 'Show reference notes'}</button>
+            </div>
+          )}
+          <p className="offer" role="status">{labelled}</p>
         </section>
       )}
       {slow.length > 0 && (

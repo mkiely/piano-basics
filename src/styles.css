@@ -309,6 +309,21 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .row.wrap select { max-width: 100%; }
 .pair { flex: none; max-width: 11rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
 
+.picker { padding: 0.75rem 0 0; }
+.picker > p { color: var(--muted); font-size: 0.875rem; }
+/* The notes keep a width that a finger can hit. A narrow phone scrolls sideways. */
+.picker-staff { margin-top: 0.75rem; padding: 0.25rem 0.5rem; overflow-x: auto; background: var(--sheet); border-radius: 8px; }
+.picker-staff > div { position: relative; min-width: 32rem; }
+.picker-notes { position: absolute; inset: 0 0.25rem 0 4.25rem; display: flex; }
+.picker-notes button { flex: 1; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 4px; background: none; }
+.picker-notes button:focus-visible { outline-offset: -3px; }
+.picker-notes svg { display: block; }
+.picker-notes line { stroke: var(--staff-line); }
+.picker-notes circle { fill: var(--sheet); stroke: var(--muted); stroke-width: 1.5; }
+.picker-notes button:hover circle { stroke: var(--felt); }
+.picker-notes [aria-pressed='true'] circle { fill: var(--tint); stroke: var(--felt); }
+.picker-notes text { fill: var(--ink); font-size: 0.75rem; font-weight: 700; text-anchor: middle; }
+
 .results { max-width: 40rem; text-align: center; }
 .results .bar { margin-bottom: 1.5rem; }
 .results .note { margin: -1.25rem 0 1.5rem; color: var(--muted); }
@@ -318,6 +333,9 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .results .pace { margin: -1.25rem 0 1.5rem; font-size: 1.125rem; }
 .results section { margin-bottom: 1.5rem; }
 @media (orientation: landscape) and (max-height: 500px) { .results .pace, .results .note { margin-top: -0.5rem; } }
+.offer { margin-top: 1rem; }
+.offer:empty { display: none; }
+.offer button { margin-top: 0.5rem; }
 .missed { margin: 0.5rem 0; }
 .missed li { margin-top: 0.25rem; }
 

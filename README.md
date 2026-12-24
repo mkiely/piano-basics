@@ -48,7 +48,7 @@ same detector the microphone uses. This is left out of production builds.
 - `src/music/lessons.ts`: the lessons and their groups; add new lessons to the list near the bottom
 - `src/music/signatures.ts`: the sharps and flats of every key, and the keys offered for sight reading
 - `src/music/fingering.ts`: the usual fingers for scales and chords, shown on the keys in lessons that have them
-- `src/music/references.ts`: the few notes labelled on the staff to count the others from
+- `src/music/references.ts`: the few notes labelled on the staff to count the others from, which ones a player may choose, and when to suggest one. `src/ui/ReferencePicker.tsx` is the picker in Settings
 - `src/music/topics.ts`: the list of theory pages; `src/ui/Theory.tsx` has their content
 - `src/music/keys.ts`: key names, black key groups and key positions, drawn by `src/ui/KeyDiagram.tsx` with a label on any key
 - `src/music/rhythm.ts`: note lengths and the example bars on the theory pages, drawn by `src/ui/Rhythm.tsx`
@@ -63,7 +63,7 @@ same detector the microphone uses. This is left out of production builds.
 - `src/wake.ts`: keeps the screen on during a lesson
 - `src/update.ts`: updates the installed app, but never during a lesson
 - `src/ui/Progress.tsx` and `src/ui/Chart.tsx`: each lesson's progress page and its charts
-- `src/ui/`: React screens; `Staff.tsx` draws notation with VexFlow
+- `src/ui/`: React screens; `Staff.tsx` draws notation with VexFlow, at the positions in `staff-layout.ts`
 - `tests/`: `piano.ts` synthesizes piano-like audio for the detector tests
 
 ## Known limits
