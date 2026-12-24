@@ -2,11 +2,12 @@ import { groups, lessons, type Group, type Lesson } from './music/lessons.ts'
 import { levels, type Level } from './music/path.ts'
 import { rhythmKinds, type RhythmKind } from './music/tapping.ts'
 import { topics, type Topic } from './music/topics.ts'
+import { isSheet } from './music/worksheets.ts'
 
 /**
  * The part of the address after `#`. Lessons are `#/<lesson>`, with `#/<lesson>/repeats` for its
  * repeated mistakes, `#/<lesson>/scroll` to play it at a tempo and `#/progress/<lesson>` for its charts, and groups `#/group/<group>`. Theory is `#/theory/<topic>`,
- * `#/path` is the learning path, with `#/path/<level>`, `#/path/<level>/test`, and `#/path/<level>/<lesson>` for a lesson played as part of it,
+ * `#/path` is the learning path, with `#/path/<level>`, `#/path/<level>/test`, `#/path/<level>/print/<sheet>` for pages to print with that worksheet, and `#/path/<level>/<lesson>` for a lesson played as part of it,
  * `#/rhythm` lists the rhythms to tap, with `#/rhythm/<kind>` for each, and `#/time` is the practice timer and totals.
  */
 export type Route =
@@ -18,6 +19,7 @@ export type Route =
   | { page: 'rhythm'; kind?: RhythmKind }
   | { page: 'path'; level?: Level }
   | { page: 'test'; level: Level }
+  | { page: 'packet'; level: Level; sheet: number }
   | { page: 'progress'; lesson: Lesson }
   | { page: 'lesson'; lesson: Lesson; repeats?: true; scroll?: true; level?: Level }
 
@@ -34,6 +36,8 @@ export function parseRoute(hash: string): Route {
   for (const level of levels) {
     if (path === `path/${level.id}`) return { page: 'path', level }
     if (path === `path/${level.id}/test`) return { page: 'test', level }
+    const [, sheet] = path.match(new RegExp(`^path/${level.id}/print/([1-9]\\d*)$`)) ?? []
+    if (sheet && isSheet(Number(sheet))) return { page: 'packet', level, sheet: Number(sheet) }
     const lesson = lessons.find((l) => path === `path/${level.id}/${l.id}`)
     if (lesson) return { page: 'lesson', lesson, level }
   }
@@ -53,4 +57,4 @@ export function parseRoute(hash: string): Route {
 
 /** Pages that lose nothing when an update reloads the app. */
 export const canReload = (route: Route) => reloads(route.page) || (route.page === 'rhythm' && !route.kind)
-const reloads = (page: Route['page']) => page === 'home' || page === 'time' || page === 'group' || page === 'theory' || page === 'path' || page === 'progress'
+const reloads = (page: Route['page']) => page === 'home' || page === 'time' || page === 'group' || page === 'theory' || page === 'path' || page === 'packet' || page === 'progress'

@@ -5,7 +5,7 @@ import { chord, fullName, isBlack, note, scale } from '../src/music/theory.ts'
 import { practiseRepeats } from '../src/progress.ts'
 import { rng } from './piano.ts'
 
-const WITHOUT = ['sight-five', 'sight-five-left', 'steps-skips-right', 'steps-skips-left', 'intervals-left', 'sight-octave', 'first-notes', 'treble', 'first-bass', 'bass', 'grand', 'ledger', 'accidentals', 'seconds-thirds', 'fourths-fifths', 'intervals', 'together']
+const WITHOUT = ['sight-octave-left', 'sight-grand', 'sight-together', 'sight-five', 'sight-five-left', 'steps-skips-right', 'steps-skips-left', 'intervals-left', 'sight-octave', 'first-notes', 'treble', 'first-bass', 'bass', 'grand', 'ledger', 'accidentals', 'seconds-thirds', 'fourths-fifths', 'intervals', 'together']
 const ctx = (seed: number, length = 20) => ({ random: rng(seed), length, weight: () => 0, range: { low: 21, high: 108 } })
 const make = (id: string, seed = 1) => lessons.find((l) => l.id === id)!.generate(ctx(seed))!.steps
 
@@ -29,13 +29,14 @@ test('scales use the published fingers', () => {
   expect(played('c-major')).toBe('123123454321321')
   expect(played('c-major-left')).toBe('543213212312345')
   expect(played('f-major')).toBe('123412343214321')
-  for (const id of ['g-major', 'd-major', 'a-minor']) expect(played(id)).toBe(played('c-major'))
+  for (const id of ['g-major', 'd-major', 'a-natural-minor', 'a-minor', 'e-minor', 'd-minor']) expect(played(id)).toBe(played('c-major'))
+  for (const id of ['g-major-left', 'f-major-left', 'd-major-left']) expect(played(id)).toBe(played('c-major-left'))
   expect(scaleFingers(note('Bb3'), 'right')).toBeUndefined()
   expect(scaleFingers(note('B3'), 'left')).toBeUndefined()
 })
 test('the thumb stays off the black keys in every scale', () => {
   for (const tonic of ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4'])
-    for (const kind of ['major', 'harmonicMinor'] as const)
+    for (const kind of ['major', 'naturalMinor', 'harmonicMinor'] as const)
       for (const hand of ['left', 'right'] as const)
         scaleFingers(note(tonic), hand)?.forEach((f, i) => { if (f === 1) expect(isBlack(scale(note(tonic), kind)[i].midi), `${tonic} ${kind} ${hand}`).toBe(false) })
 })

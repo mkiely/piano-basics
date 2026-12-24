@@ -467,8 +467,61 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 /* The staff and VexFlow set sizes in pixels on the elements. Here the wrapper's width decides instead. */
 .named-notes { --unit: 1.4px; max-width: 100%; }
 .named-notes .staff, .named-notes svg { width: 100% !important; height: auto !important; }
-.staves figure { min-width: 0; margin: 0; }
-.staves figcaption { color: var(--muted); font-size: 0.875rem; }
+.staves figure, .two-up > * { min-width: 0; margin: 0; }
+.staves figcaption, .two-up figcaption { color: var(--muted); font-size: 0.875rem; }
+
+.two-up { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0.5rem 1.5rem; margin: 0.75rem 0; }
+.facts { width: 100%; margin: 0.75rem 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.facts th, .facts td { padding: 0.25rem 0.375rem; border-bottom: 1px solid var(--rule); text-align: left; }
+.theory section > .big-line { font-weight: 700; }
+.pattern { display: flex; margin: 0.75rem 0; padding: 0; list-style: none; }
+.theory section > ol.pattern { padding: 0; }
+.theory .pattern li { display: grid; flex: 1; grid-template-rows: 1.25rem auto auto; margin: 0; text-align: center; }
+.pattern b { grid-row: 2; font-size: 1.25rem; }
+.pattern small { grid-row: 3; color: var(--muted); }
+/* The size of a step stands between its two notes. */
+.pattern small:first-child { grid-row: 1; margin-left: -100%; }
+.hands { display: block; width: min(100%, 24rem); margin: 0.75rem auto; }
+.hands line { stroke-linecap: round; }
+.hands .outline line { stroke: var(--ink); stroke-width: 25; }
+.hands .outline rect { fill: var(--ink); stroke: var(--ink); stroke-width: 3; }
+.hands .skin line { stroke: var(--sheet); stroke-width: 22; }
+.hands .skin rect { fill: var(--sheet); }
+.hands text { fill: var(--ink); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.glyph { display: inline-block; min-width: 2.75rem; font: 1.5rem/1 Bravura; font-weight: normal; vertical-align: middle; position: relative; top: 0.25em; }
+.terms th { white-space: nowrap; }
+.curve { display: block; width: 11rem; max-width: 100%; }
+.curve line { stroke: var(--staff-line); }
+.curve ellipse { fill: var(--ink); }
+.curve path { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.theory ul.checks { padding: 0; list-style: none; }
+.checks li::before { content: ''; display: inline-block; width: 0.875em; height: 0.875em; margin-right: 0.625em; border: 1.5px solid var(--ink); vertical-align: -0.1em; }
+.review { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0 2rem; }
+.theory p + .named-notes { margin-top: 0.5rem; }
+.staff-paper { display: grid; gap: 1.5rem; }
+.staff-paper .named-notes { width: 100% !important; }
+
+.packet h3 { margin: 1.25rem 0 0.25rem; font-size: 1rem; }
+.packet section section { margin-top: 0; }
+.packet section section > p { margin-top: 0; }
+.theory section > ol.questions { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.625rem 1.5rem; padding: 0; counter-reset: question; list-style: none; }
+.theory section > ol.drawn { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+.theory section > ol.keyboards { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+.theory .questions > li { display: flex; flex-wrap: wrap; align-items: end; gap: 0.25rem 0.5rem; margin: 0; counter-increment: question; }
+.theory .worded > li { flex-wrap: nowrap; align-items: baseline; }
+.questions > li::before { content: counter(question) '.'; color: var(--muted); font-size: 0.875rem; }
+.drawn > li::before, .keyboards > li::before { align-self: start; }
+.questions .named-notes { flex: 0 1 auto; max-width: calc(100% - 1.75rem); }
+.questions .key-diagram { width: calc(100% - 1.75rem); margin: 0; }
+.questions .symbol { margin: 0; }
+.blank { flex: 1 1 2.5rem; min-height: 1.5rem; border-bottom: 1px solid var(--ink); }
+.drawn .blank, .keyboards .blank { flex-basis: 100%; margin-left: 1.5rem; }
+.fill-in { display: flex; gap: 0.5rem; }
+.fill-in i { flex: 2; border-bottom: 1px solid var(--ink); }
+.fill-in i:last-child { flex: 1; }
+.log { width: 100%; margin: 0.75rem 0; border-collapse: collapse; table-layout: fixed; }
+.log th, .log td { height: 2rem; padding: 0.125rem 0.375rem; border: 1px solid var(--rule); font-size: 0.875rem; text-align: left; }
+.log th { width: 34%; }
 
 /* Black on white, whatever the theme. Margins leave the paper size to the player, so both A4 and US Letter work. */
 @page { margin: 15mm; }
@@ -489,7 +542,7 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
   }
   /* A theory page fits on one sheet, or one for each .sheet-each. */
   body { font-size: 11pt; line-height: 1.4; }
-  button, .bar .end { display: none; }
+  button, .bar .end, .screen-only { display: none; }
   main { max-width: none; padding: 0; }
   .bar { display: block; }
   .bar h1 { font-size: 1.75rem; }
@@ -507,4 +560,23 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
   .time .named-notes { --unit: 0.22mm; }
   .theory .alphabet li { font-size: 2.75rem; }
   .theory section + .sheet-each { margin-top: 0; break-before: page; }
+  .hands { width: 8.5cm; margin: 0.25rem auto; }
+  .two-up { grid-template-columns: 1fr 1fr; }
+  .two-up .key-diagram { width: 7cm; }
+  .facts th, .facts td { padding: 0.125rem 0.375rem; }
+  .facts tr, .two-up > *, .questions > li, .log tr, .pattern, .hands { break-inside: avoid; }
+  .glyph { font-size: 1.25rem; }
+  .review { grid-template-columns: 1fr 1fr; }
+  .theory a { color: inherit; text-decoration: none; }
+  .packet > .bar { display: none; }
+  .packet > section:first-of-type { margin-top: 0; }
+  .packet .named-notes { --unit: 0.24mm; }
+  .staff-paper { gap: 0.5rem; }
+  .packet h2 { font-size: 1.375rem; }
+  .packet h3 { margin-top: 0.75rem; break-after: avoid; }
+  .theory section > ol.questions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem 1.25rem; }
+  .theory section > ol.drawn { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .theory section > ol.broad { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .theory section > ol.keyboards { grid-template-columns: repeat(4, 1fr); }
+  .blank { min-height: 1.75rem; }
 }

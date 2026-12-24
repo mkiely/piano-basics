@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { groups, type Context, type Exercise, type Group as GroupInfo, type Lesson } from './music/lessons.ts'
-import { describeStanding, pathKey, pathRuns, standing } from './music/path.ts'
+import { describeStanding, pathKey, pathRuns, standing, type Level } from './music/path.ts'
 import { keyTitle } from './music/signatures.ts'
+import { MOST_SHEETS } from './music/worksheets.ts'
 import { pianoRange } from './piano.ts'
 import { mistakeKey, onItsOwn, practiseRepeats, repeated, type Outcome } from './progress.ts'
 import { parseRoute } from './route.ts'
@@ -9,6 +10,7 @@ import { getData, keepStorage, recordPractice, recordRun, currentProfile, usePro
 import { getTimer, millisecondsLeft, runTimer, stopTimer } from './timer.ts'
 import { Group } from './ui/Group.tsx'
 import { Home } from './ui/Home.tsx'
+import { Packet } from './ui/Packet.tsx'
 import { LevelPage, Path } from './ui/Path.tsx'
 import { Practice } from './ui/Practice.tsx'
 import { Progress } from './ui/Progress.tsx'
@@ -42,6 +44,7 @@ function useRoute() {
   }, [])
   return parseRoute(hash)
 }
+const newSheet = ({ id }: Level) => `path/${id}/print/${1 + Math.floor(Math.random() * MOST_SHEETS)}`
 const go = (path: string) => { location.hash = `/${path}` }
 
 export function App() {
@@ -64,8 +67,13 @@ export function App() {
   if (route.page === 'path') {
     const { level } = route
     return level
-      ? <LevelPage level={level} onLesson={(l) => go(`path/${level.id}/${l.id}`)} onTest={() => go(`path/${level.id}/test`)} onExit={() => go('path')} />
+      ? <LevelPage level={level} onLesson={(l) => go(`path/${level.id}/${l.id}`)} onTest={() => go(`path/${level.id}/test`)} onPrint={() => go(newSheet(level))} onExit={() => go('path')} />
       : <Path onPick={(l) => go(`path/${l.id}`)} onExit={() => go('')} />
+  }
+  if (route.page === 'packet') {
+    const { level, sheet } = route
+    // A new sheet takes the place of the last one, so that Back still leaves.
+    return <Packet level={level} sheet={sheet} onExit={() => go(`path/${level.id}`)} onNew={() => location.replace(`#/${newSheet(level)}`)} />
   }
   if (route.page === 'test') {
     const { level } = route

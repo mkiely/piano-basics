@@ -24,6 +24,8 @@ export function note(text: string): Note {
 
 /** Counts letter names upward, so it is also the vertical position on a staff. */
 export const position = (n: Note) => n.octave * 7 + n.letter
+/** The names of intervals, by how many letters they span. */
+export const ORDINAL = ['', '', '2nd', '3rd', '4th', '5th', '6th', '7th', 'octave']
 export const pitchName = (n: Note) => LETTERS[n.letter] + (ACCIDENTALS[n.alter] ?? '')
 export const fullName = (n: Note) => pitchName(n) + n.octave
 export const vexKey = (n: Note) => `${LETTERS[n.letter].toLowerCase()}${ASCII[n.alter] ?? ''}/${n.octave}`
@@ -63,9 +65,11 @@ export function chord(root: Note, quality: Quality, inversion = 0): { notes: Not
 
 const SCALES = {
   major: [0, 2, 4, 5, 7, 9, 11, 12],
+  naturalMinor: [0, 2, 3, 5, 7, 8, 10, 12],
   harmonicMinor: [0, 2, 3, 5, 7, 8, 11, 12],
 }
-export const scale = (tonic: Note, kind: keyof typeof SCALES) =>
+export type ScaleKind = keyof typeof SCALES
+export const scale = (tonic: Note, kind: ScaleKind) =>
   SCALES[kind].map((semis, i) => transpose(tonic, i, semis))
 
 const BLACK = new Set([1, 3, 6, 8, 10])
