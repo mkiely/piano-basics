@@ -1,12 +1,13 @@
 import { groups, lessons, type Group, type Lesson } from './music/lessons.ts'
 import { levels, type Level } from './music/path.ts'
+import { rhythmKinds, type RhythmKind } from './music/tapping.ts'
 import { topics, type Topic } from './music/topics.ts'
 
 /**
  * The part of the address after `#`. Lessons are `#/<lesson>`, with `#/<lesson>/repeats` for its
  * repeated mistakes, `#/<lesson>/scroll` to play it at a tempo and `#/progress/<lesson>` for its charts, and groups `#/group/<group>`. Theory is `#/theory/<topic>`,
  * `#/path` is the learning path, with `#/path/<level>`, `#/path/<level>/test`, and `#/path/<level>/<lesson>` for a lesson played as part of it,
- * and `#/time` is the practice timer and totals.
+ * `#/rhythm` lists the rhythms to tap, with `#/rhythm/<kind>` for each, and `#/time` is the practice timer and totals.
  */
 export type Route =
   | { page: 'home' }
@@ -14,6 +15,7 @@ export type Route =
   | { page: 'time' }
   | { page: 'group'; group: Group }
   | { page: 'theory'; topic?: Topic }
+  | { page: 'rhythm'; kind?: RhythmKind }
   | { page: 'path'; level?: Level }
   | { page: 'test'; level: Level }
   | { page: 'progress'; lesson: Lesson }
@@ -25,6 +27,9 @@ export function parseRoute(hash: string): Route {
   if (path === 'settings') return { page: 'settings' }
   if (path === 'time') return { page: 'time' }
   if (path === 'theory') return { page: 'theory' }
+  if (path === 'rhythm') return { page: 'rhythm' }
+  const kind = rhythmKinds.find((k) => path === `rhythm/${k.id}`)
+  if (kind) return { page: 'rhythm', kind }
   if (path === 'path') return { page: 'path' }
   for (const level of levels) {
     if (path === `path/${level.id}`) return { page: 'path', level }
@@ -47,4 +52,5 @@ export function parseRoute(hash: string): Route {
 }
 
 /** Pages that lose nothing when an update reloads the app. */
-export const canReload = ({ page }: Route) => page === 'home' || page === 'time' || page === 'group' || page === 'theory' || page === 'path' || page === 'progress'
+export const canReload = (route: Route) => reloads(route.page) || (route.page === 'rhythm' && !route.kind)
+const reloads = (page: Route['page']) => page === 'home' || page === 'time' || page === 'group' || page === 'theory' || page === 'path' || page === 'progress'

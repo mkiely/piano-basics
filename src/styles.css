@@ -208,6 +208,12 @@ progress::-moz-progress-bar { background: var(--felt); }
 .scroll-notes svg { display: block; }
 .scroll-notes [data-mark='heard'] { --note: var(--good); }
 .scroll-notes [data-mark='missed'] { --note: var(--soft); }
+.tap-notes { justify-self: center; }
+.tap-notes svg { display: block; }
+.tap-notes [data-tap] > text:last-child { text-anchor: middle; }
+.tap-notes [data-mark='good'] { --note: var(--good); }
+.tap-notes [data-mark='early'], .tap-notes [data-mark='late'] { --note: var(--bad); }
+.tap-notes [data-mark='missed'] { --note: var(--soft); }
 .count-in { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* Two lines are always reserved, so a longer message never resizes the music. */
 .feedback { grid-area: status; display: grid; place-content: center; height: 2.75rem; overflow: hidden; font-size: 1.0625rem; font-weight: 550; line-height: 1.25; text-align: center; text-wrap: balance; }

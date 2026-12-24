@@ -21,6 +21,7 @@ export const SpeakerIcon = () => <Icon><path d="M3.5 9.5v5H7.5l5 4.5V5l-5 4.5zM1
 export const SkipIcon = () => <Icon><path d="M5 5l10.5 7L5 19zM19 5v14" /></Icon>
 export const PlayIcon = () => <Icon><path d="M7 4.5l12 7.5-12 7.5z" fill="currentColor" /></Icon>
 export const PauseIcon = () => <Icon><path d="M8 5v14M16 5v14" strokeWidth="4" strokeLinecap="butt" /></Icon>
+export const StopIcon = () => <Icon><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" /></Icon>
 export const RestartIcon = () => <Icon><path d="M5 5v14M19 5L9 12l10 7z" /></Icon>
 export const FingersIcon = () => <Icon><path d="M8 13V6M11.3 12V3.5M14.6 12V4.5M18 13.5V7.5M18 13.5v2c0 3.5-2.2 5.5-5 5.5-2.6 0-4.3-1.1-5.6-3.2L4 12.8M8 13v3" /></Icon>
 export const MoreIcon = () => <Icon><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3.6" /></Icon>

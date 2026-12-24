@@ -80,6 +80,13 @@ What broke during tuning, and why the code looks the way it does:
 - The metronome click lies entirely above `MAX_HZ`, so the detector can't hear it. Raising `MAX_HZ` or
   lowering the click breaks that.
 
+## Tapping rhythms (`src/audio/onset.ts`)
+
+- It hears that something started, not what: a voice or a knock near the microphone can count as an extra tap.
+- The delay between a click and its tap being heard differs by device, and Bluetooth adds a lot. It is learned by tapping along with
+  clicks, and saved apart from the settings so that a backup doesn't carry it to another device.
+- Tested up to `FASTEST_TAPS`, so don't raise that without tests.
+
 ## Browser and layout traps
 
 - An analyser asked for fewer samples than its `fftSize` gives the oldest, not the newest. Read the sound only through `mic.read`.

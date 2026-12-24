@@ -2,10 +2,10 @@ import type { ReactNode } from 'react'
 import { MAX_BEATS, TEMPO } from '../data.ts'
 import { update, useData } from '../store.ts'
 
-interface Props { id: string; title: string; max?: number; onOpen?: () => void; /** The buttons at the bottom. */ children?: ReactNode }
+interface Props { id: string; title: string; max?: number; /** The music decides the beats in a bar. */ fixedBar?: boolean; onOpen?: () => void; /** The buttons at the bottom. */ children?: ReactNode }
 
 /** The tempo and the click, for the metronome and for music that scrolls. */
-export function TempoPanel({ id, title, max = TEMPO.max, onOpen, children }: Props) {
+export function TempoPanel({ id, title, max = TEMPO.max, fixedBar, onOpen, children }: Props) {
   const { tempo: saved, beatsPerBar, accent, clickSound } = useData()
   const tempo = Math.min(saved, max)
   const setTempo = (next: number) => update({ tempo: Math.max(TEMPO.min, Math.min(max, next)) })
@@ -24,12 +24,14 @@ export function TempoPanel({ id, title, max = TEMPO.max, onOpen, children }: Pro
         <button aria-label="Faster" onClick={() => setTempo(tempo + 1)} disabled={tempo >= max}>+</button>
       </div>
       <div className="options">
-        <label>
-          Beats per bar
-          <select value={beatsPerBar} onChange={(e) => update({ beatsPerBar: Number(e.target.value) })}>
-            {Array.from({ length: MAX_BEATS }, (_, i) => <option key={i}>{i + 1}</option>)}
-          </select>
-        </label>
+        {!fixedBar && (
+          <label>
+            Beats per bar
+            <select value={beatsPerBar} onChange={(e) => update({ beatsPerBar: Number(e.target.value) })}>
+              {Array.from({ length: MAX_BEATS }, (_, i) => <option key={i}>{i + 1}</option>)}
+            </select>
+          </label>
+        )}
         <label><input type="checkbox" checked={accent} onChange={(e) => update({ accent: e.target.checked })} />Accent beat 1</label>
         <label><input type="checkbox" checked={clickSound} onChange={(e) => update({ clickSound: e.target.checked })} />Click sound</label>
       </div>

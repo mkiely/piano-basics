@@ -17,6 +17,7 @@ import { Scroll } from './ui/Scroll.tsx'
 import { ScrollResults } from './ui/ScrollResults.tsx'
 import { Settings } from './ui/Settings.tsx'
 import { Test } from './ui/Test.tsx'
+import { Rhythms, Tap } from './ui/Tap.tsx'
 import { Theory, TheoryPage } from './ui/Theory.tsx'
 import { Time } from './ui/Time.tsx'
 
@@ -48,11 +49,17 @@ export function App() {
   const { current } = useProfiles()
   if (route.page === 'settings') return <Settings onExit={() => go('')} />
   if (route.page === 'time') return <Time onExit={() => go('')} />
-  if (route.page === 'home') return <Home onPick={(g) => go(`group/${g.id}`)} onPath={() => go('path')} onTheory={() => go('theory')} onSettings={() => go('settings')} />
+  if (route.page === 'home') return <Home onPick={(g) => go(`group/${g.id}`)} onPath={() => go('path')} onRhythm={() => go('rhythm')} onTheory={() => go('theory')} onSettings={() => go('settings')} />
   if (route.page === 'theory')
     return route.topic
       ? <TheoryPage topic={route.topic} onExit={() => go('theory')} />
       : <Theory onPick={(t) => go(`theory/${t.id}`)} onExit={() => go('')} />
+  if (route.page === 'rhythm') {
+    const { kind } = route
+    return kind
+      ? <Tap key={`${current} ${kind.id}`} kind={kind} onTime={(ms) => spendTime(current, { id: 'rhythm' }, ms)} onExit={() => go('rhythm')} />
+      : <Rhythms onPick={(k) => go(`rhythm/${k.id}`)} onExit={() => go('')} />
+  }
   if (route.page === 'group') return <LessonGroup group={route.group} />
   if (route.page === 'path') {
     const { level } = route
@@ -89,7 +96,7 @@ const LessonGroup = ({ group }: { group: GroupInfo }) =>
 
 const titleOf = (lesson: Lesson, { key }: Exercise) => (lesson.keyed ? `${lesson.name}: ${keyTitle(key)}` : lesson.name)
 /** Save practice time, unless this player's profile has just been deleted in another window. */
-const spendTime = (player: string, lesson: Lesson, ms: number) => {
+const spendTime = (player: string, lesson: Pick<Lesson, 'id'>, ms: number) => {
   if (player !== currentProfile()) return
   recordPractice(lesson.id, ms)
   runTimer(player, ms)

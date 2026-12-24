@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { groups, lessons, sample, type Group } from '../music/lessons.ts'
 import { nextStep } from '../music/path.ts'
+import { rhythmKinds } from '../music/tapping.ts'
 import { topics } from '../music/topics.ts'
 import { pianoRange } from '../piano.ts'
 import { savingPaused, switchProfile, useData, useProfiles, useShouldAskName } from '../store.ts'
@@ -12,7 +13,7 @@ import { Timer } from './Timer.tsx'
 import { useBackup } from './useBackup.ts'
 import { Welcome } from './Welcome.tsx'
 
-export function Home({ onPick, onPath, onTheory, onSettings }: { onPick: (g: Group) => void; onPath: () => void; onTheory: () => void; onSettings: () => void }) {
+export function Home({ onPick, onPath, onRhythm, onTheory, onSettings }: { onPick: (g: Group) => void; onPath: () => void; onRhythm: () => void; onTheory: () => void; onSettings: () => void }) {
   const data = useData()
   const { low, high } = pianoRange(data)
   const backup = useBackup()
@@ -60,6 +61,10 @@ export function Home({ onPick, onPath, onTheory, onSettings }: { onPick: (g: Gro
             <span>{fitting < total ? `${fitting} of ${total} lessons fit your piano` : `${total} lessons`}</span>
           </Card>
         ))}
+        <Card name="Rhythm" onPick={onRhythm} preview={<span className="preview letters" aria-hidden="true">1 &amp; 2 &amp;</span>}>
+          <span>Read a rhythm and tap it on any one key</span>
+          <span>{rhythmKinds.length} kinds</span>
+        </Card>
         <Card name="Theory" onPick={onTheory} preview={<span className="preview letters" aria-hidden="true">A B C D</span>}>
           <span>To read or print, away from the piano</span>
           <span>{topics.length} pages</span>
