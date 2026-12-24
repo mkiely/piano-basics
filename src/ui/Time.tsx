@@ -6,14 +6,18 @@ import { dayReport, type DayReport } from '../progress.ts'
 import { update, useData, useProfiles } from '../store.ts'
 import { Timer } from './Timer.tsx'
 
+/** All the rhythms to tap count as one. */
+const RHYTHM = { id: 'rhythm', name: 'Tapping rhythms' }
+
 /** Practice so far: this week beside the goal, what today covered, and where the time went. */
 export function Time({ onExit }: { onExit: () => void }) {
   const data = useData()
   const { profiles, current } = useProfiles()
   const now = new Date()
-  const known = new Set(lessons.map((l) => l.id))
+  const known = new Set([...lessons.map((l) => l.id), RHYTHM.id])
   const rows = [
     ...groups.map(({ id, name }) => ({ name, items: lessons.filter((l) => l.group === id) })),
+    { name: 'Rhythm', items: [RHYTHM] },
     // Kept from lessons that a later version took out.
     { name: 'Other', items: Object.keys(data.practised).filter((id) => !known.has(id)).map((id) => ({ id, name: id })) },
   ].map(({ name, items }) => {
@@ -44,7 +48,7 @@ export function Time({ onExit }: { onExit: () => void }) {
       {today.length > 0 && (
         <section>
           <h2>Today</h2>
-          <ul className="repeats">{today.map((r) => <li key={r.id}><strong>{lessons.find((l) => l.id === r.id)?.name ?? r.id}</strong> {describeDay(r)}</li>)}</ul>
+          <ul className="repeats">{today.map((r) => <li key={r.id}><strong>{[...lessons, RHYTHM].find((l) => l.id === r.id)?.name ?? r.id}</strong> {describeDay(r)}</li>)}</ul>
         </section>
       )}
       <section>
@@ -69,7 +73,9 @@ export function Time({ onExit }: { onExit: () => void }) {
   )
 }
 
-function describeDay({ ms, runs, best, beaten, key }: DayReport) {
+function describeDay({ id, ms, runs, best, beaten, key }: DayReport) {
+  // Rhythms have no scores yet.
+  if (id === RHYTHM.id) return duration(ms)
   const time = ms > 0 ? `${duration(ms)}, ` : ''
   // Runs left early, or with the keys showing.
   if (best === null) return `${time}no finished runs that count`

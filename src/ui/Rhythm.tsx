@@ -3,11 +3,11 @@ import { Beam, Dot, Formatter, Fraction, Renderer, Stave, StaveNote, Voice, type
 import type { Bar, Length } from '../music/rhythm.ts'
 import { musicFonts } from './Staff.tsx'
 
-const make = (length: Length) => {
+export const makeNote = (length: Length, ink = 'var(--ink)') => {
   // A whole rest hangs from the second line down; everything else is centred on the middle line.
   const note = new StaveNote({ keys: [length === 'wr' ? 'd/5' : 'b/4'], duration: length, clef: 'treble', stemDirection: 1 })
   if (length.includes('d')) Dot.buildAndAttach([note], { all: true })
-  note.setStyle({ fillStyle: 'var(--ink)', strokeStyle: 'var(--ink)' })
+  note.setStyle({ fillStyle: ink, strokeStyle: ink })
   return note
 }
 
@@ -43,7 +43,7 @@ export const Symbol = ({ length }: { length: Length }) => (
   <Drawing className="symbol" width={44} height={68} draw={(ctx) => {
     const stave = new Stave(0, -22, 44)
     stave.setStyle({ strokeStyle: 'var(--staff-line)' }).setContext(ctx).draw()
-    const note = make(length)
+    const note = makeNote(length)
     note.setStave(stave).setContext(ctx)
     new Formatter().joinVoices([voice([note], 1, 4)]).format([voice([note], 1, 4)], 10)
     note.draw()
@@ -60,7 +60,7 @@ export const BarExample = ({ bar }: { bar: Bar }) => (
     const stave = new Stave(1, -14, 338).addClef('treble').addTimeSignature(bar.time)
     stave.setStyle({ strokeStyle: 'var(--staff-line)', fillStyle: 'var(--ink)' })
     stave.setContext(ctx).draw()
-    const notes = bar.notes.map((l) => make(l))
+    const notes = bar.notes.map((l) => makeNote(l))
     const beams = Beam.generateBeams(notes, { stemDirection: 1, groups: [new Fraction(bar.beam ?? 1, bar.beam ? value : 4)] })
     const v = new Voice({ numBeats: beats, beatValue: value }).addTickables(notes)
     new Formatter().joinVoices([v]).formatToStave([v], stave)

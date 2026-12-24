@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { groups, lessons } from '../src/music/lessons.ts'
 import { levels } from '../src/music/path.ts'
+import { rhythmKinds } from '../src/music/tapping.ts'
 import { topics } from '../src/music/topics.ts'
 import { canReload, parseRoute } from '../src/route.ts'
 
@@ -19,18 +20,20 @@ test('finds every group and lesson by address', () => {
   }
   expect(parseRoute('#/path')).toEqual({ page: 'path' })
   for (const topic of topics) expect(parseRoute(`#/theory/${topic.id}`)).toEqual({ page: 'theory', topic })
+  expect(parseRoute('#/rhythm')).toEqual({ page: 'rhythm' })
+  for (const kind of rhythmKinds) expect(parseRoute(`#/rhythm/${kind.id}`)).toEqual({ page: 'rhythm', kind })
   expect(parseRoute('#/theory')).toEqual({ page: 'theory' })
   expect(parseRoute('#/time')).toEqual({ page: 'time' })
   expect(parseRoute('#/settings')).toEqual({ page: 'settings' })
 })
 test('unknown addresses open the home page', () => {
-  for (const hash of ['', '#', '#/', '#/gone', '#/group', '#/group/gone', '#/theory/gone', '#/progress', '#/progress/gone', '#/path/0', '#/path/9', '#/path/1/gone', '#/gone/repeats']) expect(parseRoute(hash)).toEqual({ page: 'home' })
+  for (const hash of ['', '#', '#/', '#/gone', '#/group', '#/group/gone', '#/theory/gone', '#/progress', '#/progress/gone', '#/path/0', '#/rhythm/gone', '#/path/9', '#/path/1/gone', '#/gone/repeats']) expect(parseRoute(hash)).toEqual({ page: 'home' })
 })
 test('every group has lessons', () => {
   for (const { id } of groups) expect(lessons.some((l) => l.group === id), id).toBe(true)
 })
 test('updates may reload the menus, but not a lesson or the settings', () => {
   const reloads = (hash: string) => canReload(parseRoute(hash))
-  expect(['#/', '#/group/chords', '#/theory', '#/theory/alphabet', '#/progress/bass', '#/time', '#/path', '#/path/2'].map(reloads)).toEqual([true, true, true, true, true, true, true, true])
-  expect(['#/first-notes', '#/first-notes/repeats', '#/first-notes/scroll', '#/settings', '#/path/1/test', '#/path/1/first-notes'].map(reloads)).toEqual([false, false, false, false, false, false])
+  expect(['#/', '#/group/chords', '#/theory', '#/theory/alphabet', '#/progress/bass', '#/time', '#/path', '#/path/2', '#/rhythm'].map(reloads)).toEqual([true, true, true, true, true, true, true, true, true])
+  expect(['#/first-notes', '#/first-notes/repeats', '#/first-notes/scroll', '#/settings', '#/path/1/test', '#/path/1/first-notes', '#/rhythm/long'].map(reloads)).toEqual([false, false, false, false, false, false, false])
 })

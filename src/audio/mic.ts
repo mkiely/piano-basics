@@ -1,7 +1,10 @@
 import { frequency } from '../music/theory.ts'
 import { clickSamples } from './click.ts'
+import { readNewest } from './newest.ts'
 
 export const simulated = import.meta.env.DEV && new URLSearchParams(location.search).has('sim')
+/** Samples the analyser keeps, and so the most that `read` can give. */
+const KEPT = 32768
 export type MicError = 'denied' | 'missing' | 'insecure' | 'failed'
 
 /** Owns the microphone. Audio is analysed in memory and never recorded or sent anywhere. */
@@ -11,6 +14,7 @@ class Mic {
   private analyser: AnalyserNode | null = null
   // Held so the browser can't garbage-collect it mid-lesson.
   private source: MediaStreamAudioSourceNode | null = null
+  private readonly all = new Float32Array(KEPT)
   private lastSound = 0
   private allowed = false
   private starting: Promise<void> | null = null
@@ -66,7 +70,7 @@ class Mic {
       const ctx = new AudioContext()
       this.ctx = ctx
       const analyser = ctx.createAnalyser()
-      analyser.fftSize = 32768
+      analyser.fftSize = KEPT
       if (this.stream) {
         this.source = ctx.createMediaStreamSource(this.stream)
         this.source.connect(analyser)
@@ -107,8 +111,9 @@ class Mic {
     this.idle = setTimeout(() => this.stop(), 120_000)
   }
 
-  read(buffer: Float32Array<ArrayBuffer>) {
-    this.analyser?.getFloatTimeDomainData(buffer)
+  /** The newest samples, as many as fit in `buffer`. */
+  read(buffer: Float32Array) {
+    if (this.analyser) readNewest(this.analyser, this.all, buffer)
     for (let i = buffer.length - 2048; i < buffer.length; i++)
       if (Math.abs(buffer[i]) > 1e-6) {
         this.lastSound = performance.now()
