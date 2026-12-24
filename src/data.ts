@@ -30,6 +30,8 @@ export interface Data {
   showFingers: boolean
   /** The key for sight reading, or a different one each time. */
   sightKey: KeyName | 'any'
+  /** Sight reading hides each note when its turn comes, so the eyes have to be on the next. */
+  readAhead: boolean
   /** Lessons scroll at the tempo instead of waiting for each note. */
   scrolling: boolean
   /** The note lengths in lessons that scroll. */
@@ -75,7 +77,7 @@ export const VERSION = 7
 /** What "Clear progress" goes back to. */
 export const noProgress = { lessons: {}, misses: {}, history: {}, mistakes: {}, streaks: {}, practised: {}, days: {}, tests: {} }
 export const defaults: Data = {
-  theme: 'device', length: 20, showNames: false, showReferences: false, references: USUAL, markRepeats: true, keysOpen: false, showFingers: false, sightKey: 'any', scrolling: false, rhythm: 'even', weeklyGoal: 0, tuningCents: 0, sensitivity: 'normal',
+  theme: 'device', length: 20, showNames: false, showReferences: false, references: USUAL, markRepeats: true, keysOpen: false, showFingers: false, sightKey: 'any', readAhead: false, scrolling: false, rhythm: 'even', weeklyGoal: 0, tuningCents: 0, sensitivity: 'normal',
   keys: 88, lowest: 21, metronomeOn: false, tempo: 72, beatsPerBar: 4, accent: true, clickSound: true, ...noProgress,
 }
 
@@ -96,6 +98,7 @@ const settings: { [K in Exclude<keyof Data, Collection>]: (v: unknown) => boolea
   keysOpen: isBoolean,
   showFingers: isBoolean,
   sightKey: (v) => v === 'any' || SIGHT_KEYS.some((k) => k === v),
+  readAhead: isBoolean,
   scrolling: isBoolean,
   rhythm: (v) => typeof v === 'string' && Object.hasOwn(RHYTHMS, v),
   weeklyGoal: (v) => GOALS.some((g) => g === v),

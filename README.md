@@ -57,6 +57,7 @@ same detector the microphone uses. This is left out of production builds.
 - `src/music/staves.ts`: the notes drawn on the theory page about the staff
 - `src/music/rhythm.ts`: note lengths and the example bars on the theory pages, drawn by `src/ui/Rhythm.tsx`
 - `src/progress.ts`: what a run shows: step times, how far off wrong notes were, repeated mistakes and trends
+- `src/read-ahead.ts`: when sight reading hides the current note, so that the player reads the next one
 - `src/route.ts`: the app's addresses, and which pages an update may reload
 - `src/piano.ts`: keyboard sizes and the range of keys the player has
 - `src/practice-time.ts`: counts time really spent playing, by day and lesson; `src/timer.ts`: the time a player set out to practise. `src/ui/Timer.tsx` shows both in every header, and `src/ui/Time.tsx` has the weekly goal, what today covered and the totals

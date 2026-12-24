@@ -14,6 +14,8 @@ interface Props {
   marks?: Mark[]
   /** Steps to put a small "take care" mark under. */
   careful?: boolean[]
+  /** Leave out the current step's notes and name. They still take their space, and their accidentals still last. */
+  hideCurrent?: boolean
   /** Notes of the current step already heard. */
   present?: number[]
   wrong?: Note | null
@@ -42,7 +44,7 @@ export const leadIn = (music: KeyName) => 62 + Object.keys(signature[music]).len
 export const REFERENCE_WIDTH = 20
 export const TIME_WIDTH = 24
 
-export function Staff({ clef, music, steps, marks, careful, present = [], wrong, names, labels, references, scale = 1, layout, time, width: given, label }: Props) {
+export function Staff({ clef, music, steps, marks, careful, hideCurrent, present = [], wrong, names, labels, references, scale = 1, layout, time, width: given, label }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const [measured, setMeasured] = useState(0)
   const width = given ?? measured
@@ -114,6 +116,7 @@ export function Staff({ clef, music, steps, marks, careful, present = [], wrong,
     const shown = (n: Note) => active.get(position(n)) ?? signature[music][n.letter] ?? 0
     steps.forEach((step, i) => {
       const mark = marks?.[i] ?? 'todo'
+      const hidden = hideCurrent && mark === 'current'
       const colour = (n: Note) => {
         if (mark === 'clean' || (mark === 'current' && present.includes(n.midi))) return colours.good
         if (mark === 'missed') return colours.soft
@@ -128,6 +131,7 @@ export function Staff({ clef, music, steps, marks, careful, present = [], wrong,
           active.set(position(n), n.alter)
           return need
         })
+        if (hidden) continue
         // Beside a held note, the moving hand's note looks like the ones that follow it.
         const moving = step.hold && !step.hold.includes(notes[0])
         drawNote(ctx, stave, kind, notes, step.notes.length > 1 && !moving ? 'w' : 'q', xAt(i), marksNeeded, notes.map(colour), colours.ink)
@@ -154,7 +158,7 @@ export function Staff({ clef, music, steps, marks, careful, present = [], wrong,
         ctx.fill()
         ctx.restore()
       }
-      const text = names ? step.notes.map(fullName).join(' ') : labels ? step.label : undefined
+      const text = hidden ? undefined : names ? step.notes.map(fullName).join(' ') : labels ? step.label : undefined
       if (text) {
         ctx.save()
         ctx.setFont('system-ui, sans-serif', names && step.notes.length > 2 ? 9 : 12, 'bold')
@@ -163,7 +167,7 @@ export function Staff({ clef, music, steps, marks, careful, present = [], wrong,
         ctx.restore()
       }
     })
-  }, [width, fonts, clef, music, steps, marks, careful, present, wrong, names, labels, references, scale, top, height, time])
+  }, [width, fonts, clef, music, steps, marks, careful, hideCurrent, present, wrong, names, labels, references, scale, top, height, time])
 
   return <div ref={host} className="staff" role="img" aria-label={label ?? 'Music staff'} style={{ height: height * scale }} />
 }
