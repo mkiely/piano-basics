@@ -1,5 +1,6 @@
 /** What the app saves, and how to check it. No browser APIs here. */
 import { isBlack } from './music/theory.ts'
+import { type Tests } from './music/path.ts'
 import { isKeyName, SIGHT_KEYS, type KeyName } from './music/signatures.ts'
 import { isReferences, USUAL, type References } from './music/references.ts'
 import { SIZES } from './piano.ts'
@@ -56,19 +57,21 @@ export interface Data {
   practised: Times
   /** The same for each of the latest days. */
   days: Days
+  /** The latest try at each level's test in the learning path. */
+  tests: Tests
 }
 
 /**
  * Version of the saved data. Data from before versions existed counts as 0 and has the same shape as 1.
- * 2 added `history` and `mistakes`. 3 split one entry into the device's and one for each profile. 4 added `practised` and `days`. 5 added `key` to runs.
+ * 2 added `history` and `mistakes`. 3 split one entry into the device's and one for each profile. 4 added `practised` and `days`. 5 added `key` to runs. 6 added `tests`.
  * Raise it, and convert older data at the top of `readData`, when a saved value changes meaning.
  * A new setting only needs a default and a check. Raise it for new history too, as 2 did: an older copy of the app that is
  * still open leaves out what it doesn't know, and would save without it.
  */
-export const VERSION = 5
+export const VERSION = 6
 
 /** What "Clear progress" goes back to. */
-export const noProgress = { lessons: {}, misses: {}, history: {}, mistakes: {}, practised: {}, days: {} }
+export const noProgress = { lessons: {}, misses: {}, history: {}, mistakes: {}, practised: {}, days: {}, tests: {} }
 export const defaults: Data = {
   theme: 'device', length: 20, showNames: false, showReferences: false, references: USUAL, markRepeats: true, keysOpen: false, showFingers: false, sightKey: 'any', scrolling: false, rhythm: 'even', weeklyGoal: 0, tuningCents: 0, sensitivity: 'normal',
   keys: 88, lowest: 21, metronomeOn: false, tempo: 72, beatsPerBar: 4, accent: true, clickSound: true, ...noProgress,
@@ -116,6 +119,9 @@ const isMistake = (key: string, v: unknown) => isMistakeKey(key) && isRecord(v) 
 
 const isTimes = (v: unknown): v is Times => isRecord(v) && Object.values(v).every(positive)
 
+const isTest = (level: string, v: unknown) => /^[1-9]\d?$/.test(level) && isRecord(v) && isTime(v.at) && within(0, 100)(v.percent)
+  && Array.isArray(v.weak) && v.weak.every((l) => typeof l === 'string') && (v.passed === undefined || isTime(v.passed))
+
 export interface Reading {
   data: Data
   /** The data came from a later version of the app, so some of it may not be understood. */
@@ -161,6 +167,7 @@ export function readData(value: unknown): Reading {
   data.mistakes = Object.fromEntries(entries('mistakes', isMistake))
   data.practised = Object.fromEntries(entries('practised', (_, v) => positive(v)))
   data.days = Object.fromEntries(entries('days', (day, v) => isDay(day) && isTimes(v)).slice(-MOST_DAYS))
+  data.tests = Object.fromEntries(entries('tests', isTest))
   return { data: data as unknown as Data, newer: typeof version === 'number' && version > VERSION, damaged }
 }
 

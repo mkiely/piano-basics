@@ -16,6 +16,8 @@ interface Props {
   review: boolean
   /** The length of a practice timer that has run out. */
   timeUp: number | null
+  /** How near the lesson is to ready, when it was played from the learning path. */
+  standing?: string
   onAgain: () => void
   onMissed: () => void
   onRepeats: () => void
@@ -23,7 +25,7 @@ interface Props {
   onExit: () => void
 }
 
-export function Results({ title, lesson, music, results, guided, review, timeUp, onAgain, onMissed, onRepeats, onProgress, onExit }: Props) {
+export function Results({ title, lesson, music, results, guided, review, timeUp, standing, onAgain, onMissed, onRepeats, onProgress, onExit }: Props) {
   const data = useData()
   const clean = results.filter((r) => r.clean).length
   const misses = missed(results)
@@ -45,6 +47,7 @@ export function Results({ title, lesson, music, results, guided, review, timeUp,
       {guided ? <p className="note">The keys were showing, so this doesn't count towards your best score or progress charts.</p>
         : review ? <p className="note">Extra practice doesn't count towards your best score or progress charts.</p>
         : (accuracy || speed) && <p className="note">Lately{lesson.keyed && ` in ${keyTitle(music)}`}: {[accuracy, speed].filter((t) => t !== undefined).map((t, i) => (i ? t[0].toLowerCase() + t.slice(1) : t)).join('; ')}.</p>}
+      {standing && <p className="standing">On the learning path: {standing[0].toLowerCase() + standing.slice(1)}</p>}
       {misses.length > 0 && (
         <section>
           <h2>To review</h2>
@@ -81,7 +84,7 @@ export function Results({ title, lesson, music, results, guided, review, timeUp,
         {misses.length > 0 && <button className="primary" onClick={onMissed}>Practise these misses</button>}
         <button className={misses.length ? undefined : 'primary'} onClick={onAgain}>{review ? 'Play the lesson' : 'Play again'}</button>
         <button onClick={onProgress}>{counted ? 'See progress' : 'Progress'}</button>
-        <button onClick={onExit}>More lessons</button>
+        <button onClick={onExit}>{standing ? 'Back to the path' : 'More lessons'}</button>
       </div>
     </main>
   )

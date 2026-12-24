@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { groups, type Context, type Exercise, type Group as GroupInfo, type Lesson } from './music/lessons.ts'
+import { describeStanding, pathKey, pathRuns, standing } from './music/path.ts'
 import { keyTitle } from './music/signatures.ts'
 import { pianoRange } from './piano.ts'
 import { mistakeKey, practiseRepeats, repeated, type Outcome } from './progress.ts'
@@ -8,12 +9,14 @@ import { getData, keepStorage, recordPractice, recordRun, currentProfile, usePro
 import { getTimer, millisecondsLeft, runTimer, stopTimer } from './timer.ts'
 import { Group } from './ui/Group.tsx'
 import { Home } from './ui/Home.tsx'
+import { LevelPage, Path } from './ui/Path.tsx'
 import { Practice } from './ui/Practice.tsx'
 import { Progress } from './ui/Progress.tsx'
 import { Results } from './ui/Results.tsx'
 import { Scroll } from './ui/Scroll.tsx'
 import { ScrollResults } from './ui/ScrollResults.tsx'
 import { Settings } from './ui/Settings.tsx'
+import { Test } from './ui/Test.tsx'
 import { Theory, TheoryPage } from './ui/Theory.tsx'
 import { Time } from './ui/Time.tsx'
 
@@ -21,8 +24,13 @@ const context = (): Context => {
   const data = getData()
   return { random: Math.random, length: data.length, weight: (m) => data.misses[m] ?? 0, range: pianoRange(data), key: data.sightKey === 'any' ? undefined : data.sightKey }
 }
-const generate = (lesson: Lesson) => lesson.generate(context())
-const practise = (lesson: Lesson) => practiseRepeats(lesson, getData().mistakes, context())
+/** The learning path chooses the key itself. */
+const contextFor = (lesson: Lesson, onPath: boolean): Context => {
+  const ctx = context()
+  return onPath ? { ...ctx, key: pathKey(lesson, ctx.range, ctx.random) } : ctx
+}
+const generate = (lesson: Lesson, onPath = false) => lesson.generate(contextFor(lesson, onPath))
+const practise = (lesson: Lesson, onPath = false) => practiseRepeats(lesson, getData().mistakes, contextFor(lesson, onPath))
 
 function useRoute() {
   const [hash, set] = useState(location.hash)
@@ -40,12 +48,23 @@ export function App() {
   const { current } = useProfiles()
   if (route.page === 'settings') return <Settings onExit={() => go('')} />
   if (route.page === 'time') return <Time onExit={() => go('')} />
-  if (route.page === 'home') return <Home onPick={(g) => go(`group/${g.id}`)} onTheory={() => go('theory')} onSettings={() => go('settings')} />
+  if (route.page === 'home') return <Home onPick={(g) => go(`group/${g.id}`)} onPath={() => go('path')} onTheory={() => go('theory')} onSettings={() => go('settings')} />
   if (route.page === 'theory')
     return route.topic
       ? <TheoryPage topic={route.topic} onExit={() => go('theory')} />
       : <Theory onPick={(t) => go(`theory/${t.id}`)} onExit={() => go('')} />
   if (route.page === 'group') return <LessonGroup group={route.group} />
+  if (route.page === 'path') {
+    const { level } = route
+    return level
+      ? <LevelPage level={level} onLesson={(l) => go(`path/${level.id}/${l.id}`)} onTest={() => go(`path/${level.id}/test`)} onExit={() => go('path')} />
+      : <Path onPick={(l) => go(`path/${l.id}`)} onExit={() => go('')} />
+  }
+  if (route.page === 'test') {
+    const { level } = route
+    return <Test key={`${current} ${level.id}`} level={level} onTime={(lesson, ms) => spendTime(current, lesson, ms)} takeTimeUp={() => takeTimeUp(current)}
+      onLesson={(l) => go(`path/${level.id}/${l.id}`)} onLevel={(l) => go(`path/${l.id}`)} onExit={() => go(`path/${level.id}`)} />
+  }
   const { lesson } = route
   const [toGroup, toProgress] = [() => go(`group/${lesson.group}`), () => go(`progress/${lesson.id}`)]
   if (route.page === 'lesson') {
@@ -55,8 +74,10 @@ export function App() {
         : <LessonGroup group={groups.find((g) => g.id === lesson.group)!} />
     }
     const repeats = !!route.repeats
-    const first = repeats ? practise(lesson) : generate(lesson)
-    if (first) return <Session key={`${current} ${lesson.id} ${repeats}`} player={current} lesson={lesson} first={first} repeats={repeats} onExit={repeats ? toProgress : toGroup} onProgress={toProgress} />
+    const { level } = route
+    const toLevel = () => go(`path/${level!.id}`)
+    const first = repeats ? practise(lesson) : generate(lesson, !!level)
+    if (first) return <Session key={`${current} ${lesson.id} ${repeats} ${level?.id}`} player={current} lesson={lesson} first={first} repeats={repeats} onPath={!!level} onExit={level ? toLevel : repeats ? toProgress : toGroup} onProgress={toProgress} />
     // The piano is too small for it, which the group page says.
     if (!repeats) return <LessonGroup group={groups.find((g) => g.id === lesson.group)!} />
   }
@@ -95,9 +116,11 @@ function ScrollSession({ player, lesson, first, onExit }: { player: string; less
     }} />
 }
 
-interface SessionProps { player: string; lesson: Lesson; first: Exercise; repeats: boolean; onExit: () => void; onProgress: () => void }
+interface SessionProps { player: string; lesson: Lesson; first: Exercise; repeats: boolean;
+  /** Played as part of the learning path. */
+  onPath: boolean; onExit: () => void; onProgress: () => void }
 
-function Session({ player, lesson, first, repeats, onExit, onProgress }: SessionProps) {
+function Session({ player, lesson, first, repeats, onPath, onExit, onProgress }: SessionProps) {
   const [run, setRun] = useState(() => ({ id: 0, review: repeats, exercise: first }))
   const [results, setResults] = useState<Outcome[] | null>(null)
   const [guided, setGuided] = useState(false)
@@ -129,10 +152,11 @@ function Session({ player, lesson, first, repeats, onExit, onProgress }: Session
         }} />
     )
   return (
-    <Results title={title} lesson={lesson} music={run.exercise.key} results={results} guided={guided} review={run.review} timeUp={timeUp} onExit={onExit} onProgress={onProgress}
-      onAgain={() => begin(generate(lesson) ?? first, false)}
+    <Results title={title} lesson={lesson} music={run.exercise.key} results={results} guided={guided} review={run.review} timeUp={timeUp}
+      standing={onPath ? describeStanding(standing(pathRuns(getData(), lesson))) : undefined} onExit={onExit} onProgress={onProgress}
+      onAgain={() => begin(generate(lesson, onPath) ?? first, false)}
       onRepeats={() => {
-        const exercise = practise(lesson)
+        const exercise = practise(lesson, onPath)
         if (exercise) begin(exercise, true)
       }}
       onMissed={() => begin({
