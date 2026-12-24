@@ -13,6 +13,7 @@ const data: Data = {
     'treble:G4': { missed: 3, runs: 2, streak: 1, lessons: ['five-finger'], played: { E4: { times: 3, runs: 2 } } },
     'treble:B3 D4 G4': { label: 'G/B', missed: 1, runs: 1, streak: 0, lessons: ['inversions'], played: {} },
   },
+  streaks: { 'treble:A4': 3, 'bass:F#3': 0 },
   practised: { 'five-finger': 600_000 }, days: { '2026-01-04': { 'five-finger': 240_000 } },
   tests: { 1: { at: 1767600000000, percent: 91, weak: [], passed: 1767600000000 }, 2: { at: 1767610000000, percent: 70, weak: ['alternating'] } },
 }
@@ -71,6 +72,7 @@ test('refuses damaged backups', async () => {
     ...[{ version: 'one' }, { version: -1 }, { theme: 'neon' }, { length: 7 }, { tuningCents: '0' }, { keys: 50 }, { lowest: 49 }, { tempo: 0 }, { beatsPerBar: 2.5 }, { lessons: [] }, { lessons: { a: { best: 101, runs: 1 } } }, { misses: { 60: null } }, { sightKey: 'H' }, { rhythm: 'swing' }, { weeklyGoal: 45 }, { history: { a: [{ at: 1, steps: 2, clean: 1, ms: null, key: 'G#' }] } }, { history: { a: [{ at: 1, steps: 2, clean: 3, ms: null }] } }, { mistakes: { G4: {} } }, { practised: { bass: -1 } }, { days: { today: { bass: 1 } } }, { days: { '2026-01-04': { bass: 'x' } } }]
       .map((change) => ({ ...single, data: { ...single.data, ...change } })),
     ...[undefined, { 0: { at: 1, percent: 90, weak: [] } }, { 1: { at: 1, percent: 90 } }].map((tests) => ({ ...single, data: { ...single.data, version: 6, tests } })),
+    ...[undefined, [], { A4: 1 }, { 'treble:C4 E4': 1 }, { 'treble:A4': 11 }, { 'treble:A4': -1 }].map((streaks) => ({ ...single, data: { ...single.data, version: 7, streaks } })),
   ]
   for (const b of bad) expect(await read(b), JSON.stringify(b)).toMatchObject({ ok: false, message: expect.stringContaining('damaged') })
 })

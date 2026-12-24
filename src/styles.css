@@ -376,6 +376,7 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .parts tbody th { font-weight: 400; }
 .parts [data-weak='true'] > * { color: var(--bad); font-weight: 600; }
 .offer { margin-top: 1rem; }
+.results > .offer { margin: 0 0 1.5rem; }
 .offer:empty { display: none; }
 .offer button { margin-top: 0.5rem; }
 .missed { margin: 0.5rem 0; }

@@ -3,7 +3,7 @@ import type { Lesson } from './music/lessons.ts'
 import type { KeyName } from './music/signatures.ts'
 import type { Everything, Saved } from './backup.ts'
 import { addTime } from './practice-time.ts'
-import { MOST_RUNS, percent, recordMistakes, summarize, type Outcome } from './progress.ts'
+import { MOST_RUNS, percent, recordMistakes, recordStreaks, summarize, type Outcome } from './progress.ts'
 import { shiftBackup } from './reminder.ts'
 import { defaults, isRecord, isUnused, noProgress, readData, readProfile, split, tidyName, totalRuns, VERSION, type Data, type Device, type Profile } from './data.ts'
 
@@ -103,6 +103,8 @@ function set(next: Data) {
 
 export function update(change: Partial<Data>) {
   const next = { ...data, ...change }
+  // Streaks earned with other labels showing, or none, say nothing about whether these are still needed.
+  if (next.references !== data.references || next.showReferences !== data.showReferences) next.streaks = {}
   const isShared = (k: string) => Object.hasOwn(split(defaults).device, k)
   set(next)
   // Private browsing can refuse to save. Keep going without it.
@@ -320,7 +322,7 @@ export function recordRun(lesson: Pick<Lesson, 'id' | 'clef'>, outcomes: Outcome
   // With help, a right answer doesn't prove the note was read, so only keep the misses.
   for (const { step, clean } of outcomes.filter((o) => !o.helped || !o.clean))
     for (const { midi: m } of step.notes) misses[m] = clean ? (misses[m] ?? 0) * 0.6 : Math.min(4, (misses[m] ?? 0) + 1.5)
-  const next: Partial<Data> = { misses, mistakes: recordMistakes(data.mistakes, lesson, outcomes) }
+  const next: Partial<Data> = { misses, mistakes: recordMistakes(data.mistakes, lesson, outcomes), streaks: recordStreaks(data.streaks, lesson, outcomes, counts) }
   if (counts) {
     const { id } = lesson
     const run = summarize(outcomes, now, key)

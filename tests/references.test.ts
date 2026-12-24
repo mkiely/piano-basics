@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { defaults, readData } from '../src/data.ts'
 import type { Clef, Step } from '../src/music/lessons.ts'
-import { addLabel, allReferences, CHOICES, givenAway, isReferences, isSame, references, SETS, STAVES, suggestReference, USUAL } from '../src/music/references.ts'
+import { addLabel, allReferences, CHOICES, givenAway, isReferences, isSame, references, SETS, STAVES, suggestReference, suggestRemoval, USUAL } from '../src/music/references.ts'
 import { fullName, note, position } from '../src/music/theory.ts'
-import { recordMistakes, repeated, type Mistakes, type Outcome } from '../src/progress.ts'
+import { recordMistakes, repeated, type Mistakes, type Outcome, type Streaks } from '../src/progress.ts'
 import { ledgerLines, staffLayout } from '../src/ui/staff-layout.ts'
 
 const names = (...args: Parameters<typeof references>) => references(...args).map(fullName)
@@ -103,6 +103,49 @@ test('makes room for a suggestion', () => {
 test('chords are left out, since they do not say which note was misread', () => {
   expect(suggestReference(missedOften('treble', ['C4', 'E4']), false, USUAL)).toBeNull()
   expect(suggestReference(missedOften('grand', ['C3', 'E4'], ['B3']), true, { treble: [], bass: [] })).toMatchObject({ missed: 'B3', from: 'C4' })
+})
+
+const steady = (staff: string, names: string, runs = 3): Streaks => Object.fromEntries(names.split(' ').map((n) => [`${staff}:${n}`, runs]))
+test('suggests removing a label once the notes around it are read well', () => {
+  const streaks = steady('treble', 'E4 F4 A4')
+  expect(suggestRemoval('treble', streaks, [], true, USUAL)).toEqual({ label: 'G4', staff: 'treble', change: { references: { ...USUAL, treble: ['C4', 'C5', 'G5'] } } })
+  expect(suggestRemoval('treble', streaks, [], false, USUAL)).toBeNull()
+  // It isn't shown in these.
+  expect(suggestRemoval('bass', streaks, [], true, USUAL)).toBeNull()
+  expect(suggestRemoval('grand', steady('treble', 'C4 D4 E4'), [], true, { treble: ['B3', 'G5'], bass: [] })).toBeNull()
+})
+test('a label stays without enough notes read well around it', () => {
+  const chosen = { treble: ['G4'], bass: ['C3'] }
+  const good = steady('treble', 'E4 F4 A4')
+  const removal = (streaks: Streaks) => suggestRemoval('treble', streaks, [], true, chosen)
+  expect(removal(good)).not.toBeNull()
+  // Neither the label itself, the same line twice, a note too far away nor the other staff adds anything.
+  for (const other of [steady('treble', 'G4'), steady('treble', 'F#4'), steady('treble', 'D5'), steady('bass', 'E4')])
+    expect(removal({ ...steady('treble', 'F4 A4'), ...other })).toBeNull()
+  expect(removal({ ...good, ...steady('treble', 'B4', 2) })).toBeNull()
+  expect(removal({ ...good, ...steady('treble', 'F#4', 0) })).toBeNull()
+  expect(removal({ ...good, ...steady('treble', 'D5', 0) })).not.toBeNull()
+})
+test('a label stays near a repeated mistake, so it is never asked back at once', () => {
+  const chosen = { treble: ['G4'], bass: ['C3'] }
+  const streaks = steady('treble', 'E4 F4 A4')
+  for (const name of ['A4', 'G4', 'C5']) expect(suggestRemoval('treble', streaks, missedOften('treble', [name]), true, chosen), name).toBeNull()
+  const far = missedOften('treble', ['C4'])
+  const { change } = suggestRemoval('treble', streaks, far, true, { ...chosen, treble: ['D4', 'G4'] })!
+  expect(change).toEqual({ references: { treble: ['D4'], bass: ['C3'] } })
+  expect(suggestReference(far, true, { treble: ['D4'], bass: ['C3'] })).toBeNull()
+})
+test('middle C between both staves goes from both, once both are read well', () => {
+  const [above, below] = [steady('treble', 'D4 E4 F4'), steady('bass', 'G3 A3 B3')]
+  // The notes above it are also around G4.
+  expect(suggestRemoval('grand', above, [], true, USUAL)).toMatchObject({ label: 'G4' })
+  expect(suggestRemoval('grand', { ...above, ...below }, [], true, USUAL)).toEqual({
+    label: 'C4', staff: null, change: { references: { treble: ['G4', 'C5', 'G5'], bass: ['F2', 'C3', 'F3'] } },
+  })
+  expect(suggestRemoval('grand', { ...above, ...below }, [], true, { treble: [], bass: ['F2', 'C4'] })).toMatchObject({ staff: null, change: { references: { treble: [], bass: ['F2'] } } })
+})
+test('removing the last label turns them off instead', () => {
+  expect(suggestRemoval('treble', steady('treble', 'E4 F4 A4'), [], true, { treble: ['G4'], bass: [] })).toEqual({ label: 'G4', staff: 'treble', change: { showReferences: false } })
 })
 
 test('labels off the staff get ledger lines, and room', () => {

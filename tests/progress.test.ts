@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest'
 import { lessons, type Step } from '../src/music/lessons.ts'
 import { chord, note } from '../src/music/theory.ts'
 import {
-  accuracyTrend, describeRepeat, describeTrends, howFar, missed, mistakeKey, practiseRepeats, recordMistakes, repeated, slowest, smooth, speedTrend,
-  StepClock, summarize, type Mistakes, type Outcome, type Run,
+  accuracyTrend, describeRepeat, describeTrends, howFar, missed, mistakeKey, practiseRepeats, recordMistakes, recordStreaks, repeated, slowest, smooth, speedTrend,
+  MOST_STREAK, StepClock, summarize, type Mistakes, type Outcome, type Run, type Streaks,
 } from '../src/progress.ts'
 import { timeTicks } from '../src/ui/Progress.tsx'
 import { rng } from './piano.ts'
@@ -101,6 +101,29 @@ describe('repeated mistakes', () => {
     const g = wrong(chord(note('G3'), 'major', 1), 'C4')
     expect(texts(after([g, g], [g]))).toEqual(['You often miss G/B (B3 D4 G4)'])
     expect(repeated(after([g, g], [g]), 'bass')).toEqual([])
+  })
+})
+
+describe('streaks of runs in which a note was read right', () => {
+  const record = (outcomes: Outcome[], old: Streaks = {}, counts = true) => recordStreaks(old, treble, outcomes, counts)
+  const good = right(step('A4'))
+  test('go up once a run, to a limit', () => {
+    expect(record([good, good])).toEqual({ 'treble:A4': 1 })
+    expect(record([good], { 'treble:A4': 2, 'treble:B4': 1 })).toEqual({ 'treble:A4': 3, 'treble:B4': 1 })
+    expect(record([good], { 'treble:A4': MOST_STREAK })).toEqual({ 'treble:A4': MOST_STREAK })
+  })
+  test('start again after a miss anywhere in the run', () => {
+    for (const miss of [wrong(step('A4'), 'B4'), right(step('A4'), { clean: false, helped: true })])
+      for (const run of [[good, miss], [miss, good]]) expect(record(run, { 'treble:A4': 2 })).toEqual({ 'treble:A4': 0 })
+  })
+  test('ignore right answers with help, and chords', () => {
+    const helped = right(step('A4'), { helped: true })
+    expect(record([helped])).toEqual({})
+    expect(record([helped], { 'treble:A4': 2 })).toEqual({ 'treble:A4': 2 })
+    expect(record([right(step('A4', 'C5')), wrong(step('A4', 'C5'))], { 'treble:A4': 2 })).toEqual({ 'treble:A4': 2 })
+  })
+  test('only lose by runs that do not count', () => {
+    expect(record([good, wrong(step('B4'))], { 'treble:A4': 2, 'treble:B4': 2 }, false)).toEqual({ 'treble:A4': 2, 'treble:B4': 0 })
   })
 })
 

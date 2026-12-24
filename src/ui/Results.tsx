@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Lesson } from '../music/lessons.ts'
-import { suggestReference } from '../music/references.ts'
+import { suggestReference, suggestRemoval } from '../music/references.ts'
 import { keyTitle, type KeyName } from '../music/signatures.ts'
 import { describeRepeat, describeSignatureMiss, describeTrends, missed, repeated, seconds, signatureMisses, slowest, stepName, typicalTime, unitOf, type Outcome } from '../progress.ts'
 import { update, useData } from '../store.ts'
@@ -37,6 +37,10 @@ export function Results({ title, lesson, music, results, guided, review, timeUp,
   const [labelled, setLabelled] = useState('')
   const label = labelled ? null : suggestReference(repeats, data.showReferences, data.references)
   const adds = label && label.chosen !== data.references
+  const [answered, setAnswered] = useState('')
+  // Never offer to add and remove at once.
+  const spare = label || labelled || answered ? null : suggestRemoval(lesson.clef, data.streaks, repeated(data.mistakes), data.showReferences, data.references)
+  const where = spare?.staff ? ` on the ${spare.staff} staff` : ''
   const counted = !guided && !review
   return (
     <main className="results">
@@ -74,6 +78,25 @@ export function Results({ title, lesson, music, results, guided, review, timeUp,
           <p className="offer" role="status">{labelled}</p>
         </section>
       )}
+      {spare && (
+        <section>
+          <h2>Reference notes</h2>
+          <p>You read the notes around {spare.label}{where} well now. Try without its label?</p>
+          <div className="actions">
+            <button onClick={() => {
+              update(spare.change)
+              setAnswered('references' in spare.change ? `${spare.label} is no longer labelled${where}. You can put it back in Settings.`
+                : 'That was the last label, so reference notes are off. You can turn them on again in Settings.')
+            }}>Remove the {spare.label} label</button>
+            <button onClick={() => {
+              // Asking again takes as many good runs as the first time.
+              update({ streaks: {} })
+              setAnswered(`${spare.label} stays labelled.`)
+            }}>Keep it</button>
+          </div>
+        </section>
+      )}
+      <p className="offer" role="status">{answered}</p>
       {slow.length > 0 && (
         <section>
           <h2>Slowest changes</h2>
