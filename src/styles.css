@@ -457,6 +457,12 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.75rem 1.5rem; margin: 0.75rem 0; }
 .time { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.5rem 1.5rem; align-items: center; }
 
+/* The staff and VexFlow set sizes in pixels on the elements. Here the wrapper's width decides instead. */
+.named-notes { --unit: 1.4px; max-width: 100%; }
+.named-notes .staff, .named-notes svg { width: 100% !important; height: auto !important; }
+.staves figure { min-width: 0; margin: 0; }
+.staves figcaption { color: var(--muted); font-size: 0.875rem; }
+
 /* Black on white, whatever the theme. Margins leave the paper size to the player, so both A4 and US Letter work. */
 @page { margin: 15mm; }
 @media print {
@@ -487,7 +493,11 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
   .theory section { margin-top: 1rem; }
   .halves > div > span + span { height: 1.125rem; }
   .bars, .time { grid-template-columns: 1fr 1fr; }
-  .bar-example, .values tr, .halves { break-inside: avoid; }
+  .bar-example, .values tr, .halves, .staves figure, .named-notes { break-inside: avoid; }
+  /* Four across, or the page about the staff needs a second sheet. */
+  .staves { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem 1rem; }
+  .named-notes { --unit: 0.185mm; }
+  .time .named-notes { --unit: 0.22mm; }
   .theory .alphabet li { font-size: 2.75rem; }
   .theory section + .sheet-each { margin-top: 0; break-before: page; }
 }

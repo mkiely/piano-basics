@@ -54,6 +54,7 @@ same detector the microphone uses. This is left out of production builds.
 - `src/music/references.ts`: the few notes labelled on the staff to count the others from, which ones a player may choose, ready-made sets, and when to suggest one. `src/ui/ReferencePicker.tsx` is the picker in Settings
 - `src/music/topics.ts`: the list of theory pages; `src/ui/Theory.tsx` has their content
 - `src/music/keys.ts`: key names, black key groups and key positions, drawn by `src/ui/KeyDiagram.tsx` with a label on any key
+- `src/music/staves.ts`: the notes drawn on the theory page about the staff
 - `src/music/rhythm.ts`: note lengths and the example bars on the theory pages, drawn by `src/ui/Rhythm.tsx`
 - `src/progress.ts`: what a run shows: step times, how far off wrong notes were, repeated mistakes and trends
 - `src/route.ts`: the app's addresses, and which pages an update may reload

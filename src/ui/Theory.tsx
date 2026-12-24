@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react'
+import type { Clef } from '../music/lessons.ts'
 import { topics, type Topic } from '../music/topics.ts'
 import { blackGroups, keyNames, keysBetween, spokenKey } from '../music/keys.ts'
-import { alphabetFrom, isBlack, note } from '../music/theory.ts'
+import { LANDMARKS, LEDGER, LINES_AND_SPACES, type StaffExample } from '../music/staves.ts'
+import { alphabetFrom, fullName, isBlack, note, type Note } from '../music/theory.ts'
 import { COUNTING, DOTS, TIMES, VALUES } from '../music/rhythm.ts'
 import { Card } from './Card.tsx'
 import { CircleOfFifths } from './CircleOfFifths.tsx'
 import { KeyDiagram } from './KeyDiagram.tsx'
 import { BarExample, Symbol } from './Rhythm.tsx'
+import { Staff } from './Staff.tsx'
+import { staffLayout } from './staff-layout.ts'
 import { Timer } from './Timer.tsx'
 
 /** The list of theory pages. */
@@ -122,6 +126,62 @@ const KeyboardMap = () => (
   </>
 )
 
+/** Notes with their names above. Drawn `width` staff units wide, then scaled by CSS, so it prints the same whatever the screen. */
+function NamedNotes({ clef, notes, width }: { clef: Clef; notes: Note[]; width: number }) {
+  const steps = notes.map((n) => ({ notes: [n] }))
+  const layout = staffLayout(clef, steps, true)
+  return (
+    <div className="named-notes" style={{ width: `calc(${width} * var(--unit))`, aspectRatio: `${width} / ${layout.height}` }}>
+      <Staff clef={clef} music="C" steps={steps} names layout={layout} width={width}
+        label={`${clef === 'grand' ? 'Both staves' : `The ${clef} staff`}, left to right: ${notes.map(fullName).join(', ')}`} />
+    </div>
+  )
+}
+const StaffExamples = ({ examples, width }: { examples: StaffExample[]; width: number }) => (
+  <div className="bars staves">
+    {examples.map(({ staff, caption, notes }) => (
+      <figure key={caption}><figcaption>{caption}</figcaption><NamedNotes clef={staff} notes={notes} width={width} /></figure>
+    ))}
+  </div>
+)
+
+const TheStaff = () => (
+  <>
+    <section>
+      <p>A staff is five lines and the four spaces between them. The clef at the start tells you which notes they are. The number after a letter is the octave, which goes up by one at each C.</p>
+      <ul>
+        <li><strong>Treble clef:</strong> its curl goes around the line for G4, the second from the bottom.</li>
+        <li><strong>Bass clef:</strong> its two dots sit either side of the line for F3, the second from the top.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Lines and spaces</h2>
+      <p>Going up, lines and spaces take turns, and each one is the next letter.</p>
+      <StaffExamples examples={LINES_AND_SPACES} width={222} />
+    </section>
+    <section>
+      <h2>Middle C and ledger lines</h2>
+      <p>Ledger lines are short lines that carry on past the staff. Middle C (C4) is one ledger line below the treble staff, or one above the bass staff. Both are the same key on the piano.</p>
+      <StaffExamples examples={LEDGER} width={180} />
+    </section>
+    <section>
+      <div className="time">
+        <div>
+          <h2>Landmark notes</h2>
+          <p>Learn these first, then count to other notes from the nearest one.</p>
+          <ul>
+            <li><strong>Clef lines:</strong> G4 and F3.</li>
+            <li><strong>Every C:</strong> middle C, and the one inside each staff, C5 and C3.</li>
+            <li><strong>Just outside:</strong> G5 on top of the treble staff, and F2 under the bass staff.</li>
+          </ul>
+        </div>
+        <NamedNotes clef="grand" notes={LANDMARKS} width={340} />
+      </div>
+      <p><strong>A step</strong> goes from a line to the next space, or a space to the next line: one letter. <strong>A skip</strong> goes from line to line or space to space and misses out a letter. From G4, a step up is A4 and a skip up is B4.</p>
+    </section>
+  </>
+)
+
 const Circle = () => (
   <>
     <CircleOfFifths />
@@ -208,5 +268,5 @@ const TimeSignatures = () => (
 )
 
 const CONTENT: Record<Topic['id'], () => ReactNode> = {
-  alphabet: Alphabet, 'keyboard-map': KeyboardMap, 'circle-of-fifths': Circle, 'note-values': NoteValues, 'time-signatures': TimeSignatures,
+  alphabet: Alphabet, 'keyboard-map': KeyboardMap, staff: TheStaff, 'circle-of-fifths': Circle, 'note-values': NoteValues, 'time-signatures': TimeSignatures,
 }
