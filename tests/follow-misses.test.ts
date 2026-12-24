@@ -22,7 +22,7 @@ test('after a reset it listens again from the step it is given', () => {
   const due = (i: number) => ({ notes: [steps[i].notes[0].midi], at: i })
   const run = (from: number, to: number) => {
     const missed: number[] = []
-    for (let t = from; t < to; t += 0.05) missed.push(...follower.process(quiet, t, steps.length, due, 1).missed)
+    for (let t = from; t < to; t += 0.05) missed.push(...follower.process(quiet, t, steps.length, due).missed)
     return missed
   }
   expect(run(0, 3)).toEqual([0, 1, 2])

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { lessons, sample, type Group as LessonGroup, type Lesson } from '../music/lessons.ts'
+import { RHYTHMS, type Rhythm } from '../music/pace.ts'
 import { keyTitle, SIGHT_KEYS, signatureTitle } from '../music/signatures.ts'
 import { fromMidi, fullName } from '../music/theory.ts'
 import type { Data } from '../data.ts'
@@ -40,6 +41,13 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
           <option value="scroll">Scroll at a tempo</option>
         </select>
       </label>
+      {data.scrolling && (
+        <label className="key-choice">Rhythm
+          <select value={data.rhythm} onChange={(e) => update({ rhythm: e.target.value as Rhythm })}>
+            {Object.entries(RHYTHMS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+      )}
       <ul className="list">
         {items.map(({ lesson, exercise }) => {
           const best = data.lessons[lesson.id]?.best

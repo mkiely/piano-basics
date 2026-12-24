@@ -13,7 +13,7 @@ export interface Due { notes: number[]; hold?: number[]; at: number }
 interface Listener { index: number; detector: Detector }
 
 /**
- * Listens for steps that go by at a steady pace, whether or not they are played.
+ * Listens for steps that go by in time, evenly or not, whether or not they are played.
  *
  * A single detector can't do this: it ignores sound for a moment after each change of target, and is sure of a note only
  * some time after it was struck, when the next one may already be due. So each step has a listener of its own, and
@@ -42,12 +42,13 @@ export class Follower {
     return (this.spare[0] ?? this.active[0].detector).size
   }
 
-  /** `gap` is the time between steps in seconds. Gives the steps heard, and the ones whose time has run out. */
-  process(samples: Float32Array, now: number, steps: number, due: (index: number) => Due, gap: number): { heard: number[]; missed: number[] } {
-    const lead = Math.min(LEAD, gap * 0.5)
+  /** Gives the steps heard, and the ones whose time has run out. */
+  process(samples: Float32Array, now: number, steps: number, due: (index: number) => Due): { heard: number[]; missed: number[] } {
+    /** Up to half the time between a step and the one before it. */
+    const within = (most: number, index: number) => (index > 0 && index < steps ? Math.min(most, (due(index).at - due(index - 1).at) / 2) : most)
     const heard: number[] = []
     const missed: number[] = []
-    while (this.next < steps && due(this.next).at - lead <= now) {
+    while (this.next < steps && due(this.next).at - within(LEAD, this.next) <= now) {
       const index = this.next++
       const detector = this.spare.pop() ?? this.create()
       const { notes, hold } = due(index)
@@ -56,7 +57,7 @@ export class Follower {
     }
     this.active = this.active.filter(({ index, detector }) => {
       const { correct } = detector.process(samples, now * 1000)
-      const over = now > due(index).at + Math.min(LATE, gap * 0.5) + CONFIRM
+      const over = now > due(index).at + within(LATE, index + 1) + CONFIRM
       if (correct) heard.push(index)
       else if (over) missed.push(index)
       else return true
