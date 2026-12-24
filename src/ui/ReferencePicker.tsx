@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addLabel, CHOICES, isUsual, MOST, STAVES, USUAL, type StaffName } from '../music/references.ts'
+import { addLabel, CHOICES, isSame, MOST, SETS, STAVES, type StaffName } from '../music/references.ts'
 import { note, position } from '../music/theory.ts'
 import { update, useData } from '../store.ts'
 import { ledgerLines, OUTER } from './staff-layout.ts'
@@ -32,6 +32,14 @@ export function ReferencePicker() {
   }
   return (
     <div className="picker">
+      <div className="sets" role="group" aria-label="Ready-made sets">
+        {SETS.map(({ name, labels }) => (
+          <button key={name} aria-pressed={isSame(chosen, labels)} onClick={() => {
+            update({ references: labels })
+            setNews(`Labelled: ${[...new Set([...labels.bass, ...labels.treble])].join(', ')}.`)
+          }}>{name}</button>
+        ))}
+      </div>
       <p>Tap a note to label it, or a label to remove it. Up to {MOST} on each staff.</p>
       {STAVES.map((staff) => {
         const { top, height } = LAYOUTS[staff]
@@ -59,10 +67,7 @@ export function ReferencePicker() {
           </div>
         )
       })}
-      <div className="row">
-        <span role="status">{news}</span>
-        <button disabled={isUsual(chosen)} onClick={() => { update({ references: USUAL }); setNews('Back to the usual notes.') }}>Reset</button>
-      </div>
+      <p className="row" role="status">{news}</p>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 /** What a run says about the player: speed, mistakes, and how both change over time. No browser APIs here. */
 import type { Clef, Context, Exercise, Lesson, Step } from './music/lessons.ts'
+import { dayOf, type Days } from './practice-time.ts'
 import { SIGHT_KEYS, signature, type KeyName } from './music/signatures.ts'
 import { fullName, isBlack, note, pitchName, position, type Note } from './music/theory.ts'
 
@@ -157,6 +158,39 @@ export function describeTrends(runs: Run[]): { accuracy?: string; speed?: string
 /** The typical value of the runs up to each one, which shows a trend through the ups and downs. */
 export const smooth = (values: (number | null)[], over = 5) =>
   values.map((v, i) => (v === null ? null : median(values.slice(Math.max(0, i - over + 1), i + 1).filter((x) => x !== null))))
+
+/** What one lesson got out of a day. */
+export interface DayReport {
+  id: string
+  /** Time practised, including runs left early. */
+  ms: number
+  /** Runs that count. */
+  runs: number
+  /** The best of them, in percent. */
+  best: number | null
+  /** The best before that day, when it is lower. */
+  beaten: number | null
+  /** The key of the best run, for lessons with a choice. */
+  key?: KeyName
+}
+/** What a day's practice covered, the most time first. */
+export function dayReport({ days, history, lessons }: { days: Days; history: Record<string, Run[]>; lessons: Record<string, { runs: number }> }, now: Date): DayReport[] {
+  const day = dayOf(now)
+  const that = (r: Run) => dayOf(new Date(r.at)) === day
+  const ids = new Set([...Object.keys(days[day] ?? {}), ...Object.keys(history).filter((id) => history[id].some(that))])
+  return [...ids].map((id): DayReport => {
+    const all = history[id] ?? []
+    const runs = all.filter(that)
+    const top = runs.reduce<Run | null>((a, b) => (a && percent(a) >= percent(b) ? a : b), null)
+    // A run in another key is no comparison.
+    const before = all.filter((r) => !that(r) && r.at < now.getTime() && r.key === top?.key).map(percent)
+    // Runs from before charts, or beyond the most that are kept, may have been better.
+    const complete = (lessons[id]?.runs ?? 0) <= all.length
+    const best = top && percent(top)
+    const beaten = best !== null && before.length && complete && Math.max(...before) < best ? Math.max(...before) : null
+    return { id, ms: days[day]?.[id] ?? 0, runs: runs.length, best, beaten, ...(top?.key && { key: top.key }) }
+  }).sort((a, b) => b.ms - a.ms)
+}
 
 // ---- Mistakes that keep happening
 

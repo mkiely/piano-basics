@@ -36,7 +36,13 @@ export const isReferences = (v: unknown): v is References =>
     const names: unknown = (v as Record<string, unknown>)[staff]
     return Array.isArray(names) && names.length <= MOST && names.every((n, i) => CHOICES[staff].includes(n) && (!i || at(n) - at(names[i - 1]) >= APART))
   })
-export const isUsual = (chosen: References) => STAVES.every((s) => chosen[s].join() === USUAL[s].join())
+/** Ready-made choices to start from, the most labels first. */
+export const SETS: { name: string; labels: References }[] = [
+  { name: 'Usual', labels: USUAL },
+  { name: 'Only C', labels: { treble: ['C4', 'C5', 'C6'], bass: ['C2', 'C3', 'C4'] } },
+  { name: 'Clef lines', labels: { treble: ['G4'], bass: ['F3'] } },
+]
+export const isSame = (a: References, b: References) => STAVES.every((s) => a[s].join() === b[s].join())
 
 /** Add a label, in place of any it would overlap. Null when the staff has no room for another. */
 export function addLabel(names: string[], name: string): { names: string[]; replaced: string[] } | null {

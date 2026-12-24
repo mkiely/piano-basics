@@ -50,14 +50,14 @@ same detector the microphone uses. This is left out of production builds.
 - `src/music/pace.ts`: note lengths, count-in and top tempos of lessons that scroll. `src/music/score.ts` turns them into notes, rests and ties that fill each bar. `src/ui/Scroll.tsx` is their screen, and `src/ui/ScrollNotes.tsx` draws the moving notes
 - `src/music/signatures.ts`: the sharps and flats of every key, and the keys offered for sight reading
 - `src/music/fingering.ts`: the usual fingers for scales and chords, shown on the keys in lessons that have them
-- `src/music/references.ts`: the few notes labelled on the staff to count the others from, which ones a player may choose, and when to suggest one. `src/ui/ReferencePicker.tsx` is the picker in Settings
+- `src/music/references.ts`: the few notes labelled on the staff to count the others from, which ones a player may choose, ready-made sets, and when to suggest one. `src/ui/ReferencePicker.tsx` is the picker in Settings
 - `src/music/topics.ts`: the list of theory pages; `src/ui/Theory.tsx` has their content
 - `src/music/keys.ts`: key names, black key groups and key positions, drawn by `src/ui/KeyDiagram.tsx` with a label on any key
 - `src/music/rhythm.ts`: note lengths and the example bars on the theory pages, drawn by `src/ui/Rhythm.tsx`
 - `src/progress.ts`: what a run shows: step times, how far off wrong notes were, repeated mistakes and trends
 - `src/route.ts`: the app's addresses, and which pages an update may reload
 - `src/piano.ts`: keyboard sizes and the range of keys the player has
-- `src/practice-time.ts`: counts time really spent playing, by day and lesson; `src/timer.ts`: the time a player set out to practise. `src/ui/Timer.tsx` shows both in every header, and `src/ui/Time.tsx` has the totals
+- `src/practice-time.ts`: counts time really spent playing, by day and lesson; `src/timer.ts`: the time a player set out to practise. `src/ui/Timer.tsx` shows both in every header, and `src/ui/Time.tsx` has the weekly goal, what today covered and the totals
 - `src/data.ts`: what is saved, its version, and how it is checked when loaded
 - `src/store.ts`: saving and loading, for the device and for each player's profile; `src/ui/Profiles.tsx` manages them, and `src/ui/Welcome.tsx` asks a new player for a name
 - `src/backup.ts` and `src/reminder.ts`: backup files and when to suggest one. A file holds every profile

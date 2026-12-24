@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { defaults, readData } from '../src/data.ts'
 import type { Clef, Step } from '../src/music/lessons.ts'
-import { addLabel, allReferences, CHOICES, givenAway, isReferences, references, STAVES, suggestReference, USUAL } from '../src/music/references.ts'
+import { addLabel, allReferences, CHOICES, givenAway, isReferences, isSame, references, SETS, STAVES, suggestReference, USUAL } from '../src/music/references.ts'
 import { fullName, note, position } from '../src/music/theory.ts'
 import { recordMistakes, repeated, type Mistakes, type Outcome } from '../src/progress.ts'
 import { ledgerLines, staffLayout } from '../src/ui/staff-layout.ts'
@@ -85,6 +85,10 @@ test('with a label already near, suggests only turning them on', () => {
   const off = suggestReference(missedOften('treble', ['A4']), false, USUAL)!
   expect(off).toMatchObject({ from: 'G4' })
   expect(off.chosen).toBe(USUAL)
+})
+test('ready-made sets are choices the picker accepts, and all different', () => {
+  for (const { name, labels } of SETS) expect(isReferences(labels), name).toBe(true)
+  expect(SETS.map((a) => SETS.filter((b) => isSame(a.labels, b.labels)).length)).toEqual(SETS.map(() => 1))
 })
 test('never labels another note that is often missed', () => {
   const none = { treble: [], bass: [] }
