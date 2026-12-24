@@ -11,6 +11,8 @@ import { Home } from './ui/Home.tsx'
 import { Practice } from './ui/Practice.tsx'
 import { Progress } from './ui/Progress.tsx'
 import { Results } from './ui/Results.tsx'
+import { Scroll } from './ui/Scroll.tsx'
+import { ScrollResults } from './ui/ScrollResults.tsx'
 import { Settings } from './ui/Settings.tsx'
 import { Theory, TheoryPage } from './ui/Theory.tsx'
 import { Time } from './ui/Time.tsx'
@@ -47,6 +49,11 @@ export function App() {
   const { lesson } = route
   const [toGroup, toProgress] = [() => go(`group/${lesson.group}`), () => go(`progress/${lesson.id}`)]
   if (route.page === 'lesson') {
+    if (route.scroll) {
+      const music = generate(lesson)
+      return music ? <ScrollSession key={`${current} ${lesson.id} scroll`} player={current} lesson={lesson} first={music} onExit={toGroup} />
+        : <LessonGroup group={groups.find((g) => g.id === lesson.group)!} />
+    }
     const repeats = !!route.repeats
     const first = repeats ? practise(lesson) : generate(lesson)
     if (first) return <Session key={`${current} ${lesson.id} ${repeats}`} player={current} lesson={lesson} first={first} repeats={repeats} onExit={repeats ? toProgress : toGroup} onProgress={toProgress} />
@@ -57,7 +64,36 @@ export function App() {
 }
 
 const LessonGroup = ({ group }: { group: GroupInfo }) =>
-  <Group group={group} onPick={(l) => go(l.id)} onProgress={(l) => go(`progress/${l.id}`)} onExit={() => go('')} />
+  <Group group={group} onPick={(l) => go(getData().scrolling ? `${l.id}/scroll` : l.id)} onProgress={(l) => go(`progress/${l.id}`)} onExit={() => go('')} />
+
+const titleOf = (lesson: Lesson, { key }: Exercise) => (lesson.keyed ? `${lesson.name}: ${keyTitle(key)}` : lesson.name)
+/** Save practice time, unless this player's profile has just been deleted in another window. */
+const spendTime = (player: string, lesson: Lesson, ms: number) => {
+  if (player !== currentProfile()) return
+  recordPractice(lesson.id, ms)
+  runTimer(player, ms)
+}
+/** The minutes that were set, if the practice timer has run out. It is then cleared. */
+function takeTimeUp(player: string): number | null {
+  const timer = getTimer(player)
+  if (!timer || millisecondsLeft(timer) !== 0) return null
+  stopTimer()
+  return timer.minutes
+}
+
+function ScrollSession({ player, lesson, first, onExit }: { player: string; lesson: Lesson; first: Exercise; onExit: () => void }) {
+  const [run, setRun] = useState({ id: 0, exercise: first })
+  const [done, setDone] = useState<{ heard: boolean[]; timeUp: number | null } | null>(null)
+  const title = titleOf(lesson, run.exercise)
+  if (!done)
+    return <Scroll key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} onTime={(ms) => spendTime(player, lesson, ms)} onExit={onExit}
+      onDone={(heard) => setDone({ heard, timeUp: takeTimeUp(player) })} />
+  return <ScrollResults title={title} steps={run.exercise.steps} {...done} onExit={onExit}
+    onAgain={() => {
+      setDone(null)
+      setRun(({ id }) => ({ id: id + 1, exercise: generate(lesson) ?? first }))
+    }} />
+}
 
 interface SessionProps { player: string; lesson: Lesson; first: Exercise; repeats: boolean; onExit: () => void; onProgress: () => void }
 
@@ -67,13 +103,8 @@ function Session({ player, lesson, first, repeats, onExit, onProgress }: Session
   const [guided, setGuided] = useState(false)
   /** The minutes that were set, once a lesson ends with the time up. */
   const [timeUp, setTimeUp] = useState<number | null>(null)
-  const spend = (ms: number) => {
-    // This player's profile may have just been deleted in another window.
-    if (player !== currentProfile()) return
-    recordPractice(lesson.id, ms)
-    runTimer(player, ms)
-  }
-  const title = lesson.keyed ? `${lesson.name}: ${keyTitle(run.exercise.key)}` : lesson.name
+  const spend = (ms: number) => spendTime(player, lesson, ms)
+  const title = titleOf(lesson, run.exercise)
   const begin = (exercise: Exercise, review: boolean) => {
     setResults(null)
     setRun((r) => ({ id: r.id + 1, review, exercise }))
@@ -94,10 +125,7 @@ function Session({ player, lesson, first, repeats, onExit, onProgress }: Session
           keepStorage()
           setResults(r)
           setGuided(guided)
-          const now = getTimer(player)
-          const up = !!now && millisecondsLeft(now) === 0
-          setTimeUp(up ? now.minutes : null)
-          if (up) stopTimer()
+          setTimeUp(takeTimeUp(player))
         }} />
     )
   return (

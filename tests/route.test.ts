@@ -9,6 +9,7 @@ test('finds every group and lesson by address', () => {
   for (const lesson of lessons) {
     expect(parseRoute(`#/progress/${lesson.id}`)).toEqual({ page: 'progress', lesson })
     expect(parseRoute(`#/${lesson.id}/repeats`)).toEqual({ page: 'lesson', lesson, repeats: true })
+    expect(parseRoute(`#/${lesson.id}/scroll`)).toEqual({ page: 'lesson', lesson, scroll: true })
   }
   for (const topic of topics) expect(parseRoute(`#/theory/${topic.id}`)).toEqual({ page: 'theory', topic })
   expect(parseRoute('#/theory')).toEqual({ page: 'theory' })
@@ -24,5 +25,5 @@ test('every group has lessons', () => {
 test('updates may reload the menus, but not a lesson or the settings', () => {
   const reloads = (hash: string) => canReload(parseRoute(hash))
   expect(['#/', '#/group/chords', '#/theory', '#/theory/alphabet', '#/progress/bass', '#/time'].map(reloads)).toEqual([true, true, true, true, true, true])
-  expect(['#/first-notes', '#/first-notes/repeats', '#/settings'].map(reloads)).toEqual([false, false, false])
+  expect(['#/first-notes', '#/first-notes/repeats', '#/first-notes/scroll', '#/settings'].map(reloads)).toEqual([false, false, false, false])
 })

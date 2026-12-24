@@ -191,6 +191,17 @@ progress::-moz-progress-bar { background: var(--felt); }
 .practice .meter { grid-area: meter; width: 100%; max-width: none; margin-top: 0.5rem; }
 .sheet { grid-area: sheet; display: grid; align-items: center; min-height: 0; padding: 0.25rem 0.5rem; overflow: hidden; background: var(--sheet); border-radius: 8px; }
 .sheet > * { min-width: 0; }
+/* Music that scrolls: the line and the staff stand still, and only the notes move. */
+.scroll { position: relative; overflow: hidden; }
+.scroll > .staff { position: relative; }
+/* Thin, so that there is one clear moment to play. It doesn't flash: the beat is in the tempo button. */
+.now-line { position: absolute; top: 0; bottom: 0; width: 3px; transform: translateX(-50%); border-radius: 2px; background: var(--felt); }
+.scroll-window { position: absolute; top: 0; right: 0; bottom: 0; overflow: hidden; }
+.scroll-notes { width: max-content; will-change: transform; }
+.scroll-notes svg { display: block; }
+.scroll-notes [data-mark='heard'] { --note: var(--good); }
+.scroll-notes [data-mark='missed'] { --note: var(--soft); }
+.count-in { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* Two lines are always reserved, so a longer message never resizes the music. */
 .feedback { grid-area: status; display: grid; place-content: center; height: 2.75rem; overflow: hidden; font-size: 1.0625rem; font-weight: 550; line-height: 1.25; text-align: center; text-wrap: balance; }
 .feedback[data-tone='bad'] { color: var(--bad); }

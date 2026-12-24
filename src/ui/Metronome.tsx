@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { startClock } from '../audio/clock.ts'
 import { mic } from '../audio/mic.ts'
-import { MAX_BEATS, TEMPO } from '../data.ts'
 import { update, useData } from '../store.ts'
 import { MetronomeIcon } from './icons.tsx'
-
-const setTempo = (tempo: number) => update({ tempo: Math.max(TEMPO.min, Math.min(TEMPO.max, tempo)) })
+import { TempoPanel } from './TempoPanel.tsx'
 
 export interface Beat { count: number; inBar: number; accent: boolean }
 
@@ -46,40 +44,15 @@ export const MetronomeFace = ({ beat }: { beat: Beat }) => <b key={beat.count} c
 
 /** The metronome button, which shows the beat, and its panel. */
 export function Metronome({ beat }: { beat: Beat | null }) {
-  const { metronomeOn: on, tempo, beatsPerBar, accent, clickSound } = useData()
+  const { metronomeOn: on } = useData()
   return (
     <>
       <button className="tool brief" popoverTarget="metronome" aria-label={on ? 'Metronome, on' : 'Metronome'} title="Metronome">
         {beat ? <MetronomeFace beat={beat} /> : <MetronomeIcon />}<span>Metronome</span>
       </button>
-      <div id="metronome" className="panel" popover="auto" role="dialog" aria-label="Metronome">
-        <header>
-          <h2>Metronome</h2>
-          <button popoverTarget="metronome" popoverTargetAction="hide">Close</button>
-        </header>
-        <div className="tempo">
-          <button aria-label="Slower" onClick={() => setTempo(tempo - 1)} disabled={tempo <= TEMPO.min}>−</button>
-          <label>
-            <span>{tempo} beats per minute</span>
-            <input type="range" min={TEMPO.min} max={TEMPO.max} value={tempo} onChange={(e) => setTempo(Number(e.target.value))} />
-          </label>
-          <button aria-label="Faster" onClick={() => setTempo(tempo + 1)} disabled={tempo >= TEMPO.max}>+</button>
-        </div>
-        <div className="options">
-          <label>
-            Beats per bar
-            <select value={beatsPerBar} onChange={(e) => update({ beatsPerBar: Number(e.target.value) })}>
-              {Array.from({ length: MAX_BEATS }, (_, i) => <option key={i}>{i + 1}</option>)}
-            </select>
-          </label>
-          <label><input type="checkbox" checked={accent} onChange={(e) => update({ accent: e.target.checked })} />Accent beat 1</label>
-          <label><input type="checkbox" checked={clickSound} onChange={(e) => update({ clickSound: e.target.checked })} />Click sound</label>
-        </div>
-        <footer>
-          <p>If the clicks get in the way of your playing being heard, use headphones or turn the click sound off.</p>
-          <button className="primary" onClick={() => update({ metronomeOn: !on })}>{on ? 'Stop' : 'Start'}</button>
-        </footer>
-      </div>
+      <TempoPanel id="metronome" title="Metronome">
+        <button className="primary" onClick={() => update({ metronomeOn: !on })}>{on ? 'Stop' : 'Start'}</button>
+      </TempoPanel>
     </>
   )
 }

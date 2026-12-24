@@ -3,7 +3,7 @@ import { topics, type Topic } from './music/topics.ts'
 
 /**
  * The part of the address after `#`. Lessons are `#/<lesson>`, with `#/<lesson>/repeats` for its
- * repeated mistakes and `#/progress/<lesson>` for its charts, and groups `#/group/<group>`. Theory is `#/theory/<topic>`,
+ * repeated mistakes, `#/<lesson>/scroll` to play it at a tempo and `#/progress/<lesson>` for its charts, and groups `#/group/<group>`. Theory is `#/theory/<topic>`,
  * and `#/time` is the practice timer and totals.
  */
 export type Route =
@@ -13,7 +13,7 @@ export type Route =
   | { page: 'group'; group: Group }
   | { page: 'theory'; topic?: Topic }
   | { page: 'progress'; lesson: Lesson }
-  | { page: 'lesson'; lesson: Lesson; repeats?: true }
+  | { page: 'lesson'; lesson: Lesson; repeats?: true; scroll?: true }
 
 /** Anything unknown, such as an old bookmark, is the home page. */
 export function parseRoute(hash: string): Route {
@@ -29,6 +29,8 @@ export function parseRoute(hash: string): Route {
   if (charted) return { page: 'progress', lesson: charted }
   const repeats = lessons.find((l) => path === `${l.id}/repeats`)
   if (repeats) return { page: 'lesson', lesson: repeats, repeats: true }
+  const scrolls = lessons.find((l) => path === `${l.id}/scroll`)
+  if (scrolls) return { page: 'lesson', lesson: scrolls, scroll: true }
   const lesson = lessons.find((l) => l.id === path)
   return lesson ? { page: 'lesson', lesson } : { page: 'home' }
 }

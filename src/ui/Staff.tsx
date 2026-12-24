@@ -187,7 +187,7 @@ function drawReference(ctx: RenderContext, text: string, x: number, y: number, l
   ctx.restore()
 }
 
-function drawNote(ctx: RenderContext, stave: Stave, clef: string, notes: Note[], duration: string, x: number, accidentals: boolean[], colours: string[], ink: string) {
+export function drawNote(ctx: RenderContext, stave: Stave, clef: string, notes: Note[], duration: string, x: number, accidentals: boolean[], colours: string[], ink: string) {
   const sorted = notes.map((n, i) => ({ n, a: accidentals[i], c: colours[i] })).sort((p, q) => position(p.n) - position(q.n))
   const vex = new StaveNote({ keys: sorted.map((s) => vexKey(s.n)), duration, clef, autoStem: true })
   vex.setLedgerLineStyle({ strokeStyle: ink, lineWidth: 1 })
