@@ -82,6 +82,7 @@ What broke during tuning, and why the code looks the way it does:
 
 ## Browser and layout traps
 
+- An analyser asked for fewer samples than its `fftSize` gives the oldest, not the newest. Read the sound only through `mic.read`.
 - Open the microphone before creating the `AudioContext`. This is a precaution for Safari, which may
   change sample rate when capture starts.
 - Echo cancellation, noise suppression and auto gain stay off: they treat held notes as noise.
