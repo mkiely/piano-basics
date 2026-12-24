@@ -75,7 +75,8 @@ What broke during tuning, and why the code looks the way it does:
 - So an extra note an octave above an expected one goes unnoticed. Known limit; lessons avoid it.
 - Small microphones lose low fundamentals, so low notes are judged by several overtones.
 - Scrolling lessons (`follow.ts`) give each step its own detector, with overlapping times, because one detector ignores sound just after
-  its target changes. Tested up to `FASTEST` in `pace.ts`, so don't raise that without tests. A chord with one wrong note sometimes passes.
+  its target changes. Tested up to the tempos in `FASTEST` in `pace.ts`, so don't raise those without tests. Eighth notes under the
+  pedal start to be missed above 80. A chord with one wrong note sometimes passes.
 - The metronome click lies entirely above `MAX_HZ`, so the detector can't hear it. Raising `MAX_HZ` or
   lowering the click breaks that.
 

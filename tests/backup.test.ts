@@ -5,7 +5,7 @@ import { lessons } from '../src/music/lessons.ts'
 import { MOST_RUNS } from '../src/progress.ts'
 
 const data: Data = {
-  theme: 'paper', length: 40, showNames: true, showReferences: true, references: { treble: ['D4', 'B4'], bass: [] }, markRepeats: false, keysOpen: true, showFingers: true, sightKey: 'Bb', scrolling: true, tuningCents: -12, sensitivity: 'high',
+  theme: 'paper', length: 40, showNames: true, showReferences: true, references: { treble: ['D4', 'B4'], bass: [] }, markRepeats: false, keysOpen: true, showFingers: true, sightKey: 'Bb', scrolling: true, rhythm: 'eighths', tuningCents: -12, sensitivity: 'high',
   keys: 37, lowest: 48, metronomeOn: true, tempo: 90, beatsPerBar: 3, accent: false, clickSound: false,
   lessons: { 'five-finger': { best: 85, runs: 3 } }, misses: { 60: 1.5, 64: 0.54 },
   history: { 'five-finger': [{ at: 1767600000000, steps: 20, clean: 17, ms: 2100 }, { at: 1767610000000, steps: 20, clean: 0, ms: null, key: 'F#m' }] },
@@ -67,7 +67,7 @@ test('refuses damaged backups', async () => {
     { ...good, savedAt: 'yesterday' }, { ...good, savedAt: undefined }, { ...good, formatVersion: undefined }, { ...good, profiles: undefined }, { ...good, profiles: [] }, { ...good, device: undefined }, { ...good, device: {} },
     ...[{}, [], null, { ...second, lessons: undefined }, { ...second, name: '' }, { ...second, name: ' Ben' }, { ...second, name: undefined }, { ...second, created: 'today' }].map((p) => ({ ...good, profiles: [first, p] })),
     ...[undefined, [], {}, { ...single.data, lessons: undefined }, { ...single.data, history: undefined }, { ...single.data, mistakes: undefined }, { ...single.data, version: 4, practised: undefined }].map((d) => ({ ...single, data: d })),
-    ...[{ version: 'one' }, { version: -1 }, { theme: 'neon' }, { length: 7 }, { tuningCents: '0' }, { keys: 50 }, { lowest: 49 }, { tempo: 0 }, { beatsPerBar: 2.5 }, { lessons: [] }, { lessons: { a: { best: 101, runs: 1 } } }, { misses: { 60: null } }, { sightKey: 'H' }, { history: { a: [{ at: 1, steps: 2, clean: 1, ms: null, key: 'G#' }] } }, { history: { a: [{ at: 1, steps: 2, clean: 3, ms: null }] } }, { mistakes: { G4: {} } }, { practised: { bass: -1 } }, { days: { today: { bass: 1 } } }, { days: { '2026-01-04': { bass: 'x' } } }]
+    ...[{ version: 'one' }, { version: -1 }, { theme: 'neon' }, { length: 7 }, { tuningCents: '0' }, { keys: 50 }, { lowest: 49 }, { tempo: 0 }, { beatsPerBar: 2.5 }, { lessons: [] }, { lessons: { a: { best: 101, runs: 1 } } }, { misses: { 60: null } }, { sightKey: 'H' }, { rhythm: 'swing' }, { history: { a: [{ at: 1, steps: 2, clean: 1, ms: null, key: 'G#' }] } }, { history: { a: [{ at: 1, steps: 2, clean: 3, ms: null }] } }, { mistakes: { G4: {} } }, { practised: { bass: -1 } }, { days: { today: { bass: 1 } } }, { days: { '2026-01-04': { bass: 'x' } } }]
       .map((change) => ({ ...single, data: { ...single.data, ...change } })),
   ]
   for (const b of bad) expect(await read(b), JSON.stringify(b)).toMatchObject({ ok: false, message: expect.stringContaining('damaged') })

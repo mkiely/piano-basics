@@ -4,6 +4,7 @@ import { isKeyName, SIGHT_KEYS, type KeyName } from './music/signatures.ts'
 import { isReferences, USUAL, type References } from './music/references.ts'
 import { SIZES } from './piano.ts'
 import { isDay, MOST_DAYS, type Days, type Times } from './practice-time.ts'
+import { RHYTHMS, type Rhythm } from './music/pace.ts'
 import { FORGET_AFTER, isMistakeKey, isNoteCode, MOST_RUNS, type Mistakes, type Run } from './progress.ts'
 
 export const THEMES = { device: 'Match device', light: 'Light', dark: 'Dark', paper: 'Warm paper', contrast: 'High contrast' }
@@ -30,6 +31,8 @@ export interface Data {
   sightKey: KeyName | 'any'
   /** Lessons scroll at the tempo instead of waiting for each note. */
   scrolling: boolean
+  /** The note lengths in lessons that scroll. */
+  rhythm: Rhythm
   tuningCents: number
   sensitivity: 'low' | 'normal' | 'high'
   /** How many keys the piano has, and the MIDI number of the lowest. See `pianoRange`. */
@@ -65,7 +68,7 @@ export const VERSION = 5
 /** What "Clear progress" goes back to. */
 export const noProgress = { lessons: {}, misses: {}, history: {}, mistakes: {}, practised: {}, days: {} }
 export const defaults: Data = {
-  theme: 'device', length: 20, showNames: false, showReferences: false, references: USUAL, markRepeats: true, keysOpen: false, showFingers: false, sightKey: 'any', scrolling: false, tuningCents: 0, sensitivity: 'normal',
+  theme: 'device', length: 20, showNames: false, showReferences: false, references: USUAL, markRepeats: true, keysOpen: false, showFingers: false, sightKey: 'any', scrolling: false, rhythm: 'even', tuningCents: 0, sensitivity: 'normal',
   keys: 88, lowest: 21, metronomeOn: false, tempo: 72, beatsPerBar: 4, accent: true, clickSound: true, ...noProgress,
 }
 
@@ -87,6 +90,7 @@ const settings: { [K in Exclude<keyof Data, Collection>]: (v: unknown) => boolea
   showFingers: isBoolean,
   sightKey: (v) => v === 'any' || SIGHT_KEYS.some((k) => k === v),
   scrolling: isBoolean,
+  rhythm: (v) => typeof v === 'string' && Object.hasOwn(RHYTHMS, v),
   tuningCents: within(-100, 100),
   sensitivity: (v) => v === 'low' || v === 'normal' || v === 'high',
   keys: (v) => typeof v === 'number' && Object.hasOwn(SIZES, v),

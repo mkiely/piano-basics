@@ -47,7 +47,7 @@ same detector the microphone uses. This is left out of production builds.
 - `src/audio/clock.ts` and `src/audio/click.ts`: steady beats on the audio clock, and the metronome's click
 - `src/music/theory.ts`: pitches, chords and scales with correct spelling
 - `src/music/lessons.ts`: the lessons and their groups; add new lessons to the list near the bottom
-- `src/music/pace.ts`: beats for each step, count-in and top tempo of lessons that scroll. `src/ui/Scroll.tsx` is their screen, and `src/ui/ScrollNotes.tsx` draws the moving notes
+- `src/music/pace.ts`: note lengths, count-in and top tempos of lessons that scroll. `src/music/score.ts` turns them into notes, rests and ties that fill each bar. `src/ui/Scroll.tsx` is their screen, and `src/ui/ScrollNotes.tsx` draws the moving notes
 - `src/music/signatures.ts`: the sharps and flats of every key, and the keys offered for sight reading
 - `src/music/fingering.ts`: the usual fingers for scales and chords, shown on the keys in lessons that have them
 - `src/music/references.ts`: the few notes labelled on the staff to count the others from, which ones a player may choose, and when to suggest one. `src/ui/ReferencePicker.tsx` is the picker in Settings

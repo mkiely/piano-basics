@@ -3,7 +3,7 @@ import { startClock } from '../audio/clock.ts'
 import { Follower } from '../audio/follow.ts'
 import { mic, simulated } from '../audio/mic.ts'
 import type { Clef, Exercise } from '../music/lessons.ts'
-import { beatsPerStep, countInFor, FASTEST, placeInBar } from '../music/pace.ts'
+import { countInFor, fastest, onlyChords, placeInBar, stepAt, timing } from '../music/pace.ts'
 import { allReferences } from '../music/references.ts'
 import { fullName } from '../music/theory.ts'
 import { pianoRange } from '../piano.ts'
@@ -17,7 +17,7 @@ import { MetronomeFace } from './Metronome.tsx'
 import { MicGate } from './MicGate.tsx'
 import { meterLevel } from './Practice.tsx'
 import { BEFORE, ScrollNotes } from './ScrollNotes.tsx'
-import { leadIn, REFERENCE_WIDTH, Staff } from './Staff.tsx'
+import { leadIn, REFERENCE_WIDTH, Staff, TIME_WIDTH } from './Staff.tsx'
 import { staffLayout } from './staff-layout.ts'
 import { TempoPanel } from './TempoPanel.tsx'
 import { Timer } from './Timer.tsx'
@@ -35,13 +35,13 @@ interface Props {
 }
 
 const NONE: never[] = []
-/** Staff units from one step to the next. */
-const GAP = { note: 56, wide: 74 }
+/** Staff units from one step to the next, at least. Eighth notes only have to clear an accidental and a bar line. */
+const GAP = { note: 56, wide: 74, eighth: 46 }
 /** Staff units from the clef and signature to the line where notes are due. Played notes stay in view for this long. */
 const BEHIND = 74
 /** Height of the names above the staff, which the line stays clear of. */
 const NAMES = 18
-/** Steps in view ahead of the line, at least. */
+/** Quarter notes in view ahead of the line, at least. */
 const AHEAD = 4.5
 const LARGEST = 3.2
 
@@ -53,8 +53,10 @@ const beatAt = (o: Origin, time: number) => o.beat + (time - o.time) / o.period
 export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props) {
   const { steps, key } = exercise
   const data = useData()
-  const { beatsPerBar } = data
-  const tempo = Math.min(data.tempo, FASTEST)
+  const { beatsPerBar, rhythm } = data
+  const most = fastest(rhythm, steps)
+  const tempo = Math.min(data.tempo, most)
+  const time = useMemo(() => timing(steps, rhythm, beatsPerBar, Math.random), [steps, rhythm, beatsPerBar])
   const [micState, startMic] = useMic()
   const [playing, setPlaying] = useState(false)
   const [marks, setMarks] = useState<(boolean | undefined)[]>([])
@@ -69,7 +71,6 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
   const latest = useRef({ data, onTime, onDone })
   latest.current = { data, onTime, onDone }
 
-  const long = beatsPerStep(steps)
   const last = steps.length - 1
   const follower = useMemo(
     () => (micState === 'on' ? new Follower(mic.sampleRate, { tuningCents: data.tuningCents, floor: FLOORS[data.sensitivity] }) : null),
@@ -93,8 +94,9 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
     if (!on || !follower) return
     const first = resume.current
     const period = 60 / tempo
-    const start = first * long - countInFor(beatsPerBar)
-    const end = last * long
+    /** The beat that the first step falls on, or in. */
+    const begin = Math.floor(time.at[first])
+    const start = begin - countInFor(beatsPerBar)
     const timers = new Set<ReturnType<typeof setTimeout>>()
     const practice = new ActiveTime()
     const spend = () => latest.current.onTime(practice.take())
@@ -102,16 +104,16 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
 
     results.current = results.current.slice(0, first)
     follower.reset(first)
-    const stopClock = startClock(() => mic.time, () => period, (time, count) => {
+    const stopClock = startClock(() => mic.time, () => period, (when, count) => {
       const at = start + count
-      origin ??= { time, beat: at, period }
-      if (at > end + long - 1) return
+      origin ??= { time: when, beat: at, period }
+      if (at >= time.total) return
       const { accent, clickSound } = latest.current.data
-      if (clickSound) mic.click(time, accent && placeInBar(at, beatsPerBar) === 0)
+      if (clickSound) mic.click(when, accent && placeInBar(at, beatsPerBar) === 0)
       const timer = setTimeout(() => {
         timers.delete(timer)
-        setBeat({ at, countIn: at < first * long })
-      }, Math.max(0, time + mic.delay - mic.time) * 1000)
+        setBeat({ at, countIn: at < begin })
+      }, Math.max(0, when + mic.delay - mic.time) * 1000)
       timers.add(timer)
     })
     /** The moment the player is hearing now, which speakers put a little behind the audio clock. */
@@ -121,7 +123,7 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
     const due = (i: number) => ({
       notes: steps[i].notes.map((n) => n.midi),
       hold: steps[i].hold?.map((n) => n.midi),
-      at: origin!.time + (i * long - origin!.beat) * period,
+      at: origin!.time + (time.at[i] - origin!.beat) * period,
     })
     const listening = setInterval(() => {
       if (!origin) return
@@ -131,7 +133,7 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
       for (let i = buffer.length - 2048; i < buffer.length; i++) sum += buffer[i] ** 2
       if (meter.current) meter.current.style.transform = `scaleX(${meterLevel(Math.sqrt(sum / 2048))})`
       const now = heardNow()
-      const { heard, missed } = follower.process(buffer, now, steps.length, due, long * period)
+      const { heard, missed } = follower.process(buffer, now, steps.length, due)
       for (const i of heard) results.current[i] = true
       for (const i of missed) results.current[i] = false
       if (heard.length) practice.active(performance.now())
@@ -140,7 +142,7 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
         const gap = Array.from(results.current).indexOf(undefined)
         setMarks(results.current.slice(0, gap < 0 ? undefined : gap))
       }
-      setIndex(Math.max(first, Math.min(last, Math.round(beatAt(origin, now) / long))))
+      setIndex(Math.max(first, stepAt(time.at, beatAt(origin, now))))
       if (practice.idle(performance.now()) !== null) setPlaying(false)
     }, 33)
 
@@ -193,7 +195,7 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
       setLive(null)
       setBeat(null)
     }
-  }, [on, follower, steps, long, last, tempo, beatsPerBar])
+  }, [on, follower, steps, time, tempo, beatsPerBar])
 
   const finished = from > last
   useEffect(() => {
@@ -216,20 +218,24 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
   const labels = useMemo(() => (references ? allReferences(clef, key, references) : []), [clef, key, references])
   const layout = useMemo(() => staffLayout(clef, steps, hasText, labels), [clef, steps, hasText, labels])
   const gap = steps.some((s) => s.notes.length > 1) || data.showNames ? GAP.wide : GAP.note
-  const lead = leadIn(key) + (clef === 'grand' ? 18 : 2) + (references ? REFERENCE_WIDTH : 0)
+  // The same for every bar, so that the music moves at one speed.
+  const eighths = time.beats.includes(0.5)
+  const perBeat = onlyChords(steps) ? gap / 2 : eighths ? Math.max(gap, GAP.eighth * 2) : gap
+  const before = (eighths ? GAP.eighth : gap) / 2
+  const lead = leadIn(key) + (clef === 'grand' ? 18 : 2) + (time.drawBars ? TIME_WIDTH : 0) + (references ? REFERENCE_WIDTH : 0)
   const line = lead + BEHIND
   const scale = Math.max(0.5, Math.min(LARGEST, height / layout.height, width / (line + AHEAD * gap)))
   place.current = () => {
-    if (strip.current) strip.current.style.transform = `translate3d(${(BEHIND - BEFORE - (shown.current / long) * gap) * scale}px, 0, 0)`
+    if (strip.current) strip.current.style.transform = `translate3d(${(BEHIND - BEFORE - shown.current * perBeat) * scale}px, 0, 0)`
   }
   // When paused, wait with the next note on the line.
   useEffect(() => {
     if (!on && !finished) {
-      shown.current = resume.current * long
+      shown.current = time.at[resume.current]
       setIndex(resume.current)
     }
     place.current()
-  }, [on, finished, long, gap, scale])
+  }, [on, finished, time, perBeat, scale])
 
   const toggle = useCallback(() => setPlaying((p) => !p), [])
   const restart = () => {
@@ -271,9 +277,10 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
             <div className="now-line" style={{ left: line * scale, top: hasText ? NAMES * scale : 0 }} />
             {/* A little too wide, so that its last bar line is out of sight. */}
             <Staff clef={clef} music={key} steps={NONE} layout={layout} width={Math.ceil(width + 8 * scale)} references={references} scale={scale}
+              time={time.drawBars ? `${beatsPerBar}/4` : undefined}
               label={`Music staff, ${steps.length} steps that scroll to the left`} />
             <div className="scroll-window" style={{ left: lead * scale }}>
-              <ScrollNotes strip={strip} clef={clef} music={key} steps={steps} marks={marks} names={data.showNames} layout={layout} scale={scale} gap={gap} long={long === 2} />
+              <ScrollNotes strip={strip} clef={clef} music={key} steps={steps} marks={marks} names={data.showNames} layout={layout} scale={scale} time={time} perBeat={perBeat} before={before} />
             </div>
           </div>
         )}
@@ -304,7 +311,7 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
             <button className="tool brief" aria-pressed={data.keysOpen} aria-label="Show keys" title="Show the keys" onClick={() => update({ keysOpen: !data.keysOpen })}><KeysIcon /></button>
             <button className="tool brief" aria-pressed={data.showReferences} aria-label="Reference notes" title="Label a few notes on the staff to count from"
               onClick={() => update({ showReferences: !data.showReferences })}><ReferenceIcon /></button>
-            <TempoPanel id="scroll-tempo" title="Tempo" max={FASTEST} onOpen={() => setPlaying(false)} />
+            <TempoPanel id="scroll-tempo" title="Tempo" max={most} onOpen={() => setPlaying(false)} />
           </div>
           <div className="meter" title="Microphone level"><span ref={meter} /></div>
         </>

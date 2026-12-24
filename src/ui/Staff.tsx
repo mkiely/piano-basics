@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Accidental, ModifierContext, Renderer, Stave, StaveConnector, StaveNote, TickContext, type RenderContext } from 'vexflow/bravura'
+import { Accidental, Dot, ModifierContext, Renderer, Stave, StaveConnector, StaveNote, TickContext, type RenderContext } from 'vexflow/bravura'
 import type { Clef, Step } from '../music/lessons.ts'
 import { references as labelsFor, type References } from '../music/references.ts'
 import { signature, type KeyName } from '../music/signatures.ts'
@@ -23,6 +23,8 @@ interface Props {
   references?: References
   scale?: number
   layout: StaffLayout
+  /** A time signature such as 3/4. Takes `TIME_WIDTH` more before the first note. */
+  time?: string
   /** Width in pixels. Measured from the page when left out. */
   width?: number
   label?: string
@@ -38,8 +40,9 @@ const colours = { ink: 'var(--ink)', line: 'var(--staff-line)', good: 'var(--goo
 export const leadIn = (music: KeyName) => 62 + Object.keys(signature[music]).length * 11
 
 export const REFERENCE_WIDTH = 20
+export const TIME_WIDTH = 24
 
-export function Staff({ clef, music, steps, marks, careful, present = [], wrong, names, labels, references, scale = 1, layout, width: given, label }: Props) {
+export function Staff({ clef, music, steps, marks, careful, present = [], wrong, names, labels, references, scale = 1, layout, time, width: given, label }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const [measured, setMeasured] = useState(0)
   const width = given ?? measured
@@ -73,6 +76,7 @@ export function Staff({ clef, music, steps, marks, careful, present = [], wrong,
       const s = new Stave(inset, y, w - inset - 2)
       s.addClef(kind)
       if (Object.keys(signature[music]).length) s.addKeySignature(music)
+      if (time) s.addTimeSignature(time)
       s.setStyle({ strokeStyle: colours.line, fillStyle: colours.ink })
       s.setContext(ctx)
       staves[kind] = s
@@ -81,7 +85,7 @@ export function Staff({ clef, music, steps, marks, careful, present = [], wrong,
     if (clef !== 'bass') addStave('treble', top - 40)
     if (clef !== 'treble') addStave('bass', top - 40 + (clef === 'grand' ? GRAND_STEP : 0))
 
-    const lead = leadIn(music) + inset + (references ? REFERENCE_WIDTH : 0)
+    const lead = leadIn(music) + inset + (time ? TIME_WIDTH : 0) + (references ? REFERENCE_WIDTH : 0)
     const column = (w - lead - 8) / steps.length
     const xAt = (i: number) => lead + column * (i + 0.5)
     const current = marks?.indexOf('current') ?? -1
@@ -159,7 +163,7 @@ export function Staff({ clef, music, steps, marks, careful, present = [], wrong,
         ctx.restore()
       }
     })
-  }, [width, fonts, clef, music, steps, marks, careful, present, wrong, names, labels, references, scale, top, height])
+  }, [width, fonts, clef, music, steps, marks, careful, present, wrong, names, labels, references, scale, top, height, time])
 
   return <div ref={host} className="staff" role="img" aria-label={label ?? 'Music staff'} style={{ height: height * scale }} />
 }
@@ -187,14 +191,23 @@ function drawReference(ctx: RenderContext, text: string, x: number, y: number, l
   ctx.restore()
 }
 
-export function drawNote(ctx: RenderContext, stave: Stave, clef: string, notes: Note[], duration: string, x: number, accidentals: boolean[], colours: string[], ink: string) {
+export function drawNote(...args: Parameters<typeof placeNote>) {
+  placeNote(...args).draw()
+}
+
+/** A note ready to draw, with the middle of a quarter note's head at `x`. */
+export function placeNote(ctx: RenderContext, stave: Stave, clef: string, notes: Note[], duration: string, x: number, accidentals: boolean[], colours: string[], ink: string) {
   const sorted = notes.map((n, i) => ({ n, a: accidentals[i], c: colours[i] })).sort((p, q) => position(p.n) - position(q.n))
   const vex = new StaveNote({ keys: sorted.map((s) => vexKey(s.n)), duration, clef, autoStem: true })
+  if (duration.includes('d')) Dot.buildAndAttach([vex], { all: true })
   vex.setLedgerLineStyle({ strokeStyle: ink, lineWidth: 1 })
   sorted.forEach((s, i) => {
     if (s.a) vex.addModifier(new Accidental(ACC[s.n.alter]), i)
     vex.setKeyStyle(i, { fillStyle: s.c, strokeStyle: s.c })
   })
+  // Key styles leave out the stem.
+  const stem = colours.every((c) => c === colours[0]) ? colours[0] : ink
+  vex.setStemStyle({ fillStyle: stem, strokeStyle: stem })
   if (sorted.length === 1) vex.setStyle({ fillStyle: sorted[0].c, strokeStyle: sorted[0].c })
   vex.setStave(stave).setContext(ctx)
   vex.addToModifierContext(new ModifierContext())
@@ -202,5 +215,5 @@ export function drawNote(ctx: RenderContext, stave: Stave, clef: string, notes: 
   tick.addTickable(vex).preFormat()
   tick.setX(0)
   tick.setX(x - vex.getNoteHeadBeginX() - 6)
-  vex.draw()
+  return vex
 }
