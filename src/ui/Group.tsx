@@ -20,6 +20,8 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
     () => lessons.filter((l) => l.group === group.id).map((lesson) => ({ lesson, exercise: sample(lesson, { low, high }, key) })),
     [group, low, high, key],
   )
+  // What is played by ear can't go by in time.
+  const canScroll = items.some((i) => !i.lesson.byEar)
   const keyed = items.some((i) => i.lesson.keyed)
   return (
     <main>
@@ -36,12 +38,14 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
           </select>
         </label>
       )}
-      <label className="key-choice">Notes
-        <select value={data.scrolling ? 'scroll' : 'wait'} onChange={(e) => update({ scrolling: e.target.value === 'scroll' })}>
-          <option value="wait">Wait for me</option>
-          <option value="scroll">Scroll at a tempo</option>
-        </select>
-      </label>
+      {canScroll && (
+        <label className="key-choice">Notes
+          <select value={data.scrolling ? 'scroll' : 'wait'} onChange={(e) => update({ scrolling: e.target.value === 'scroll' })}>
+            <option value="wait">Wait for me</option>
+            <option value="scroll">Scroll at a tempo</option>
+          </select>
+        </label>
+      )}
       {keyed && !data.scrolling && (
         <label className="key-choice">Read ahead
           <select value={data.readAhead ? 'hide' : 'off'} onChange={(e) => update({ readAhead: e.target.value === 'hide' })}>
@@ -50,7 +54,7 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
           </select>
         </label>
       )}
-      {data.scrolling && (
+      {canScroll && data.scrolling && (
         <label className="key-choice">Rhythm
           <select value={data.rhythm} onChange={(e) => update({ rhythm: e.target.value as Rhythm })}>
             {Object.entries(RHYTHMS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}

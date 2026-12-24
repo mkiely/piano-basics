@@ -48,10 +48,11 @@ test('tests have a full section for each lesson, on every piano', () => {
   }
 })
 test('later tests go back over two earlier lessons', () => {
-  expect(makeTest(levels[0], full, rng(1)).length).toBe(3)
+  expect(makeTest(levels[0], full, rng(1)).length).toBe(levels[0].lessons.length)
   const ids = makeTest(levels[3], full, rng(1)).map((s) => s.lesson.id)
-  expect(ids.length).toBe(4)
-  for (const id of ids.slice(2)) expect(levels.slice(0, 3).some((l) => l.lessons.includes(id))).toBe(true)
+  const own = levels[3].lessons.length
+  expect(ids.length).toBe(own + 2)
+  for (const id of ids.slice(own)) expect(levels.slice(0, 3).some((l) => l.lessons.includes(id))).toBe(true)
 })
 
 const marks = (...clean: number[]) => grade(clean.map((n, i) => ({ id: `s${i}`, outcomes: Array.from({ length: 8 }, (_, k) => ({ clean: k < n })) })))
@@ -78,7 +79,7 @@ test('passing a test opens the next level, and settles the ones before', () => {
 test('a test may be taken early, and again once the weak lessons go well', () => {
   const good = [run(20), run(20)]
   expect(state(2).test).toBe('early')
-  expect(state(2, { 'seconds-thirds': good, alternating: good }).test).toBe('ready')
+  expect(state(2, Object.fromEntries(levels[1].lessons.map((id) => [id, good]))).test).toBe('ready')
   const failed: Tests = { 2: { at: 10, percent: 60, weak: ['alternating', 'treble'] } }
   // Runs from before the test don't open it again.
   expect(state(2, { alternating: good }, failed)).toMatchObject({ test: 'waiting', weak: [{ id: 'alternating' }, { id: 'treble' }] })
@@ -100,7 +101,7 @@ test('says what to do next', () => {
   const good = [run(20), run(20)]
   const next = (history: Record<string, Run[]>, tests: Tests = {}) => nextStep({ history, tests }, full)
   expect(next({})).toBe('Level 1, next: First five notes')
-  expect(next({ 'first-notes': good, 'first-bass': good, 'five-finger': good })).toBe('Level 1, next: the test')
+  expect(next(Object.fromEntries(levels[0].lessons.map((id) => [id, good])))).toBe('Level 1, next: the test')
   expect(next({}, { 1: { at: 5, percent: 50, weak: ['five-finger'] } })).toBe('Level 1, next: Five-finger patterns')
   expect(next({}, passed(8))).toBe('Every level passed')
 })

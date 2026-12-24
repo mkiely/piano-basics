@@ -39,7 +39,7 @@ export function Test({ level, onTime, takeTimeUp, onLesson, onLevel, onExit }: P
   const { lesson, exercise } = section
   const steps = sections.map((s) => s.exercise.steps.length)
   return (
-    <Practice key={played.length} title={`${title}: ${lesson.name}`} clef={lesson.clef} exercise={exercise} onTime={(ms) => onTime(lesson, ms)} onExit={onExit}
+    <Practice key={played.length} title={`${title}: ${lesson.name}`} clef={lesson.clef} exercise={exercise} byEar={lesson.byEar} onTime={(ms) => onTime(lesson, ms)} onExit={onExit}
       test={{
         intro: `Part ${played.length + 1} of ${sections.length}: ${lesson.name}.`, before: steps.slice(0, played.length).reduce((a, b) => a + b, 0), total: steps.reduce((a, b) => a + b, 0),
         ringing: played.at(-1)?.at(-1)?.step.notes ?? [],

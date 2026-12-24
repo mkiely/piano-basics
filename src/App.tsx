@@ -3,7 +3,7 @@ import { groups, type Context, type Exercise, type Group as GroupInfo, type Less
 import { describeStanding, pathKey, pathRuns, standing } from './music/path.ts'
 import { keyTitle } from './music/signatures.ts'
 import { pianoRange } from './piano.ts'
-import { mistakeKey, practiseRepeats, repeated, type Outcome } from './progress.ts'
+import { mistakeKey, onItsOwn, practiseRepeats, repeated, type Outcome } from './progress.ts'
 import { parseRoute } from './route.ts'
 import { getData, keepStorage, recordPractice, recordRun, currentProfile, useProfiles } from './store.ts'
 import { getTimer, millisecondsLeft, runTimer, stopTimer } from './timer.ts'
@@ -75,7 +75,7 @@ export function App() {
   const { lesson } = route
   const [toGroup, toProgress] = [() => go(`group/${lesson.group}`), () => go(`progress/${lesson.id}`)]
   if (route.page === 'lesson') {
-    if (route.scroll) {
+    if (route.scroll && !lesson.byEar) {
       const music = generate(lesson)
       return music ? <ScrollSession key={`${current} ${lesson.id} scroll`} player={current} lesson={lesson} first={music} onExit={toGroup} />
         : <LessonGroup group={groups.find((g) => g.id === lesson.group)!} />
@@ -92,7 +92,7 @@ export function App() {
 }
 
 const LessonGroup = ({ group }: { group: GroupInfo }) =>
-  <Group group={group} onPick={(l) => go(getData().scrolling ? `${l.id}/scroll` : l.id)} onProgress={(l) => go(`progress/${l.id}`)} onExit={() => go('')} />
+  <Group group={group} onPick={(l) => go(getData().scrolling && !l.byEar ? `${l.id}/scroll` : l.id)} onProgress={(l) => go(`progress/${l.id}`)} onExit={() => go('')} />
 
 const titleOf = (lesson: Lesson, { key }: Exercise) => (lesson.keyed ? `${lesson.name}: ${keyTitle(key)}` : lesson.name)
 /** Save practice time, unless this player's profile has just been deleted in another window. */
@@ -144,13 +144,13 @@ function Session({ player, lesson, first, repeats, onPath, onExit, onProgress }:
   // Fixed when a run begins, so marks don't change under the player. Extra practice is all trouble spots, so it has none.
   const careful = useMemo(() => {
     const { markRepeats, mistakes } = getData()
-    if (run.review || !markRepeats) return undefined
+    if (run.review || lesson.byEar || !markRepeats) return undefined
     const keys = new Set(repeated(mistakes).map((r) => r.key))
     return run.exercise.steps.map((s) => keys.has(mistakeKey(lesson.clef, s)))
   }, [run, lesson])
   if (!results)
     return (
-      <Practice key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} careful={careful} readAhead={run.readAhead} onTime={spend} onExit={onExit}
+      <Practice key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} careful={careful} byEar={lesson.byEar} readAhead={run.readAhead} onTime={spend} onExit={onExit}
         onDone={(r, guided) => {
           // Only a whole lesson, played without the keys showing, can be compared with other runs.
           // Reading ahead tests memory too, so its mistakes don't show which notes are hard to read either.
@@ -171,7 +171,6 @@ function Session({ player, lesson, first, repeats, onPath, onExit, onProgress }:
       }}
       onMissed={() => begin({
         key: run.exercise.key,
-        // On its own, a missed note has nothing held under it.
-        steps: results.filter((r) => !r.clean).map(({ step: { notes, label, fingers } }) => ({ notes, label, fingers })) }, true)} />
+        steps: results.filter((r) => !r.clean).map((r) => onItsOwn(r.step)) }, true)} />
   )
 }

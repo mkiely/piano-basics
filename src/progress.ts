@@ -301,14 +301,16 @@ function keyFor(lesson: Lesson, items: Repeat[], ctx: Context): KeyName | undefi
     .reduce<KeyName | undefined>((best, key) => (best && explained(best) >= explained(key) ? best : key), undefined)
 }
 
+/** A step taken out of its lesson has nothing held under it. A label on a single note is about its neighbours, such as "3rd", so it goes too. */
+export const onItsOwn = ({ notes, label, fingers }: Step): Step => ({ notes, label: notes.length > 1 ? label : undefined, fingers })
+
 /** An exercise on the repeated mistakes, with one or two other notes between them so that each has to be read. Null if none fit the piano. */
 export function practiseRepeats(lesson: Lesson, mistakes: Mistakes, ctx: Context): Exercise | null {
   const fits = (s: Step) => s.notes.every((n) => n.midi >= ctx.range.low && n.midi <= ctx.range.high)
   const items = repeated(mistakes, lesson.id).filter((r) => fits(r.step)).slice(0, 6)
   const normal = lesson.generate({ ...ctx, key: keyFor(lesson, items, ctx) })
   if (!items.length || !normal) return null
-  // On their own, these notes have nothing held under them.
-  const others = normal.steps.map(({ notes, label, fingers }): Step => ({ notes, label, fingers }))
+  const others = normal.steps.map(onItsOwn)
   const same = (a: Step | undefined, b: Step) => !!a && a.notes.map((n) => n.midi).join() === b.notes.map((n) => n.midi).join()
   // Saved mistakes don't include fingers. The lesson gives them again if it happens to ask for the same thing.
   const fingersFor = (s: Step) => others.find((o) => same(o, s))?.fingers

@@ -5,7 +5,7 @@ import { chord, fullName, isBlack, note, scale } from '../src/music/theory.ts'
 import { practiseRepeats } from '../src/progress.ts'
 import { rng } from './piano.ts'
 
-const WITHOUT = ['sight-five', 'sight-octave', 'first-notes', 'treble', 'first-bass', 'bass', 'grand', 'ledger', 'accidentals', 'seconds-thirds', 'fourths-fifths', 'intervals', 'together']
+const WITHOUT = ['sight-five', 'sight-five-left', 'steps-skips-right', 'steps-skips-left', 'intervals-left', 'sight-octave', 'first-notes', 'treble', 'first-bass', 'bass', 'grand', 'ledger', 'accidentals', 'seconds-thirds', 'fourths-fifths', 'intervals', 'together']
 const ctx = (seed: number, length = 20) => ({ random: rng(seed), length, weight: () => 0, range: { low: 21, high: 108 } })
 const make = (id: string, seed = 1) => lessons.find((l) => l.id === id)!.generate(ctx(seed))!.steps
 
@@ -48,7 +48,7 @@ test('chords use the usual fingers for their inversion', () => {
   expect(chordFingers([note('C4'), note('E4')], 'right')).toBeUndefined()
 })
 test('hands over five keys keep one finger for each key', () => {
-  for (const id of ['five-finger', 'alternating', 'holding'])
+  for (const id of ['five-finger', 'five-finger-left', 'echo', 'alternating', 'holding'])
     for (const s of make(id, 5))
       s.notes.forEach((n, i) => expect(s.fingers![i], fullName(n)).toBe(n.midi < 60 ? [48, 50, 52, 53, 55].reverse().indexOf(n.midi) + 1 : [60, 62, 64, 65, 67].indexOf(n.midi) + 1))
   for (const s of make('contrary', 5)) expect(s.fingers![0]).toBe(s.fingers![1])
