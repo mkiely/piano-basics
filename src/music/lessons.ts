@@ -1,7 +1,7 @@
 import type { Range } from '../piano.ts'
 import { chordFingers, fiveFinger as fiveFingers, scaleFingers, type Hand } from './fingering.ts'
 import { notesIn, SIGHT_KEYS, signature, tonicLetter, type KeyName } from './signatures.ts'
-import { chord, fullName, note, position, scale, transpose, type Note, type Quality, type ScaleKind } from './theory.ts'
+import { chord, fullName, note, ORDINAL, position, scale, transpose, type Note, type Quality, type ScaleKind } from './theory.ts'
 
 /* Every exercise is generated from music theory rules. No songs are stored anywhere. */
 
@@ -258,7 +258,6 @@ const accompaniment: Lesson = {
 /** Notes in each phrase of a lesson played by ear. */
 export const PHRASE = 3
 
-const ORDINAL = ['', '', '2nd', '3rd', '4th', '5th', '6th', '7th']
 const interval = (id: string, name: string, blurb: string, sizes: number[], clef: 'treble' | 'bass' = 'treble'): Lesson => ({
   id, group: 'intervals', name, blurb, clef,
   generate: (ctx) => {

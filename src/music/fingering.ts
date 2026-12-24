@@ -34,3 +34,16 @@ export function chordFingers(notes: Note[], hand: Hand): number[] | undefined {
 
 /** For a hand resting on five neighbouring white keys. `place` counts from the lowest. */
 export const fiveFinger = (place: number, hand: Hand) => (hand === 'right' ? place + 1 : 5 - place)
+
+export interface ScaleFingering { tonic: string; right: number[]; left: number[] }
+/** One octave of each major scale, adding sharps and then taking away flats. The black key ones are from the same chart, by where the fourth finger goes. */
+export const MAJOR_FINGERS: ScaleFingering[] = [
+  ...['C', 'G', 'D', 'A', 'E'].map((tonic) => ({ tonic, ...COMMON })),
+  { tonic: 'B', right: COMMON.right, left: [4, 3, 2, 1, 4, 3, 2, 1] },
+  { tonic: 'Gb', right: [2, 3, 4, 1, 2, 3, 1, 2], left: [4, 3, 2, 1, 3, 2, 1, 4] },
+  { tonic: 'Db', right: [2, 3, 1, 2, 3, 4, 1, 2], left: [3, 2, 1, 4, 3, 2, 1, 3] },
+  { tonic: 'Ab', right: [3, 4, 1, 2, 3, 1, 2, 3], left: [3, 2, 1, 4, 3, 2, 1, 3] },
+  { tonic: 'Eb', right: [3, 1, 2, 3, 4, 1, 2, 3], left: [3, 2, 1, 4, 3, 2, 1, 3] },
+  { tonic: 'Bb', right: [4, 1, 2, 3, 1, 2, 3, 4], left: [3, 2, 1, 4, 3, 2, 1, 3] },
+  { tonic: 'F', right: [1, 2, 3, 4, 1, 2, 3, 4], left: COMMON.left },
+]

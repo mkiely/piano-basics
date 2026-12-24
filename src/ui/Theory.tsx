@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react'
-import type { Clef } from '../music/lessons.ts'
 import { topics, type Topic } from '../music/topics.ts'
 import { blackGroups, keyNames, keysBetween, spokenKey } from '../music/keys.ts'
 import { LANDMARKS, LEDGER, LINES_AND_SPACES, type StaffExample } from '../music/staves.ts'
-import { alphabetFrom, fullName, isBlack, note, type Note } from '../music/theory.ts'
+import { alphabetFrom, isBlack, note } from '../music/theory.ts'
 import { COUNTING, DOTS, TIMES, VALUES } from '../music/rhythm.ts'
 import { Card } from './Card.tsx'
 import { CircleOfFifths } from './CircleOfFifths.tsx'
 import { KeyDiagram } from './KeyDiagram.tsx'
 import { BarExample, Symbol } from './Rhythm.tsx'
-import { Staff } from './Staff.tsx'
-import { staffLayout } from './staff-layout.ts'
+import { NamedNotes } from './Music.tsx'
+import { Chords, HalfSteps, Intervals, KeySignatures, MinorKeys, RomanNumerals, Scales } from './TheoryHarmony.tsx'
+import { Fingerings, Posture, Review, StaffPaper, Symbols } from './TheoryPlaying.tsx'
 import { Timer } from './Timer.tsx'
 
 /** The list of theory pages. */
@@ -83,16 +83,20 @@ const THREE_OCTAVES = { from: note('C3').midi, to: note('B5').midi }
 const groups = ({ from, to }: typeof OCTAVE, text: (size: number) => string) =>
   blackGroups(from, to).map((g) => ({ ...g, text: text((g.to - g.from) / 2 + 1) }))
 
+/** One octave with every key named. */
+export const OctaveMap = () => (
+  <KeyDiagram
+    {...OCTAVE}
+    label={keyNames}
+    above={groups(OCTAVE, (size) => `Group of ${size}`)}
+    description={`The keys from C up to B, left to right: ${keysBetween(OCTAVE.from, OCTAVE.to).map((m) => `${spokenKey(m)}${isBlack(m) ? ' (black)' : ''}`).join(', ')}. The first two black keys are a group, and the other three are a group.`}
+  />
+)
 const KeyboardMap = () => (
   <>
     <section>
       <p>The black keys come in groups of two and three. Those groups tell you which white key is which.</p>
-      <KeyDiagram
-        {...OCTAVE}
-        label={keyNames}
-        above={groups(OCTAVE, (size) => `Group of ${size}`)}
-        description={`The keys from C up to B, left to right: ${keysBetween(OCTAVE.from, OCTAVE.to).map((m) => `${spokenKey(m)}${isBlack(m) ? ' (black)' : ''}`).join(', ')}. The first two black keys are a group, and the other three are a group.`}
-      />
+      <OctaveMap />
       <ul>
         <li><strong>C</strong> is just left of each group of two. D is between those two black keys, and E is just right of them.</li>
         <li><strong>F</strong> is just left of each group of three. G and A are between those three black keys, and B is just right of them.</li>
@@ -126,18 +130,7 @@ const KeyboardMap = () => (
   </>
 )
 
-/** Notes with their names above. Drawn `width` staff units wide, then scaled by CSS, so it prints the same whatever the screen. */
-function NamedNotes({ clef, notes, width }: { clef: Clef; notes: Note[]; width: number }) {
-  const steps = notes.map((n) => ({ notes: [n] }))
-  const layout = staffLayout(clef, steps, true)
-  return (
-    <div className="named-notes" style={{ width: `calc(${width} * var(--unit))`, aspectRatio: `${width} / ${layout.height}` }}>
-      <Staff clef={clef} music="C" steps={steps} names layout={layout} width={width}
-        label={`${clef === 'grand' ? 'Both staves' : `The ${clef} staff`}, left to right: ${notes.map(fullName).join(', ')}`} />
-    </div>
-  )
-}
-const StaffExamples = ({ examples, width }: { examples: StaffExample[]; width: number }) => (
+export const StaffExamples = ({ examples, width }: { examples: StaffExample[]; width: number }) => (
   <div className="bars staves">
     {examples.map(({ staff, caption, notes }) => (
       <figure key={caption}><figcaption>{caption}</figcaption><NamedNotes clef={staff} notes={notes} width={width} /></figure>
@@ -204,18 +197,21 @@ const Circle = () => (
   </>
 )
 
+export const ValuesTable = () => (
+  <table className="values">
+    <thead><tr><th>Name</th><th>Note</th><th>Rest</th><th>Lasts</th></tr></thead>
+    <tbody>
+      {VALUES.map((v) => (
+        <tr key={v.name}><th>{v.name}</th><td><Symbol length={v.length} /></td><td><Symbol length={v.rest} /></td><td>{v.beats}</td></tr>
+      ))}
+    </tbody>
+  </table>
+)
 const NoteValues = () => (
   <>
     <section>
       <p>The shape of a note tells you how long it lasts. A rest is a silence, and there is one for each length.</p>
-      <table className="values">
-        <thead><tr><th>Name</th><th>Note</th><th>Rest</th><th>Lasts</th></tr></thead>
-        <tbody>
-          {VALUES.map((v) => (
-            <tr key={v.name}><th>{v.name}</th><td><Symbol length={v.length} /></td><td><Symbol length={v.rest} /></td><td>{v.beats}</td></tr>
-          ))}
-        </tbody>
-      </table>
+      <ValuesTable />
       <p>Whole and half rests are the same block: a whole rest hangs from a line and a half rest sits on one.</p>
       <p>These beats are for music that counts in quarter notes, which most beginner music does.</p>
     </section>
@@ -269,4 +265,6 @@ const TimeSignatures = () => (
 
 const CONTENT: Record<Topic['id'], () => ReactNode> = {
   alphabet: Alphabet, 'keyboard-map': KeyboardMap, staff: TheStaff, 'circle-of-fifths': Circle, 'note-values': NoteValues, 'time-signatures': TimeSignatures,
+  posture: Posture, fingerings: Fingerings, symbols: Symbols, review: Review, 'staff-paper': StaffPaper,
+  intervals: Intervals, 'half-steps': HalfSteps, 'key-signatures': KeySignatures, scales: Scales, chords: Chords, 'minor-keys': MinorKeys, 'roman-numerals': RomanNumerals,
 }

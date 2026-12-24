@@ -24,6 +24,8 @@ export function note(text: string): Note {
 
 /** Counts letter names upward, so it is also the vertical position on a staff. */
 export const position = (n: Note) => n.octave * 7 + n.letter
+/** The names of intervals, by how many letters they span. */
+export const ORDINAL = ['', '', '2nd', '3rd', '4th', '5th', '6th', '7th', 'octave']
 export const pitchName = (n: Note) => LETTERS[n.letter] + (ACCIDENTALS[n.alter] ?? '')
 export const fullName = (n: Note) => pitchName(n) + n.octave
 export const vexKey = (n: Note) => `${LETTERS[n.letter].toLowerCase()}${ASCII[n.alter] ?? ''}/${n.octave}`

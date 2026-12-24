@@ -109,4 +109,6 @@ What broke during tuning, and why the code looks the way it does:
   lesson buttons with `.tool`, or the rules reach the panels too.
 - A lesson has one row of controls, one button high, that never wraps. Before adding a button, check the row at every size above with the
   longest feedback text, in a lesson with fingerings. `Extras.tsx` and `styles.css` share the query for where "More" appears.
+- Theory pages must each print on one sheet (or one for each `.sheet-each`), and a level's printed pack on four, on both A4 and US Letter.
+  After changing one, print it to PDF in headless Chrome and count the pages, for several worksheet numbers.
 - `Stave` in the code is VexFlow's class, not the app's old name. Don't bulk-rename it.

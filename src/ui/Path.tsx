@@ -41,9 +41,9 @@ export function Path({ onPick, onExit }: { onPick: (l: Level) => void; onExit: (
   )
 }
 
-interface LevelProps { level: Level; onLesson: (l: Lesson) => void; onTest: () => void; onExit: () => void }
+interface LevelProps { level: Level; onLesson: (l: Lesson) => void; onTest: () => void; onPrint: () => void; onExit: () => void }
 /** One level: its lessons, its test and what to read. */
-export function LevelPage({ level, onLesson, onTest, onExit }: LevelProps) {
+export function LevelPage({ level, onLesson, onTest, onPrint, onExit }: LevelProps) {
   const data = useData()
   const { low, high } = pianoRange(data)
   const { open, passed, lessons, test, weak } = levelState(level, data, { low, high })
@@ -92,12 +92,12 @@ export function LevelPage({ level, onLesson, onTest, onExit }: LevelProps) {
           )}
         </section>
       )}
-      {level.theory.length > 0 && (
-        <section className="level-test">
-          <h2>To read or print</h2>
-          <ul>{topics.filter((t) => level.theory.includes(t.id)).map((t) => <li key={t.id}><a href={`#/theory/${t.id}`}>{t.name}</a> {t.blurb}</li>)}</ul>
-        </section>
-      )}
+      <section className="level-test">
+        <h2>To read or print</h2>
+        <ul>{topics.filter((t) => level.theory.includes(t.id)).map((t) => <li key={t.id}><a href={`#/theory/${t.id}`}>{t.name}</a> {t.blurb}</li>)}</ul>
+        <p>The printed pack has a one-page summary, a worksheet with its answers, and a practice log. It doesn't affect your test.</p>
+        <div className="actions start"><button onClick={onPrint}>Worksheet and practice log</button></div>
+      </section>
     </main>
   )
 }
