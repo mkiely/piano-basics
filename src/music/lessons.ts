@@ -1,7 +1,7 @@
 import type { Range } from '../piano.ts'
 import { chordFingers, fiveFinger as fiveFingers, scaleFingers, type Hand } from './fingering.ts'
 import { notesIn, SIGHT_KEYS, signature, tonicLetter, type KeyName } from './signatures.ts'
-import { chord, fullName, note, position, scale, transpose, type Note, type Quality } from './theory.ts'
+import { chord, fullName, note, position, scale, transpose, type Note, type Quality, type ScaleKind } from './theory.ts'
 
 /* Every exercise is generated from music theory rules. No songs are stored anywhere. */
 
@@ -106,10 +106,11 @@ const reading = (id: string, name: string, blurb: string, clef: Clef, pool: Note
   },
 })
 
-const chords = (id: string, name: string, blurb: string, clef: Clef, roots: string[], qualities: Quality[], inversions = [0]): Lesson => ({
+/** `within` leaves out shapes that go too far past the staff. */
+const chords = (id: string, name: string, blurb: string, clef: Clef, roots: string[], qualities: Quality[], inversions = [0], within?: Range): Lesson => ({
   id, group: 'chords', name, blurb, clef,
   generate: (ctx) => {
-    const playable = everyChord(roots, qualities, inversions).filter((c) => fits(ctx, c.notes))
+    const playable = everyChord(roots, qualities, inversions).filter((c) => fits(ctx, c.notes) && (!within || fits({ ...ctx, range: within }, c.notes)))
       .map((c) => fingered(c, clef === 'bass' ? 'left' : 'right'))
     if (playable.length < FEWEST_CHORDS) return null
     return { key: 'C', steps: fill(chordCount(ctx), () => pick(ctx, playable)) }
@@ -187,18 +188,70 @@ const switching: Lesson = {
   },
 }
 
-const broken: Lesson = {
-  id: 'broken', group: 'chords', name: 'Broken chords', blurb: 'The same triads, one note at a time', clef: 'treble',
+const broken = (id: string, name: string, blurb: string, hand: Hand, roots: string[]): Lesson => ({
+  id, group: 'chords', name, blurb, clef: hand === 'left' ? 'bass' : 'treble',
   generate: (ctx) => {
-    const playable = everyChord(['C4', 'D4', 'E4', 'F4', 'G4', 'A4'], ['major', 'minor']).filter((c) => fits(ctx, c.notes))
+    const playable = everyChord(roots, ['major', 'minor']).filter((c) => fits(ctx, c.notes))
     if (playable.length < FEWEST_CHORDS) return null
     const steps: Step[] = []
     while (steps.length < ctx.length) {
-      const c = pick(ctx, playable)
-      const pattern = [0, 1, 2, 1].map((i): Step => ({ notes: [c.notes[i]], label: i === 0 ? c.label : undefined, fingers: [chordFingers(c.notes, 'right')![i]] }))
+      const pattern = spread(pick(ctx, playable), [0, 1, 2, 1], hand)
       if (!same(steps.at(-1), pattern[0])) steps.push(...pattern)
     }
     return { key: 'C', steps }
+  },
+})
+/** A chord's notes one at a time, in the order of `places`. Its name goes on the first. */
+const spread = ({ notes, label }: Step, places: number[], hand: Hand) =>
+  places.map((place, i): Step => ({ notes: [notes[place]], label: i === 0 ? label : undefined, fingers: [chordFingers(notes, hand)![place]] }))
+
+/**
+ * Home and the two chords that lead back to it, as I, IV and V7. The usual shapes keep the hand nearly still: IV shares a note with home,
+ * and V7 leaves out its fifth. In the first octave the player's keyboard has.
+ */
+function homeChords(ctx: Context, hand: Hand): { key: KeyName; chords: Step[] }[] {
+  const tonics = { right: { C: [4, 5], G: [4, 3], F: [4, 3] }, left: { C: [3, 2], G: [2, 3], F: [3, 2] } }[hand]
+  return (['C', 'G', 'F'] as const).flatMap((key) =>
+    tonics[key].map((octave) => {
+      const home = note(key + octave)
+      const seventh = chord(transpose(home, -3, -5), 'dom7', 1)
+      const fifth = position(home) + 1
+      return { key, chords: [chord(home, 'major'), chord(transpose(home, -4, -7), 'major', 2), { ...seventh, notes: seventh.notes.filter((n) => position(n) !== fifth) }].map((c) => fingered(c, hand)) }
+    }).filter(({ chords }) => fits(ctx, chords.flatMap((c) => c.notes))).slice(0, 1))
+}
+/** Which of the three chords to play, always leaving home and coming back. Three at least. */
+function aroundHome(ctx: Context, count: number): number[] {
+  const order = [0]
+  while (order.length < count) {
+    const left = count - order.length
+    // Never one chord short of the end, since each way back takes two or three.
+    const ways = [[1, 2, 0], [1, 0], [2, 0]].filter((way) => way.length <= left && left - way.length !== 1)
+    // The whole sequence comes first when there is room.
+    order.push(...(order.length === 1 && ways[0].length === 3 ? ways[0] : pick(ctx, ways)))
+  }
+  return order
+}
+
+const cadence = (id: string, name: string, hand: Hand): Lesson => ({
+  id, group: 'chords', name, blurb: `The chords I, IV and V7, and home again, ${hand} hand`, clef: hand === 'left' ? 'bass' : 'treble',
+  generate: (ctx) => {
+    const places = homeChords(ctx, hand)
+    if (!places.length) return null
+    const { key, chords } = pick(ctx, places)
+    return { key, steps: aroundHome(ctx, chordCount(ctx)).map((i) => chords[i]) }
+  },
+})
+
+const accompaniment: Lesson = {
+  id: 'accompaniment', group: 'chords', name: 'Accompaniment patterns',
+  blurb: 'I, IV and V7 one note at a time, left hand, as under a tune', clef: 'bass',
+  generate: (ctx) => {
+    const places = homeChords(ctx, 'left')
+    if (!places.length) return null
+    const { key, chords } = pick(ctx, places)
+    // Low, high, middle, high is called an Alberti bass. The other goes up and back.
+    const pattern = pick(ctx, [[0, 2, 1, 2], [0, 1, 2, 1]])
+    return { key, steps: aroundHome(ctx, Math.max(3, Math.ceil(ctx.length / pattern.length))).flatMap((i) => spread(chords[i], pattern, 'left')) }
   },
 }
 
@@ -252,11 +305,12 @@ const together: Lesson = {
   },
 }
 
-const scaleLesson = (id: string, name: string, blurb: string, clef: Clef, key: KeyName, tonic: string, kind: 'major' | 'harmonicMinor' = 'major'): Lesson => ({
+const scaleLesson = (id: string, name: string, blurb: string, clef: Clef, key: KeyName, tonics: string[], kind: ScaleKind = 'major'): Lesson => ({
   id, group: 'scales', name, blurb, clef,
   generate: (ctx) => {
-    const up = scale(note(tonic), kind)
-    if (!fits(ctx, up)) return null
+    // The first place that the keyboard has room for.
+    const up = tonics.map((tonic) => scale(note(tonic), kind)).find((notes) => fits(ctx, notes))
+    if (!up) return null
     const fingers = scaleFingers(up[0], clef === 'bass' ? 'left' : 'right')
     const steps = up.map((n, i): Step => ({ notes: [n], fingers: fingers && [fingers[i]] }))
     return { key, steps: [...steps, ...steps.slice(0, -1).reverse()] }
@@ -300,6 +354,24 @@ const echo: Lesson = {
         if (i) at = wander(ctx, RIGHT_FIVE, at)
         steps.push({ notes: [RIGHT_FIVE[at]], fingers: [fiveFingers(at, 'right')] })
       }
+    }
+    return { key: 'C', steps }
+  },
+}
+
+/** Only the middle note tells major from minor, and it isn't on the staff until it has been played. */
+const majorMinor: Lesson = {
+  id: 'major-minor-ear', group: 'ear', name: 'Major or minor?', blurb: 'Hear a chord one note at a time, then play it back. The middle note decides', clef: 'treble', byEar: true,
+  generate: (ctx) => {
+    const roots = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4'].map((root) => (['major', 'minor'] as const).map((quality) => chord(note(root), quality)))
+      .filter((pair) => pair.every((c) => fits(ctx, c.notes)))
+    if (roots.length < 2) return null
+    const steps: Step[] = []
+    while (steps.length < ctx.length) {
+      const { notes, label } = pick(ctx, pick(ctx, roots))
+      const root: Step = { notes: [notes[0]] }
+      // The name would give the answer away, so it goes on the last note.
+      if (!same(steps.at(-PHRASE), root) && !same(steps.at(-1), root)) steps.push(...notes.map((n, i) => ({ notes: [n], label: i === PHRASE - 1 ? label : undefined, fingers: [chordFingers(notes, 'right')![i]] })))
     }
     return { key: 'C', steps }
   },
@@ -426,10 +498,10 @@ const MOVES: Record<'skips' | 'leaps', [size: number, share: number][]> = {
 const SKIP = 2
 
 /** A line with the shapes of real music, as places in the pool. */
-function melody(ctx: Context, { pool, home }: Place, moves: [number, number][]): number[] {
+function melody(ctx: Context, { pool, home }: Place, moves: [number, number][], length = ctx.length): number[] {
   const line = [pick(ctx, home)]
   const inside = (i: number) => i >= 0 && i < pool.length
-  while (line.length < ctx.length) {
+  while (line.length < length) {
     const at = line.at(-1)!
     const moved = line.length > 1 ? at - line.at(-2)! : 0
     if (Math.abs(moved) > SKIP) {
@@ -448,7 +520,7 @@ function melody(ctx: Context, { pool, home }: Place, moves: [number, number][]):
     let r = ctx.random() * choices.reduce((sum, c) => sum + c.share, 0)
     line.push((choices.find((c) => (r -= c.share) < 0) ?? choices[0]).to)
   }
-  return line.slice(0, ctx.length)
+  return line.slice(0, length)
 }
 
 /** About as many notes as fit on one line of music. */
@@ -461,15 +533,81 @@ const sight = (id: string, name: string, blurb: string, size: number, moves: [nu
     if (!byKey.length) return null
     const place = pick(ctx, pick(ctx, byKey))
     const { key, pool, home } = place
-    const plain = !Object.keys(signature[key]).length
-    // End at home, and use the signature on every line, or there would be nothing to remember.
-    const good = (line: number[]) => home.includes(line.at(-1)!)
-      && (plain || line.every((_, i) => i % ON_A_LINE !== 0 || line.slice(i, i + ON_A_LINE).some((n) => pool[n].alter)))
-    let line = melody(ctx, place, moves)
-    for (let tries = 0; !good(line) && tries < 500; tries++) line = melody(ctx, place, moves)
-    return { key, steps: line.map((i) => ({ notes: [pool[i]] })) }
+    return readable(key, () => {
+      const line = melody(ctx, place, moves)
+      return { steps: line.map((i) => ({ notes: [pool[i]] })), atHome: home.includes(line.at(-1)!) }
+    })
   },
 })
+
+/** Try again until the music ends at home and uses the signature on every line, or there would be nothing to remember. */
+function readable(key: KeyName, attempt: () => { steps: Step[]; atHome: boolean }): Exercise {
+  const plain = !Object.keys(signature[key]).length
+  const good = ({ steps, atHome }: ReturnType<typeof attempt>) => atHome
+    && (plain || steps.every((_, i) => i % ON_A_LINE !== 0 || steps.slice(i, i + ON_A_LINE).some((s) => s.notes.some((n) => n.alter))))
+  let music = attempt()
+  for (let tries = 0; !good(music) && tries < 500; tries++) music = attempt()
+  return { key, steps: music.steps }
+}
+
+/** Where each hand can rest on five notes of the same key, on its own staff. */
+function twoHands(ctx: Context): { key: KeyName; left: Place[]; right: Place[] } | null {
+  const byKey = (ctx.key ? [ctx.key] : SIGHT_KEYS).map((key) => ({
+    // Middle C is always drawn on the treble staff.
+    left: placesFor(ctx, key, 5, 'bass').filter((p) => p.pool[4].midi < 60), right: placesFor(ctx, key, 5, 'treble').filter((p) => p.pool[0].midi >= 60), key,
+  })).filter(({ left, right }) => left.length && right.length)
+  return byKey.length ? pick(ctx, byKey) : null
+}
+
+/** Notes one hand plays before the other takes over. */
+const TURN = 4
+const sightGrand: Lesson = {
+  id: 'sight-grand', group: 'sight', name: 'Both staves in a key', blurb: 'A few notes in one hand, then the other', clef: 'grand', keyed: true,
+  generate: (ctx) => {
+    const places = twoHands(ctx)
+    if (!places) return null
+    return readable(places.key, () => {
+      const [left, right] = [pick(ctx, places.left), pick(ctx, places.right)]
+      const order = ctx.random() < 0.5 ? [left, right] : [right, left]
+      const turns = Array.from({ length: ctx.length }, (_, i) => Math.floor(i / TURN) % 2)
+      // Each hand carries on where it stopped.
+      const lines = order.map((place, hand) => melody(ctx, place, MOVES.skips, turns.filter((t) => t === hand).length))
+      const next = [0, 0]
+      const played = turns.map((hand) => ({ hand, at: lines[hand][next[hand]++] }))
+      const last = played.at(-1)!
+      return { steps: played.map(({ hand, at }) => ({ notes: [order[hand].pool[at]] })), atHome: order[last.hand].home.includes(last.at) }
+    })
+  },
+}
+
+/** How well two notes sound together, by the half steps between them without whole octaves: thirds and sixths best. */
+const BLEND: Record<number, number> = { 3: 5, 4: 5, 7: 3, 8: 5, 9: 5 }
+const sightTogether: Lesson = {
+  id: 'sight-together', group: 'sight', name: 'Hands together in a key', blurb: 'A note in each hand at the same time, mostly steps', clef: 'grand', keyed: true,
+  generate: (ctx) => {
+    const places = twoHands(ctx)
+    if (!places) return null
+    const { key } = places
+    // Many pairs of key note and fifth can't be told apart, so the left hand may also begin and end on the third.
+    const settles = (n: Note) => [0, 2, 4].includes((n.letter - tonicLetter(key) + 7) % 7)
+    return readable(key, () => {
+      // Some pairs of places can't both be home at once, so another try may choose others.
+      const [left, right] = [pick(ctx, places.left), pick(ctx, places.right)]
+      const upper = melody(ctx, right, MOVES.skips)
+      const lower: number[] = []
+      for (const high of upper) {
+        const from = lower.at(-1)
+        // Only notes that can be told apart. Two in five at most are ruled out, so there is always one, if not always near.
+        const heard = left.pool.flatMap((n, i) => (MASKED.has(right.pool[high].midi - n.midi) ? [] : [i]))
+        const near = from === undefined ? heard.filter((i) => settles(left.pool[i])) : heard.filter((i) => i !== from && Math.abs(i - from) <= SKIP)
+        const choices = (near.length ? near : heard).map((to) => ({ to, share: BLEND[(right.pool[high].midi - left.pool[to].midi) % 12] ?? 1 }))
+        let r = ctx.random() * choices.reduce((sum, c) => sum + c.share, 0)
+        lower.push((choices.find((c) => (r -= c.share) < 0) ?? choices[0]).to)
+      }
+      return { steps: upper.map((high, i) => ({ notes: [left.pool[lower[i]], right.pool[high]] })), atHome: right.home.includes(upper.at(-1)!) && [lower[0], lower.at(-1)!].every((i) => settles(left.pool[i])) }
+    })
+  },
+}
 
 /** The first five notes of a key, up and down so that its sound is heard, then mixed, and home again. */
 const fiveInKey: Lesson = {
@@ -510,10 +648,16 @@ export const lessons: Lesson[] = [
   chords('minor', 'Minor triads', 'Root position, right hand', 'treble', ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4'], ['minor']),
   chords('left-triads', 'Left-hand triads', 'Major and minor on the bass staff', 'bass', ['C3', 'D3', 'E3', 'F3', 'G3'], ['major', 'minor']),
   chords('inversions', 'Inversions', 'The same chords in a different order', 'treble', ['C4', 'D4', 'E4', 'F4', 'G4'], ['major', 'minor'], [0, 1, 2]),
+  chords('inversions-left', 'Left-hand inversions', 'The same chords in a different order, on the bass staff', 'bass',
+    ['C2', 'D2', 'E2', 'F2', 'G2', 'A2', 'C3', 'D3', 'E3', 'F3', 'G3'], ['major', 'minor'], [0, 1, 2], { low: note('G2').midi, high: note('D4').midi }),
   switching,
   progression,
   chords('sevenths', 'Seventh chords', 'Four notes that want to resolve', 'treble', ['C4', 'D4', 'E4', 'F4', 'G4', 'A4'], ['dom7']),
-  broken,
+  cadence('cadence', 'Home and away', 'right'),
+  cadence('cadence-left', 'Home and away, left hand', 'left'),
+  broken('broken', 'Broken chords', 'The same triads, one note at a time', 'right', ['C4', 'D4', 'E4', 'F4', 'G4', 'A4']),
+  broken('broken-left', 'Broken chords, left hand', 'Triads one note at a time, on the bass staff', 'left', ['C3', 'D3', 'E3', 'F3', 'G3']),
+  accompaniment,
   stepOrSkip('steps-skips-right', 'Step or skip', 'One note, then the next: a 2nd or a 3rd, right hand', 'treble', white('C4', 'C5')),
   stepOrSkip('steps-skips-left', 'Step or skip, left hand', 'One note, then the next: a 2nd or a 3rd', 'bass', white('C3', 'C4')),
   interval('seconds-thirds', 'Steps and skips together', '2nds and 3rds, both notes at once', [2, 3]),
@@ -522,17 +666,27 @@ export const lessons: Lesson[] = [
   interval('intervals', 'All intervals', 'Anything from a 2nd to a 7th', [2, 3, 4, 5, 6, 7]),
   fiveFinger('five-finger', 'Five-finger patterns', 'Steps and skips without moving your right hand', RIGHT_FIVE),
   fiveFinger('five-finger-left', 'Five-finger patterns, left hand', 'Steps and skips without moving your left hand', LEFT_FIVE),
-  scaleLesson('c-major', 'C major', 'Right hand, one octave', 'treble', 'C', 'C4'),
-  scaleLesson('c-major-left', 'C major, left hand', 'One octave on the bass staff', 'bass', 'C', 'C3'),
-  scaleLesson('g-major', 'G major', 'One sharp', 'treble', 'G', 'G4'),
-  scaleLesson('f-major', 'F major', 'One flat', 'treble', 'F', 'F4'),
-  scaleLesson('d-major', 'D major', 'Two sharps', 'treble', 'D', 'D4'),
-  scaleLesson('a-minor', 'A harmonic minor', 'Listen for the raised G', 'treble', 'Am', 'A4', 'harmonicMinor'),
+  scaleLesson('c-major', 'C major', 'Right hand, one octave', 'treble', 'C', ['C4']),
+  scaleLesson('c-major-left', 'C major, left hand', 'One octave on the bass staff', 'bass', 'C', ['C3']),
+  scaleLesson('g-major', 'G major', 'One sharp', 'treble', 'G', ['G4']),
+  scaleLesson('f-major', 'F major', 'One flat', 'treble', 'F', ['F4']),
+  scaleLesson('d-major', 'D major', 'Two sharps', 'treble', 'D', ['D4']),
+  scaleLesson('g-major-left', 'G major, left hand', 'One sharp, on the bass staff', 'bass', 'G', ['G2', 'G3']),
+  scaleLesson('f-major-left', 'F major, left hand', 'One flat, on the bass staff', 'bass', 'F', ['F2', 'F3']),
+  scaleLesson('d-major-left', 'D major, left hand', 'Two sharps, on the bass staff', 'bass', 'D', ['D3', 'D2']),
+  scaleLesson('a-natural-minor', 'A natural minor', 'The white keys from A to A', 'treble', 'Am', ['A4'], 'naturalMinor'),
+  scaleLesson('a-minor', 'A harmonic minor', 'Listen for the raised G', 'treble', 'Am', ['A4'], 'harmonicMinor'),
+  scaleLesson('e-minor', 'E harmonic minor', 'One sharp, and a raised D', 'treble', 'Em', ['E4'], 'harmonicMinor'),
+  scaleLesson('d-minor', 'D harmonic minor', 'One flat, and a raised C', 'treble', 'Dm', ['D4'], 'harmonicMinor'),
   fiveInKey,
   sight('sight-five', 'Five notes in a key', 'Mostly steps, right hand', 5, MOVES.skips),
   sight('sight-five-left', 'Five notes in a key, left hand', 'Mostly steps, on the bass staff', 5, MOVES.skips, 'bass'),
   sight('sight-octave', 'One octave in a key', 'Steps, skips and a few leaps, right hand', 8, MOVES.leaps),
+  sight('sight-octave-left', 'One octave in a key, left hand', 'Steps, skips and a few leaps, on the bass staff', 8, MOVES.leaps, 'bass'),
+  sightGrand,
+  sightTogether,
   echo,
+  majorMinor,
   alternating,
   together,
   contrary,

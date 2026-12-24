@@ -25,6 +25,8 @@ export function chordFingers(notes: Note[], hand: Hand): number[] | undefined {
     '2,2': { right: [1, 3, 5], left: [5, 3, 1] },
     '2,3': { right: [1, 2, 5], left: [5, 3, 1] },
     '3,2': { right: [1, 3, 5], left: [5, 2, 1] },
+    // A seventh chord in first inversion without its fifth, such as B F G.
+    '4,1': { right: [1, 4, 5], left: [5, 2, 1] },
     '2,2,2': { right: [1, 2, 3, 5], left: [5, 3, 2, 1] },
   }[gaps]
   return fingers?.[hand]

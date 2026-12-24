@@ -22,10 +22,10 @@ export const levels: Level[] = [
   level(2, 'Steps and skips', 'Neighbouring notes, and hands taking turns', ['steps-skips-right', 'steps-skips-left', 'seconds-thirds', 'alternating'], ['note-values']),
   level(3, 'The whole staff', 'Every line and space, for both hands', ['treble', 'bass', 'grand', 'fourths-fifths', 'intervals-left', 'contrary'], ['time-signatures']),
   level(4, 'Sharps, flats and keys', 'Black keys, and what a key signature does', ['accidentals', 'five-finger-keys', 'sight-five', 'sight-five-left']),
-  level(5, 'First chords and scale', 'Triads for each hand, and C major', ['major', 'minor', 'left-triads', 'broken', 'c-major', 'c-major-left']),
-  level(6, 'Moving around', 'Chords in other shapes, and three more scales', ['inversions', 'chord-switching', 'chord-melody', 'g-major', 'f-major', 'd-major', 'sight-octave'], ['circle-of-fifths']),
-  level(7, 'Hands together', 'Two hands at once, and a minor scale', ['together', 'holding', 'a-minor']),
-  level(8, 'Harmony and range', 'Chords in a key, sevenths and ledger lines', ['ledger', 'progressions', 'sevenths', 'intervals']),
+  level(5, 'First chords and scale', 'Triads for each hand, C major, and major or minor by ear', ['major', 'minor', 'left-triads', 'broken', 'broken-left', 'major-minor-ear', 'c-major', 'c-major-left']),
+  level(6, 'Moving around', 'Chords in other shapes, and three more scales', ['inversions', 'inversions-left', 'chord-switching', 'chord-melody', 'g-major', 'g-major-left', 'f-major', 'f-major-left', 'd-major', 'd-major-left', 'sight-octave', 'sight-octave-left'], ['circle-of-fifths']),
+  level(7, 'Hands together', 'Two hands at once, and minor scales', ['together', 'holding', 'a-natural-minor', 'a-minor', 'e-minor', 'd-minor', 'sight-grand']),
+  level(8, 'Harmony and range', 'Chords that lead home, sevenths, ledger lines, and reading with both hands', ['ledger', 'progressions', 'cadence', 'cadence-left', 'accompaniment', 'sevenths', 'intervals', 'sight-together']),
 ]
 export const lessonOf = (id: string) => lessons.find((l) => l.id === id)!
 

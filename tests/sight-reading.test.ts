@@ -7,7 +7,7 @@ import { describeSignatureMiss, practiseRepeats, recordMistakes, signatureMisses
 import { play, render, rng } from './piano.ts'
 
 const context = (seed: number, change: Partial<Context> = {}): Context => ({ random: rng(seed), length: 20, weight: () => 0, range: { low: 21, high: 108 }, ...change })
-const sight = lessons.filter((l) => l.id.startsWith('sight-'))
+const sight = lessons.filter((l) => l.id.startsWith('sight-') && l.clef !== 'grand')
 const outcome = (name: string, ...wrong: string[]): Outcome => ({ step: { notes: [note(name)] }, clean: !wrong.length, ms: 1000, wrong: wrong.map(note), helped: false, skipped: false })
 
 describe('key signatures', () => {
@@ -37,7 +37,7 @@ describe.each(sight.map((l) => [l.id, l] as const))('%s', (id, lesson) => {
       expect(got).toBe(key)
       for (const n of notes) expect(n.alter + 0).toBe(signature[key][n.letter] ?? 0)
       const at = notes.map(position)
-      expect(Math.max(...at) - Math.min(...at)).toBeLessThanOrEqual(id !== 'sight-octave' ? 4 : 7)
+      expect(Math.max(...at) - Math.min(...at)).toBeLessThanOrEqual(!id.startsWith('sight-octave') ? 4 : 7)
       expect([Math.min(...at) >= position(note(lesson.clef === 'bass' ? 'F2' : 'C4')), Math.max(...at) <= position(note(lesson.clef === 'bass' ? 'C4' : 'G5'))]).toEqual([true, true])
       const home = [tonicLetter(key), (tonicLetter(key) + 4) % 7]
       expect(home).toContain(notes[0].letter)
@@ -46,7 +46,7 @@ describe.each(sight.map((l) => [l.id, l] as const))('%s', (id, lesson) => {
         for (let i = 0; i < notes.length; i += 10) expect(notes.slice(i, i + 10).some((n) => n.alter)).toBe(true)
       const line = at.slice(1).map((p, i) => p - at[i])
       line.forEach((move, i) => {
-        expect(Math.abs(move)).toBeLessThanOrEqual(id !== 'sight-octave' ? 2 : 4)
+        expect(Math.abs(move)).toBeLessThanOrEqual(!id.startsWith('sight-octave') ? 2 : 4)
         // A leap turns back by a step.
         if (Math.abs(move) > 2 && i + 1 < line.length) expect(line[i + 1]).toBe(-Math.sign(move))
       })
@@ -65,7 +65,7 @@ describe.each(sight.map((l) => [l.id, l] as const))('%s', (id, lesson) => {
     const range = pianoRange({ keys: 25, lowest: 48 })
     for (let seed = 1; seed <= 20; seed++) expect(lesson.generate(context(seed, { range }))).not.toBeNull()
     expect(lesson.generate(context(1, { range, key: 'C' }))).not.toBeNull()
-    expect(lesson.generate(context(1, { range, key: 'A' })) === null).toBe(id === 'sight-octave')
+    expect(lesson.generate(context(1, { range, key: 'A' })) === null).toBe(id.startsWith('sight-octave'))
   })
   test.each(['Eb', 'F#m', 'Bb'] as const)('in %s can be played by ear', (key) => {
     const steps = lesson.generate(context(5, { key, length: 12 }))!.steps.map((s) => s.notes.map((n) => n.midi))

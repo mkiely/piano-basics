@@ -63,9 +63,11 @@ export function chord(root: Note, quality: Quality, inversion = 0): { notes: Not
 
 const SCALES = {
   major: [0, 2, 4, 5, 7, 9, 11, 12],
+  naturalMinor: [0, 2, 3, 5, 7, 8, 10, 12],
   harmonicMinor: [0, 2, 3, 5, 7, 8, 11, 12],
 }
-export const scale = (tonic: Note, kind: keyof typeof SCALES) =>
+export type ScaleKind = keyof typeof SCALES
+export const scale = (tonic: Note, kind: ScaleKind) =>
   SCALES[kind].map((semis, i) => transpose(tonic, i, semis))
 
 const BLACK = new Set([1, 3, 6, 8, 10])

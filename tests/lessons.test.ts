@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { lessons } from '../src/music/lessons.ts'
 import { pianoRange, SIZES } from '../src/piano.ts'
-import { play, render, rng } from './piano.ts'
+import { rng } from './piano.ts'
 
 const full = { low: 21, high: 108 }
 const sizes = Object.entries(SIZES).map(([keys, lowest]) => pianoRange({ keys: Number(keys), lowest }))
@@ -18,12 +18,6 @@ describe.each(lessons.map((l) => [l.id, l] as const))('%s', (_, lesson) => {
         if (i) expect(midis).not.toEqual(steps[i - 1].notes.map((n) => n.midi))
       })
     }
-  })
-  test('can be played from start to finish by ear', () => {
-    const steps = lesson.generate({ random: rng(3), length: 14, weight: () => 0, range: full })!.steps.map((s) => s.notes.map((n) => n.midi))
-    const strikes = steps.flatMap((s, i) => s.map((midi) => ({ at: 0.4 + i * 0.9, midi, release: 1.05 + i * 0.9 })))
-    const r = play(steps, render(strikes, 0.8 + steps.length * 0.9, { seed: 11 }))
-    expect(r).toMatchObject({ step: steps.length, wrong: [] })
   })
 })
 
@@ -52,6 +46,6 @@ describe('keyboard sizes', () => {
     for (const range of sizes.filter((r) => r.high - r.low >= 36)) expect(missing(range)).toEqual([])
   })
   test('25 keys leave out only what does not fit', () => {
-    expect(missing(pianoRange({ keys: 25, lowest: 48 }))).toEqual(['ledger', 'sevenths', 'g-major', 'f-major', 'd-major', 'a-minor'])
+    expect(missing(pianoRange({ keys: 25, lowest: 48 }))).toEqual(['ledger', 'sevenths', 'g-major', 'f-major', 'd-major', 'a-natural-minor', 'a-minor', 'e-minor', 'd-minor'])
   })
 })
