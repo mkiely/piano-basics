@@ -13,6 +13,7 @@ import { Home } from './ui/Home.tsx'
 import { Packet } from './ui/Packet.tsx'
 import { Naming } from './ui/Naming.tsx'
 import { LevelPage, Path } from './ui/Path.tsx'
+import { PiecePage, Pieces, PlayPiece } from './ui/Pieces.tsx'
 import { Practice } from './ui/Practice.tsx'
 import { Progress } from './ui/Progress.tsx'
 import { Results } from './ui/Results.tsx'
@@ -53,7 +54,7 @@ export function App() {
   const { current } = useProfiles()
   if (route.page === 'settings') return <Settings onExit={() => go('')} />
   if (route.page === 'time') return <Time onExit={() => go('')} />
-  if (route.page === 'home') return <Home onPick={(g) => go(`group/${g.id}`)} onPath={() => go('path')} onRhythm={() => go('rhythm')} onTheory={() => go('theory')} onSettings={() => go('settings')} />
+  if (route.page === 'home') return <Home onPick={(g) => go(`group/${g.id}`)} onPath={() => go('path')} onRhythm={() => go('rhythm')} onPieces={() => go('pieces')} onTheory={() => go('theory')} onSettings={() => go('settings')} />
   if (route.page === 'theory')
     return route.topic
       ? <TheoryPage topic={route.topic} onExit={() => go('theory')} />
@@ -63,6 +64,13 @@ export function App() {
     return kind
       ? <Tap key={`${current} ${kind.id}`} kind={kind} onTime={(ms) => spendTime(current, { id: 'rhythm' }, ms)} onExit={() => go('rhythm')} />
       : <Rhythms onPick={(k) => go(`rhythm/${k.id}`)} onExit={() => go('')} />
+  }
+  if (route.page === 'pieces') {
+    const { piece, bars } = route
+    if (!piece) return <Pieces onPick={(id) => go(`pieces/${id}`)} onExit={() => go('')} />
+    return bars
+      ? <PlayPiece key={`${current} ${piece} ${bars.from} ${bars.to}`} id={piece} {...bars} onTime={(ms) => spendTime(current, { id: 'pieces' }, ms)} takeTimeUp={() => takeTimeUp(current)} onExit={() => go(`pieces/${piece}`)} />
+      : <PiecePage key={piece} id={piece} onPlay={(from, to) => go(`pieces/${piece}/${from}-${to}`)} onExit={() => go('pieces')} />
   }
   if (route.page === 'group') return <LessonGroup group={route.group} />
   if (route.page === 'path') {

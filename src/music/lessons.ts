@@ -15,7 +15,17 @@ export interface Step {
   hold?: Note[]
   /** The usual finger for each of `notes`. Only in lessons with an accepted fingering, so nothing has to be guessed. */
   fingers?: number[]
+  /** Only in music the player brought in: the staff each of `notes` was written on. Lessons go by pitch. */
+  staves?: ('treble' | 'bass')[]
+  /** Those of `notes` that can't be confirmed by ear, so they are drawn but not checked. At least one other always is. */
+  unchecked?: Note[]
+  /** The number of the bar that starts here. */
+  bar?: number
 }
+/** What the detector listens for. */
+export const checked = ({ notes, unchecked }: Step) => (unchecked ? notes.filter((n) => !unchecked.includes(n)) : notes)
+/** Notes that may sound without being checked. The detector is told about them, so that it doesn't call them mistakes. */
+export const alsoSounding = ({ hold = [], unchecked = [] }: Step) => [...hold, ...unchecked]
 export type Clef = 'treble' | 'bass' | 'grand'
 export interface Exercise { key: KeyName; steps: Step[] }
 export interface Context {
@@ -290,7 +300,7 @@ const stepOrSkip = (id: string, name: string, blurb: string, clef: Clef, all: No
 })
 
 // An upper note that sits on a harmonic of the lower one can't be told apart from it by ear.
-const MASKED = new Set([12, 19, 24, 28, 31, 34, 36])
+export const MASKED = new Set([12, 19, 24, 28, 31, 34, 36])
 const together: Lesson = {
   id: 'together', group: 'coordination', name: 'Hands together', blurb: 'One note in each hand, on both staves', clef: 'grand',
   generate: (ctx) => {

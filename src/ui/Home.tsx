@@ -13,7 +13,7 @@ import { Timer } from './Timer.tsx'
 import { useBackup } from './useBackup.ts'
 import { Welcome } from './Welcome.tsx'
 
-export function Home({ onPick, onPath, onRhythm, onTheory, onSettings }: { onPick: (g: Group) => void; onPath: () => void; onRhythm: () => void; onTheory: () => void; onSettings: () => void }) {
+export function Home({ onPick, onPath, onRhythm, onPieces, onTheory, onSettings }: { onPick: (g: Group) => void; onPath: () => void; onRhythm: () => void; onPieces: () => void; onTheory: () => void; onSettings: () => void }) {
   const data = useData()
   const { low, high } = pianoRange(data)
   const backup = useBackup()
@@ -64,6 +64,10 @@ export function Home({ onPick, onPath, onRhythm, onTheory, onSettings }: { onPic
         <Card name="Rhythm" onPick={onRhythm} preview={<span className="preview letters" aria-hidden="true">1 &amp; 2 &amp;</span>}>
           <span>Read a rhythm and tap it on any one key</span>
           <span>{rhythmKinds.length} kinds</span>
+        </Card>
+        <Card name="Your music" onPick={onPieces} preview={<span className="preview letters" aria-hidden="true">.mxl</span>}>
+          <span>Open sheet music from a file and practise it</span>
+          <span>MusicXML</span>
         </Card>
         <Card name="Theory" onPick={onTheory} preview={<span className="preview letters" aria-hidden="true">A B C D</span>}>
           <span>To read or print, away from the piano</span>

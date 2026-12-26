@@ -27,6 +27,13 @@ test('finds every group and lesson by address', () => {
   expect(parseRoute('#/time')).toEqual({ page: 'time' })
   expect(parseRoute('#/settings')).toEqual({ page: 'settings' })
 })
+test('finds music the player brought in, and the bars to play', () => {
+  expect(parseRoute('#/pieces')).toEqual({ page: 'pieces' })
+  expect(parseRoute('#/pieces/mabc12')).toEqual({ page: 'pieces', piece: 'mabc12' })
+  expect(parseRoute('#/pieces/mabc12/0-7')).toEqual({ page: 'pieces', piece: 'mabc12', bars: { from: 0, to: 7 } })
+  expect(parseRoute('#/pieces/mabc12/7-0')).toEqual({ page: 'pieces', piece: 'mabc12' })
+  expect(['#/pieces/a/b', '#/pieces/A!', '#/pieces/a/1-'].map((h) => parseRoute(h).page)).toEqual(['home', 'home', 'home'])
+})
 test('unknown addresses open the home page', () => {
   for (const hash of ['', '#', '#/', '#/gone', '#/group', '#/group/gone', '#/theory/gone', '#/progress', '#/progress/gone', '#/path/0', '#/rhythm/gone', '#/path/9', '#/path/1/gone', '#/path/1/print', '#/path/1/print/0', '#/path/1/print/10000', '#/gone/repeats']) expect(parseRoute(hash)).toEqual({ page: 'home' })
 })
@@ -36,5 +43,5 @@ test('every group has lessons', () => {
 test('updates may reload the menus, but not a lesson or the settings', () => {
   const reloads = (hash: string) => canReload(parseRoute(hash))
   expect(['#/', '#/group/chords', '#/theory', '#/theory/alphabet', '#/progress/bass', '#/time', '#/path', '#/path/2', '#/path/2/print/5', '#/rhythm'].map(reloads)).toEqual([true, true, true, true, true, true, true, true, true, true])
-  expect(['#/first-notes', '#/first-notes/repeats', '#/first-notes/scroll', '#/settings', '#/path/1/test', '#/path/1/first-notes', '#/rhythm/long'].map(reloads)).toEqual([false, false, false, false, false, false, false])
+  expect(['#/first-notes', '#/first-notes/repeats', '#/first-notes/scroll', '#/settings', '#/path/1/test', '#/path/1/first-notes', '#/rhythm/long', '#/pieces', '#/pieces/a/0-7'].map(reloads)).toEqual([false, false, false, false, false, false, false, false, false])
 })

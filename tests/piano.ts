@@ -50,7 +50,8 @@ export function render(strikes: Strike[], seconds: number, room: Room = {}): Flo
 export interface Result { step: number; acceptedAt: number[]; wrong: { step: number; midi: number; at: number }[] }
 
 /** Feed audio through the detector the way a lesson does, moving on after each correct step. */
-export function play(steps: number[][], audio: Float32Array, options?: DetectorOptions, held: (i: number) => number[] = () => []): Result {
+export function play(steps: number[][], audio: Float32Array, options?: DetectorOptions, held: (i: number) => number[] = () => [],
+  previous: (i: number) => number[] = (i) => steps[i]): Result {
   const d = new Detector(RATE, options)
   const padded = new Float32Array(audio.length + d.size)
   padded.set(audio, d.size)
@@ -65,7 +66,7 @@ export function play(steps: number[][], audio: Float32Array, options?: DetectorO
       result.acceptedAt.push(t)
       result.step++
       if (result.step >= steps.length) break
-      d.setTarget(steps[result.step], steps[result.step - 1], held(result.step))
+      d.setTarget(steps[result.step], previous(result.step - 1), held(result.step))
     }
   }
   return result

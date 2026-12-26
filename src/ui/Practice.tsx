@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Detector } from '../audio/detector.ts'
 import { mic, simulated } from '../audio/mic.ts'
 import { askFor, isUnheard, phraseStart } from '../by-ear.ts'
-import { describe, PHRASE, type Clef, type Exercise, type Step } from '../music/lessons.ts'
+import { alsoSounding, checked, describe, PHRASE, type Clef, type Exercise, type Step } from '../music/lessons.ts'
 import { allReferences, givenAway } from '../music/references.ts'
 import { usesFlats } from '../music/signatures.ts'
 import { pianoRange } from '../piano.ts'
@@ -154,7 +154,7 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, by
   useEffect(() => {
     if (!listening || !detector) return
     const current = steps[index]
-    detector.setTarget(current.notes.map((n) => n.midi), (index ? steps[index - 1].notes : ringing.current).map((n) => n.midi), current.hold?.map((n) => n.midi))
+    detector.setTarget(checked(current).map((n) => n.midi), (index ? steps[index - 1].notes : ringing.current).map((n) => n.midi), alsoSounding(current).map((n) => n.midi))
     const buffer = new Float32Array(detector.size)
     const flats = usesFlats(key) || current.notes.some((n) => n.alter < 0)
     let last = ''
@@ -217,7 +217,7 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, by
     observer.observe(box.current!)
     return () => observer.disconnect()
   }, [])
-  const hasText = data.showNames || steps.some((s) => s.label)
+  const hasText = data.showNames || steps.some((s) => s.label || s.bar !== undefined)
   const references = data.showReferences ? data.references : undefined
   const labels = useMemo(() => (references ? allReferences(clef, key, references) : []), [clef, key, references])
   const plain = useMemo(() => staffLayout(clef, steps, hasText).height, [clef, steps, hasText])
@@ -227,7 +227,7 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, by
     units: layout.height,
     lead: leadIn(key) + (clef === 'grand' ? 28 : 12),
     extra: data.showReferences ? REFERENCE_WIDTH : 0,
-    column: steps[0].notes.length === 1 ? 44 : data.showNames ? 64 : 52,
+    column: steps[0].notes.length === 1 && !steps[0].staves ? 44 : data.showNames ? 64 : 52,
     total: steps.length,
     together: byEar ? PHRASE : 1,
   })
@@ -388,9 +388,12 @@ function message(step: Step, wrong: Note | null, present: number[], hinting: boo
   if (hinting) return `Play ${notes.map(fullName).join(', ')}`
   if (notes.length > 1) {
     if (wrong) return `Heard ${fullName(wrong)}, which isn't one of these notes. Lift and try again.`
-    if (present.length) return `${present.length} of ${notes.length} heard. Hold them and add the rest.`
+    const sure = checked(step).length
+    if (present.length) return `${present.length} of ${sure} heard. Hold them and add the rest.`
+    if (sure < notes.length) return notes.length === 2 ? 'Play both notes. Only the lower one is checked.' : `Play all ${notes.length} notes. Only ${sure === 1 ? 'the lowest is' : `${sure} are`} checked.`
     return step.label && notes.length > 2 ? `Play ${describe(step)}, all ${notes.length} notes together` : 'Play both notes together'
   }
+  if (!wrong && step.hold && step.staves) return 'Keep the longer notes down, play the highlighted note'
   if (!wrong) return step.hold ? `Hold the ${step.hold[0].midi < 60 ? 'left' : 'right'} hand, play the highlighted note` : 'Play the highlighted note'
   const away = position(notes[0]) - position(wrong)
   const way = away > 0 ? 'higher' : 'lower'
