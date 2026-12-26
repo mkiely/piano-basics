@@ -9,7 +9,7 @@ import { missed, onItsOwn, type Outcome } from '../progress.ts'
 import { keepStorage, useData } from '../store.ts'
 import { plural } from '../words.ts'
 import { Card } from './Card.tsx'
-import { Choice } from './Choice.tsx'
+import { ButtonChoice, Choice } from './Choice.tsx'
 import { Header } from './Header.tsx'
 import { Practice } from './Practice.tsx'
 import { Preview } from './Preview.tsx'
@@ -111,6 +111,7 @@ function Choose({ piece, onPlay, onExit }: { piece: SavedPiece; onPlay: (from: n
   const [from, setFrom] = useState(0)
   const [length, setLength] = useState(piece.bars > 8 ? 8 : piece.bars)
   const [problem, setProblem] = useState('')
+  const lengths = LENGTHS.filter((n) => n < piece.bars)
   const to = Math.min(piece.bars, from + length) - 1
   const prepared = useMemo(() => prepare(piece, range, from, to), [piece, range, from, to])
   const { music } = prepared
@@ -127,14 +128,11 @@ function Choose({ piece, onPlay, onExit }: { piece: SavedPiece; onPlay: (from: n
     <main className="piece">
       <Header cut title={piece.title} back="Your music" onExit={onExit} />
       {piece.part && <p className="lead">{piece.part}</p>}
-      <div className="bars-choice">
+      <div className="choices">
         <Choice label="Start at bar" value={from} onChange={(v) => setFrom(Number(v))}>
           {Array.from({ length: piece.bars }, (_, i) => <option key={i} value={i}>{i + piece.firstBar}</option>)}
         </Choice>
-        <Choice label="Play" value={length} onChange={(v) => setLength(Number(v))}>
-          {LENGTHS.filter((n) => n < piece.bars).map((n) => <option key={n} value={n}>{n} bars</option>)}
-          <option value={piece.bars}>To the end</option>
-        </Choice>
+        {lengths.length > 0 && <ButtonChoice label="Play" value={length} options={[...lengths.map((n) => [n, `${n} bars`] as const), [piece.bars, 'To the end']]} onChange={setLength} />}
       </div>
       <div className="actions start">
         <button className="primary" onClick={() => onPlay(from, to)} disabled={!music}>Play {barsTitle(piece, from, to)}</button>
