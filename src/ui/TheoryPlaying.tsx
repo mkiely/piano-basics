@@ -2,37 +2,29 @@ import { chordFingers, fiveFinger, MAJOR_FINGERS, scaleFingers, type Hand } from
 import { spell } from '../music/harmony.ts'
 import { levels } from '../music/path.ts'
 import { LOUDNESS, SIGNS, SPEED, WORDS, type Term } from '../music/terms.ts'
-import { chord, midiOf, note, pitchName, scale } from '../music/theory.ts'
+import { chord, note, pitchName, scale } from '../music/theory.ts'
 import { topics } from '../music/topics.ts'
+import { OpenHand, Words } from './HandShape.tsx'
 import { KeyDiagram } from './KeyDiagram.tsx'
-import { NoteKeys } from './KeyPictures.tsx'
+import { HandKeys } from './KeyPictures.tsx'
 import { Music } from './Music.tsx'
 
 // ---- Posture
 
-/** Where each finger of a right hand ends, from the thumb, on a palm around 100, 130. */
-const TIPS = [[34, 92], [70, 34], [98, 22], [126, 32], [152, 58]]
-const ROOTS = [[70, 138], [78, 104], [98, 98], [118, 102], [134, 114]]
 export const Hands = () => (
-  <svg className="hands" viewBox="0 0 400 180" role="img" aria-label="Two hands seen from above, palms down. On each, the thumb is finger 1 and the little finger is finger 5. The thumbs point towards each other.">
-    {[true, false].map((left) => (
-      <g key={String(left)} transform={left ? 'translate(190 0) scale(-1 1)' : 'translate(210 0)'}>
-        <g className="outline">{TIPS.map(([x, y], i) => <line key={i} x1={ROOTS[i][0]} y1={ROOTS[i][1]} x2={x} y2={y} />)}<rect x="66" y="98" width="74" height="60" rx="22" /></g>
-        <g className="skin">{TIPS.map(([x, y], i) => <line key={i} x1={ROOTS[i][0]} y1={ROOTS[i][1]} x2={x} y2={y} />)}<rect x="66" y="98" width="74" height="60" rx="22" /></g>
-        {TIPS.map(([x, y], i) => <text key={i} transform={`translate(${x} ${y}) scale(${left ? -1 : 1} 1)`} fontSize="15">{i + 1}</text>)}
-        <text transform={`translate(103 172) scale(${left ? -1 : 1} 1)`} fontSize="13">{left ? 'Left' : 'Right'}</text>
+  <svg className="hands" viewBox="0 0 12 6.6" role="img" aria-label="Two hands seen from above, palms down. On each, the thumb is finger 1 and the little finger is finger 5. The thumbs point towards each other.">
+    {(['left', 'right'] as const).map((side) => (
+      <g key={side} transform={`translate(${side === 'left' ? 3 : 9} 3.2)`}>
+        <OpenHand side={side} />
+        <Words x={side === 'left' ? -0.3 : 0.3} y={2} size={0.45}>{side === 'left' ? 'Left' : 'Right'}</Words>
       </g>
     ))}
   </svg>
 )
-const five = (from: string, hand: Hand) => (m: number) => {
-  const place = [0, 2, 4, 5, 7].indexOf(m - midiOf(from))
-  return place < 0 ? [] : [String(fiveFinger(place, hand))]
-}
 export const FivePlaces = () => (
   <div className="two-up">
-    <figure><figcaption>Left hand, from C3 up to G3</figcaption><KeyDiagram from={midiOf('C3')} to={midiOf('G3')} label={five('C3', 'left')} description="C, D, E, F and G are played by left-hand fingers 5, 4, 3, 2 and 1." /></figure>
-    <figure><figcaption>Right hand, from middle C up to G4</figcaption><KeyDiagram from={midiOf('C4')} to={midiOf('G4')} label={five('C4', 'right')} description="C, D, E, F and G are played by right-hand fingers 1, 2, 3, 4 and 5." /></figure>
+    <figure><figcaption>Left hand, from C3 up to G3</figcaption><HandKeys hand="left" notes="C3 D3 E3 F3 G3" fingers={(notes) => notes.map((_, i) => fiveFinger(i, 'left'))} from="C3" to="C4" /></figure>
+    <figure><figcaption>Right hand, from middle C up to G4</figcaption><HandKeys hand="right" notes="C4 D4 E4 F4 G4" fingers={(notes) => notes.map((_, i) => fiveFinger(i, 'right'))} from="C4" to="C5" /></figure>
   </div>
 )
 export const Posture = () => (
@@ -96,6 +88,11 @@ export const ChordFingers = () => (
     <tbody>{SHAPES.map(({ name, notes }) => <tr key={name}><th>{name}</th><td>{spell(notes)}</td><td>{row(chordFingers(notes, 'right')!)}</td><td>{row(chordFingers(notes, 'left')!)}</td></tr>)}</tbody>
   </table>
 )
+/** C major in each inversion, with the keys to draw around it. */
+const CHORD_PLACES = {
+  left: [['root position', 'C3 E3 G3', 'C3', 'C4'], ['1st inversion', 'E3 G3 C4', 'C3', 'C4'], ['2nd inversion', 'G3 C4 E4', 'F3', 'F4']],
+  right: [['root position', 'C4 E4 G4', 'C4', 'C5'], ['1st inversion', 'E4 G4 C5', 'C4', 'C5'], ['2nd inversion', 'G4 C5 E5', 'F4', 'F5']],
+}
 export const Fingerings = () => (
   <>
     <section>
@@ -117,14 +114,14 @@ export const Fingerings = () => (
     </section>
     <section className="sheet-each">
       <h2>Chords</h2>
-      <p>In root position, the thumb and little finger take the outside notes and finger 3 the middle one:</p>
-      <div className="two-up">
-        {(['left', 'right'] as const).map((hand) => {
-          const [low, high] = hand === 'left' ? ['C3', 'C4'] : ['C4', 'C5']
-          const { notes } = chord(note(low), 'major')
-          return <figure key={hand}><figcaption>C major chord, {hand} hand</figcaption><NoteKeys notes={hand === 'left' ? 'C3 E3 G3' : 'C4 E4 G4'} from={low} to={high} extra={chordFingers(notes, hand)!.map(String)} /></figure>
-        })}
-      </div>
+      <p>C major in each position. The thumb and little finger take the outside notes, and the finger between them changes:</p>
+      {(['left', 'right'] as const).map((hand) => (
+        <div key={hand} className="keys-row">
+          {CHORD_PLACES[hand].map(([name, notes, from, to]) => (
+            <figure key={name}><figcaption>{hand === 'left' ? 'Left' : 'Right'} hand, {name}</figcaption><HandKeys hand={hand} notes={notes} fingers={(n) => chordFingers(n, hand)!} from={from} to={to} /></figure>
+          ))}
+        </div>
+      ))}
       <ChordFingers />
       <p>In the right hand's 2nd inversion, some teachers use 1 2 4. Use what lets your hand stay loose.</p>
     </section>

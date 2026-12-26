@@ -67,6 +67,7 @@ Lessons:
 - `chance.ts`: random choices, which repeat when given the same numbers
 - `path.ts`: the learning path: its levels, when a lesson is ready, and how tests are made and marked
 - `fingering.ts`: the usual fingers for scales and chords
+- `hand.ts`: where a drawn hand rests for some fingers on some keys, worked out and never posed by hand
 - `references.ts`: the few notes labelled on the staff to count the others from, which ones a player may choose, and when to suggest
   adding or removing one
 - `naming.ts`: naming notes on buttons, for lessons marked `away`. Their mistakes stay apart from those made at the piano
@@ -118,7 +119,7 @@ Theory pages and worksheets:
   goal and totals
 - Drawing music: `Staff.tsx` with VexFlow, at the positions in `staff-layout.ts`. `useLines.ts` fits a lesson to the screen one line at a
   time. `ScrollNotes.tsx` and `TapNotes.tsx` draw notes that scroll and rhythms to tap, and `Music.tsx`, `Rhythm.tsx`, `KeyPictures.tsx`
-  and `KeyDiagram.tsx` the theory pages
+  and `KeyDiagram.tsx` the theory pages, with `HandShape.tsx` for a hand on them
 - Shared parts: `Header.tsx`, `LessonParts.tsx` (the top, notices and keys of a lesson), `ResultParts.tsx`, `Card.tsx`, `Choice.tsx`,
   `Panel.tsx`, `Meter.tsx` and `ReferencesButton.tsx`, with `useSize.ts` and `useMusicFonts.ts`
 
