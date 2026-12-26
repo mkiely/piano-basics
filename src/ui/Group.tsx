@@ -9,6 +9,7 @@ import { update, useData } from '../store.ts'
 import { Card } from './Card.tsx'
 import { ButtonChoice, Choice } from './Choice.tsx'
 import { Header } from './Header.tsx'
+import { ChartIcon } from './icons.tsx'
 import { Preview } from './Preview.tsx'
 
 /** The lessons of one group. */
@@ -49,7 +50,7 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
           const best = data.lessons[lesson.id]?.best
           return (
             <Card key={lesson.id} name={lesson.name} disabled={!exercise} onPick={() => onPick(lesson)}
-              more={best !== undefined && <button className="more" onClick={() => onProgress(lesson)} aria-label={`Progress in ${lesson.name}`}>Progress</button>}
+              more={best !== undefined && <button className="icon more" onClick={() => onProgress(lesson)} aria-label={`Progress in ${lesson.name}`} title="Progress"><ChartIcon /></button>}
               preview={exercise && <Preview clef={lesson.clef} exercise={exercise} />}>
               <span>{exercise ? lesson.blurb : `${lesson.keyed && key ? `${keyTitle(key)} needs` : 'Needs'} keys beyond your piano's ${fullName(fromMidi(low))} to ${fullName(fromMidi(high))}`}</span>
               {best !== undefined && <span className="score">Best {best}%</span>}
