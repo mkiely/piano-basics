@@ -1,4 +1,5 @@
 /** Naming notes on buttons, for reading away from the piano. No browser APIs here. */
+import { plural } from '../words.ts'
 import { usesFlats, type KeyName } from './signatures.ts'
 import { fromMidi, pitchName, position, type Note } from './theory.ts'
 
@@ -18,6 +19,5 @@ export function nearest(choice: Note, asked: Note): Note {
 export function hintFor(asked: Note, wrong: Note): string {
   const away = position(asked) - position(wrong)
   if (!away) return `Not ${pitchName(wrong)}. The letter is right, so check the sharps and flats.`
-  const count = Math.abs(away)
-  return `Not ${pitchName(wrong)}. Go ${count} ${count === 1 ? 'step' : 'steps'} ${away > 0 ? 'higher' : 'lower'}.`
+  return `Not ${pitchName(wrong)}. Go ${plural(Math.abs(away), 'step')} ${away > 0 ? 'higher' : 'lower'}.`
 }

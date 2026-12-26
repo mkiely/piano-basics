@@ -2,9 +2,10 @@ import { useState } from 'react'
 import type { Lesson } from '../music/lessons.ts'
 import { suggestReference, suggestRemoval } from '../music/references.ts'
 import { keyTitle, type KeyName } from '../music/signatures.ts'
-import { describeRepeat, describeSignatureMiss, describeTrends, missed, repeated, seconds, signatureMisses, slowest, stepName, typicalTime, unitOf, type Outcome } from '../progress.ts'
+import { describeRepeat, describeSignatureMiss, describeTrends, missed, repeated, seconds, signatureMisses, slowest, stepName, type Outcome } from '../progress.ts'
 import { update, useData } from '../store.ts'
-import { Timer } from './Timer.tsx'
+import { Header } from './Header.tsx'
+import { Score, TimeUp, ToReview } from './ResultParts.tsx'
 
 interface Props {
   title: string
@@ -29,12 +30,10 @@ interface Props {
 
 export function Results({ title, lesson, music, results, guided, review, readAhead, timeUp, standing, onAgain, onMissed, onRepeats, onProgress, onExit }: Props) {
   const data = useData()
-  const clean = results.filter((r) => r.clean).length
   const misses = missed(results, lesson.away)
   // A note missed by ear means nothing without the phrase it was in.
   const canRetry = misses.length > 0 && !lesson.byEar
   const slow = lesson.byEar ? [] : slowest(results)
-  const time = typicalTime(results)
   const repeats = repeated(data.mistakes, lesson.id)
   const { accuracy, speed } = describeTrends((data.history[lesson.id] ?? []).filter((r) => !lesson.keyed || r.key === music))
   const signature = signatureMisses(results, music)
@@ -48,22 +47,15 @@ export function Results({ title, lesson, music, results, guided, review, readAhe
   const where = spare?.staff ? ` on the ${spare.staff} staff` : ''
   return (
     <main className="results">
-      <header className="bar"><span /><h1>{title}</h1><span className="end"><Timer /></span></header>
-      {timeUp !== null && <p className="time-up" role="status">Your {timeUp} minutes of practice are done. <a href="#/time">See what you did today</a></p>}
-      <p className="big">{clean} <small>of {results.length} right first time</small></p>
-      {time !== null && <p className="pace"><strong>{seconds(time)}</strong> typical time to the next {unitOf(results.map((r) => r.step))}</p>}
+      <Header title={title} />
+      <TimeUp minutes={timeUp} />
+      <Score results={results} />
       {readAhead ? <p className="note">Notes were hidden so that you read ahead, so this doesn't count towards your best score or progress charts.</p>
         : guided ? <p className="note">The keys were showing, so this doesn't count towards your best score or progress charts.</p>
         : review ? <p className="note">Extra practice doesn't count towards your best score or progress charts.</p>
         : (accuracy || speed) && <p className="note">Lately{lesson.keyed && ` in ${keyTitle(music)}`}: {[accuracy, speed].filter((t) => t !== undefined).map((t, i) => (i ? t[0].toLowerCase() + t.slice(1) : t)).join('; ')}.</p>}
       {standing && <p className="standing">On the learning path: {standing[0].toLowerCase() + standing.slice(1)}</p>}
-      {misses.length > 0 && (
-        <section>
-          <h2>To review</h2>
-          {signature.map((s) => <p key={s.name}>{describeSignatureMiss(s)}</p>)}
-          <ul className="missed">{misses.map((m) => <li key={m.name}><strong>{m.name}</strong> {m.detail}</li>)}</ul>
-        </section>
-      )}
+      <ToReview misses={misses}>{signature.map((s) => <p key={s.name}>{describeSignatureMiss(s)}</p>)}</ToReview>
       {repeats.length > 0 && (
         <section>
           <h2>Keeps happening</h2>

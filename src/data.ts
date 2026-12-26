@@ -181,7 +181,7 @@ export function readData(value: unknown): Reading {
 
 /** What belongs to the piano and the room, shared by everyone who plays here. The rest of `Data` belongs to a profile. */
 export type Device = Pick<Data, 'keys' | 'lowest' | 'tuningCents' | 'sensitivity'>
-export type Personal = Omit<Data, keyof Device>
+type Personal = Omit<Data, keyof Device>
 
 export function split({ keys, lowest, tuningCents, sensitivity, ...personal }: Data): { device: Device; personal: Personal } {
   return { device: { keys, lowest, tuningCents, sensitivity }, personal }

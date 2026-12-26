@@ -1,7 +1,6 @@
 /** Where things go on the staves, in staff units. No browser APIs here. */
 import type { Clef, Step } from '../music/lessons.ts'
-import type { StaffName } from '../music/references.ts'
-import { position, type Note } from '../music/theory.ts'
+import { position, type Note, type StaffName } from '../music/theory.ts'
 
 export interface StaffLayout { top: number; height: number }
 

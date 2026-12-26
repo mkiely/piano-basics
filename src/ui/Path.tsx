@@ -5,8 +5,8 @@ import { topics } from '../music/topics.ts'
 import { pianoRange } from '../piano.ts'
 import { savingPaused, useData } from '../store.ts'
 import { Card } from './Card.tsx'
+import { Header } from './Header.tsx'
 import { Preview } from './Preview.tsx'
-import { Timer } from './Timer.tsx'
 
 /** Every level of the learning path. */
 export function Path({ onPick, onExit }: { onPick: (l: Level) => void; onExit: () => void }) {
@@ -15,11 +15,7 @@ export function Path({ onPick, onExit }: { onPick: (l: Level) => void; onExit: (
   const current = currentLevel(data, range)
   return (
     <main>
-      <header className="bar">
-        <button className="quiet" onClick={onExit}>← Home</button>
-        <h1>Learning path</h1>
-        <span className="end"><Timer /></span>
-      </header>
+      <Header title="Learning path" back="Home" onExit={onExit} />
       <p className="lead">{nextStep(data, range)}. Play each lesson until it is ready, then take the level's test to open the next one. Already know some of this? Take any level's test straight away.</p>
       <p className="lead tip">The path checks the notes you play. It doesn't check rhythm, fingering or touch.</p>
       <ul className="list">
@@ -55,11 +51,7 @@ export function LevelPage({ level, onLesson, onTest, onPrint, onExit }: LevelPro
   })), [level, low, high])
   return (
     <main>
-      <header className="bar">
-        <button className="quiet" onClick={onExit}>← Path</button>
-        <h1>{level.id}. {level.name}</h1>
-        <span className="end"><Timer /></span>
-      </header>
+      <Header title={`${level.id}. ${level.name}`} back="Path" onExit={onExit} />
       {!open && <p className="lead">These lessons open here once you pass level {level.id - 1}. If you already know them, take the test. They are always open from the home page.</p>}
       <ul className="list">
         {lessons.map(({ lesson, fits, standing }) => {

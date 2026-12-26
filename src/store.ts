@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { Lesson } from './music/lessons.ts'
 import type { KeyName } from './music/signatures.ts'
 import type { Everything, Saved } from './backup.ts'
+import { readEntry as read, writeEntry } from './entries.ts'
 import { addTime } from './practice-time.ts'
 import { MOST_RUNS, percent, recordMistakes, recordStreaks, summarize, type Outcome } from './progress.ts'
 import { shiftBackup } from './reminder.ts'
@@ -25,22 +26,7 @@ const ASKED = 'piano-basics-name-asked'
 
 export interface ProfileInfo { id: string; name: string; created: number; runs: number; unused: boolean }
 
-/** Null when there is no such entry, and undefined when it can't be read. */
-function read(key: string): unknown {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null')
-  } catch {
-    return undefined
-  }
-}
-function write(key: string, value: object) {
-  try {
-    localStorage.setItem(key, JSON.stringify({ version: VERSION, ...value }))
-    return true
-  } catch {
-    return false
-  }
-}
+const write = (key: string, value: object) => writeEntry(key, { version: VERSION, ...value })
 function savedIds(): string[] {
   try {
     return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '').filter((k) => k.startsWith(PROFILE)).map((k) => k.slice(PROFILE.length))

@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { MAJOR_FINGERS, scaleFingers } from '../src/music/fingering.ts'
-import { chordsIn, FLAT_KEYS, INTERVALS, ORDER, relative, SHARP_KEYS, size } from '../src/music/harmony.ts'
+import { chordsIn, FLAT_KEYS, INTERVALS, relative, SHARP_KEYS, size } from '../src/music/harmony.ts'
 import { levels } from '../src/music/path.ts'
-import { keyTitle, signature } from '../src/music/signatures.ts'
+import { keyTitle, ORDER, signature } from '../src/music/signatures.ts'
 import { fullName, isBlack, note, ORDINAL, pitchName, position, scale } from '../src/music/theory.ts'
 import { topics } from '../src/music/topics.ts'
 import { isSheet, MOST_SHEETS, worksheet } from '../src/music/worksheets.ts'
@@ -91,7 +91,7 @@ test('chords in a key have the usual numerals', () => {
 })
 test('intervals are spelled as their number says', () => {
   expect(INTERVALS.map((i) => pitchName(i.to)).join(' ')).toBe('D♭ D E♭ E F F♯ G A♭ A B♭ B C')
-  for (const { name, from, to } of INTERVALS) if (name !== 'Tritone') expect(name.toLowerCase()).toContain(ORDINAL[size(from, to)])
+  for (const { name, to } of INTERVALS) if (name !== 'Tritone') expect(name.toLowerCase()).toContain(ORDINAL[size(note('C4'), to)])
 })
 
 test('the scale fingers put the fourth finger where the published chart does, and no thumb on a black key', () => {

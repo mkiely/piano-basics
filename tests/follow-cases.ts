@@ -1,10 +1,11 @@
 import { Follower } from '../src/audio/follow.ts'
-import { lessons, type Step } from '../src/music/lessons.ts'
+import type { Step } from '../src/music/lessons.ts'
 import { timing, type Rhythm } from '../src/music/pace.ts'
+import { make } from './made.ts'
 import { render, RATE, rng, type Strike } from './piano.ts'
 
 export function exercise(id: string, length = 10, seed = 4): Step[] {
-  return lessons.find((l) => l.id === id)!.generate({ random: rng(seed), length, weight: () => 0, range: { low: 21, high: 108 } })!.steps
+  return make(id, seed, { length }).steps
 }
 interface Playing {
   /** Seconds from the beat to the strike. */

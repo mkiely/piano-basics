@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { fullName, note } from '../music/theory.ts'
+import { fullName, midiOf, note } from '../music/theory.ts'
 import { TIMES } from '../music/rhythm.ts'
 import { fitsPath, lessonOf, type Level } from '../music/path.ts'
 import { LANDMARKS, LINES_AND_SPACES } from '../music/staves.ts'
@@ -7,6 +7,7 @@ import { LOUDNESS, SPEED } from '../music/terms.ts'
 import { worksheet, type Question, type Section } from '../music/worksheets.ts'
 import { pianoRange } from '../piano.ts'
 import { useData } from '../store.ts'
+import { Header } from './Header.tsx'
 import { KeyDiagram } from './KeyDiagram.tsx'
 import { Music, NamedNotes } from './Music.tsx'
 import { BarExample, Symbol } from './Rhythm.tsx'
@@ -14,7 +15,6 @@ import { leadIn } from './Staff.tsx'
 import { OctaveMap, StaffExamples, ValuesTable } from './Theory.tsx'
 import { HomeChords, IntervalRow, InversionRow, MinorTable, NumeralTable, Pattern, SignatureOrder, Triads } from './TheoryHarmony.tsx'
 import { Checks, ChordFingers, FivePlaces, Hands, ScaleFingers, Terms } from './TheoryPlaying.tsx'
-import { Timer } from './Timer.tsx'
 
 /** What to keep on the music stand for each level. The theory pages explain it. */
 const SUMMARY: Record<number, () => ReactNode> = {
@@ -139,7 +139,7 @@ function Asked({ question: q, answered }: { question: Question; answered?: boole
       {q.ask && !answered && <span>{q.ask}</span>}
       {drawn && <Music clef={q.music!.clef} music={q.music!.key} steps={q.music!.steps} empty={q.draw && !answered} width={wide(q)}
         label={answered ? q.music!.steps[0].notes.map(fullName).join(', ') : describeMusic(q)} />}
-      {q.marked !== undefined && !answered && <KeyDiagram from={note('C4').midi} to={note('B4').midi} label={(m) => (m === q.marked ? ['●'] : [])} description="One octave of keys from C up to B, with a dot on one white key" />}
+      {q.marked !== undefined && !answered && <KeyDiagram from={midiOf('C4')} to={midiOf('B4')} label={(m) => (m === q.marked ? ['●'] : [])} description="One octave of keys from C up to B, with a dot on one white key" />}
       {q.symbol && !answered && <Symbol length={q.symbol} />}
       {answered ? <b>{q.answer}</b> : !q.draw && <span className="blank" aria-label="Write your answer here" />}
     </li>
@@ -168,11 +168,7 @@ export function Packet({ level, sheet, onNew, onExit }: Props) {
   const title = `Level ${level.id}: ${level.name}`
   return (
     <main className="theory packet">
-      <header className="bar">
-        <button className="quiet" onClick={onExit}>← Level {level.id}</button>
-        <h1>{title}</h1>
-        <span className="end"><button onClick={() => print()}>Print</button><Timer /></span>
-      </header>
+      <Header title={title} back={`Level ${level.id}`} onExit={onExit}><button onClick={() => print()}>Print</button></Header>
       <div className="screen-only">
         <p className="lead">Four parts, each on its own page: a summary, a worksheet, the answers and a practice log. To print only some, choose the pages when you print.</p>
         <div className="actions start"><button onClick={onNew}>New questions</button></div>

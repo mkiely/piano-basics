@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { useState, type PointerEvent } from 'react'
 import { smooth, type Run } from '../progress.ts'
+import { useSize } from './useSize.ts'
 
 const HEIGHT = 170
 const PAD = { top: 10, right: 14, bottom: 26, left: 44 }
@@ -26,14 +27,8 @@ const day = (at: number) => new Date(at).toLocaleDateString(undefined, { day: 'n
 
 /** One measure over a lesson's runs, oldest first. */
 export function Chart({ title, note, runs, values, ticks, format, short = format }: Props) {
-  const box = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
+  const [box, { width }] = useSize()
   const [picked, setPicked] = useState<number | null>(null)
-  useLayoutEffect(() => {
-    const observer = new ResizeObserver(([e]) => setWidth(Math.floor(e.contentRect.width)))
-    observer.observe(box.current!)
-    return () => observer.disconnect()
-  }, [])
 
   const top = ticks.at(-1)!
   const x = (i: number) => PAD.left + (i / Math.max(1, runs.length - 1)) * (width - PAD.left - PAD.right)

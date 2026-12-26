@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { startClock } from '../audio/clock.ts'
+import { startBeats } from '../audio/beats.ts'
 import { mic } from '../audio/mic.ts'
 import { update, useData } from '../store.ts'
 import { MetronomeIcon } from './icons.tsx'
@@ -17,19 +17,13 @@ export function useBeat(): Beat | null {
 
   useEffect(() => {
     if (!on) return
-    const timers = new Set<ReturnType<typeof setTimeout>>()
-    const stop = startClock(() => mic.time, () => 60 / settings.current.tempo, (time, n) => {
+    const stop = startBeats(() => 60 / settings.current.tempo, (time, n) => {
       const { accent, clickSound } = settings.current
       if (clickSound) mic.click(time, accent && n % beatsPerBar === 0)
-      const timer = setTimeout(() => {
-        timers.delete(timer)
-        setCount(n)
-      }, Math.max(0, time + mic.delay - mic.time) * 1000)
-      timers.add(timer)
+      return () => setCount(n)
     })
     return () => {
       stop()
-      timers.forEach(clearTimeout)
       setCount(null)
     }
   }, [on, beatsPerBar])

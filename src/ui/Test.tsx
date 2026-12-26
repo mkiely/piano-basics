@@ -4,8 +4,9 @@ import type { Lesson } from '../music/lessons.ts'
 import { pianoRange } from '../piano.ts'
 import { seconds, typicalTime, unitOf, type Outcome } from '../progress.ts'
 import { getData, keepStorage, recordRun, update } from '../store.ts'
+import { Header } from './Header.tsx'
 import { Practice } from './Practice.tsx'
-import { Timer } from './Timer.tsx'
+import { TimeUp } from './ResultParts.tsx'
 
 interface Props { level: Level; onTime: (lesson: Lesson, ms: number) => void;
   /** Called at the end. Gives the length of a practice timer that has run out. */
@@ -31,7 +32,7 @@ export function Test({ level, onTime, takeTimeUp, onLesson, onLevel, onExit }: P
   if (!section)
     return (
       <main className="results">
-        <header className="bar"><span /><h1>{title}</h1><span className="end"><Timer /></span></header>
+        <Header title={title} />
         <p>This test isn't open yet. The level's page says what to play first.</p>
         <div className="actions"><button className="primary" onClick={onExit}>Back to the level</button></div>
       </main>
@@ -67,8 +68,8 @@ function TestResults({ title, level, played, result, timeUp, onLesson, onLevel, 
   const weak = result.weak.map(lessonOf)
   return (
     <main className="results">
-      <header className="bar"><span /><h1>{title}</h1><span className="end"><Timer /></span></header>
-      {timeUp !== null && <p className="time-up" role="status">Your {timeUp} minutes of practice are done.</p>}
+      <Header title={title} />
+      <TimeUp minutes={timeUp} />
       <p className="big">{result.percent}% <small>right first time</small></p>
       <p className="note" role="status">{result.passed ? `Passed. ${next ? `Level ${next.id}, ${next.name}, is open.` : 'That was the last level.'}`
         : `Not passed this time. It takes ${PASS.overall}% overall and ${PASS.section}% in each part. One run with ${READY.percent}% in ${weak.length > 1 ? 'each lesson marked below' : weak[0].name} opens the test again.`}</p>

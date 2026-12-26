@@ -1,13 +1,9 @@
 import { expect, test } from 'vitest'
-import { lessons, type Context, type Step } from '../src/music/lessons.ts'
 import { SIGHT_KEYS, signature, tonicLetter } from '../src/music/signatures.ts'
 import { position } from '../src/music/theory.ts'
 import { followed } from './heard-cases.ts'
-import { rng } from './piano.ts'
+import { make, midis } from './made.ts'
 
-const make = (id: string, seed: number, change: Partial<Context>) =>
-  lessons.find((l) => l.id === id)!.generate({ random: rng(seed), length: 20, weight: () => 0, range: { low: 21, high: 108 }, ...change })!
-const midis = (s: Step) => s.notes.map((n) => n.midi)
 const seeds = Array.from({ length: 40 }, (_, i) => i + 1)
 
 test.each(SIGHT_KEYS)('sight reading for two hands in %s is readable', (key) => {

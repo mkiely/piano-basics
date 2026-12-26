@@ -3,12 +3,12 @@ import { Detector, type DetectorOptions } from './detector.ts'
 /** How long before a step is due its listener starts, in seconds. It first learns what is still ringing. */
 export const LEAD = 0.4
 /** How far from the beat a note may be struck and still count. Generous: this doesn't judge timing. */
-export const LATE = 0.25
+const LATE = 0.25
 /** The detector needs this long after a strike to be sure. */
-export const CONFIRM = 0.4
+const CONFIRM = 0.4
 
 /** What to listen for, and when it is due, in seconds on the clock given to `process`. */
-export interface Due { notes: number[]; hold?: number[]; at: number }
+interface Due { notes: number[]; hold?: number[]; at: number }
 
 interface Listener { index: number; detector: Detector }
 

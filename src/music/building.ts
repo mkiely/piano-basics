@@ -1,6 +1,5 @@
 /** Worked examples in words, for the theory pages on keys and scales. Made from the same rules as the notes, so they can't disagree. */
-import { ORDER } from './harmony.ts'
-import { keyTitle, signature, usesFlats, type KeyName } from './signatures.ts'
+import { keyTitle, signs, usesFlats, type KeyName } from './signatures.ts'
 import { note, pitchName, scale, transpose, type Note } from './theory.ts'
 
 /** Half steps between the notes of every major scale. */
@@ -29,13 +28,11 @@ export function scaleFixes(tonic: Note): string[] {
 
 /** How to name a major key from its signature, one thought at a time. */
 export function namingSteps(key: KeyName): string[] {
-  const count = Object.keys(signature[key]).length
-  if (!count) return ['There are no sharps or flats, so the key is C major.']
-  const flats = usesFlats(key)
-  const added = [...ORDER[flats ? 'flats' : 'sharps']].slice(0, count).map((l) => l + (flats ? '♭' : '♯'))
+  const added = signs(key)
+  if (!added.length) return ['There are no sharps or flats, so the key is C major.']
   const title = keyTitle(key)
-  if (!flats) return [`The sharps, in order, are ${added.join(' ')}.`, `The last one is ${added.at(-1)}.`, `A half step up from ${added.at(-1)} is ${title.split(' ')[0]}, so the key is ${title}.`]
-  if (count === 1) return ['There is only one flat, B♭, so there is no last but one.', 'This is the one to remember: the key is F major.']
+  if (!usesFlats(key)) return [`The sharps, in order, are ${added.join(' ')}.`, `The last one is ${added.at(-1)}.`, `A half step up from ${added.at(-1)} is ${title.split(' ')[0]}, so the key is ${title}.`]
+  if (added.length === 1) return ['There is only one flat, B♭, so there is no last but one.', 'This is the one to remember: the key is F major.']
   return [`The flats, in order, are ${added.join(' ')}.`, `The last one is ${added.at(-1)}, and the one before it is ${added.at(-2)}.`, `That is the name of the key: ${title}.`]
 }
 

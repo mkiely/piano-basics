@@ -1,17 +1,16 @@
 import { expect, test } from 'vitest'
 import { askFor, isUnheard } from '../src/by-ear.ts'
-import { lessons, PHRASE, type Context } from '../src/music/lessons.ts'
+import { PHRASE } from '../src/music/lessons.ts'
 import { SIGHT_KEYS, signature, tonicLetter } from '../src/music/signatures.ts'
 import { fullName, position } from '../src/music/theory.ts'
 import { onItsOwn } from '../src/progress.ts'
-import { play, render, rng } from './piano.ts'
+import { find, make } from './made.ts'
+import { play, render } from './piano.ts'
 
-const context = (seed: number, change: Partial<Context> = {}): Context => ({ random: rng(seed), length: 20, weight: () => 0, range: { low: 21, high: 108 }, ...change })
-const make = (id: string, seed: number, change?: Partial<Context>) => lessons.find((l) => l.id === id)!.generate(context(seed, change))!
 
 test('step or skip labels each second note with its distance from the first', () => {
   for (const [id, clef] of [['steps-skips-right', 'treble'], ['steps-skips-left', 'bass']]) {
-    expect(lessons.find((l) => l.id === id)!.clef).toBe(clef)
+    expect(find(id).clef).toBe(clef)
     const labels = new Set<string>()
     for (let seed = 1; seed <= 20; seed++) {
       const { steps } = make(id, seed)

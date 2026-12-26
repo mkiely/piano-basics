@@ -6,7 +6,7 @@ import {
   MOST_STREAK, StepClock, summarize, type Mistakes, type Outcome, type Run, type Streaks,
 } from '../src/progress.ts'
 import { timeTicks } from '../src/ui/Progress.tsx'
-import { rng } from './piano.ts'
+import { context } from './made.ts'
 
 const step = (...names: string[]): Step => ({ notes: names.map(note) })
 const right = (s: Step, change: Partial<Outcome> = {}): Outcome => ({ step: s, clean: true, ms: 1000, wrong: [], helped: false, skipped: false, ...change })
@@ -130,7 +130,7 @@ describe('streaks of runs in which a note was read right', () => {
 test.each(lessons.map((l) => [l.id, l] as const))('repeated mistakes in %s can be practised', (_, lesson) => {
   const range = { low: 21, high: 108 }
   for (let seed = 1; seed <= 5; seed++) {
-    const ctx = { random: rng(seed), length: 10, weight: () => 0, range }
+    const ctx = context(seed, { length: 10, range })
     const { steps } = lesson.generate(ctx)!
     const bad = steps.slice(0, seed).map((s) => right(s, { clean: false }))
     const mistakes = recordMistakes(recordMistakes({}, lesson, [...bad, ...bad]), lesson, bad)

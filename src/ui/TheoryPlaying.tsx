@@ -1,14 +1,12 @@
-import { chordFingers, MAJOR_FINGERS, scaleFingers, type Hand } from '../music/fingering.ts'
+import { chordFingers, fiveFinger, MAJOR_FINGERS, scaleFingers, type Hand } from '../music/fingering.ts'
 import { spell } from '../music/harmony.ts'
 import { levels } from '../music/path.ts'
 import { LOUDNESS, SIGNS, SPEED, WORDS, type Term } from '../music/terms.ts'
-import { chord, note, pitchName, scale } from '../music/theory.ts'
+import { chord, midiOf, note, pitchName, scale } from '../music/theory.ts'
 import { topics } from '../music/topics.ts'
 import { KeyDiagram } from './KeyDiagram.tsx'
 import { NoteKeys } from './KeyPictures.tsx'
 import { Music } from './Music.tsx'
-
-const midi = (name: string) => note(name).midi
 
 // ---- Posture
 
@@ -28,13 +26,13 @@ export const Hands = () => (
   </svg>
 )
 const five = (from: string, hand: Hand) => (m: number) => {
-  const place = [0, 2, 4, 5, 7].indexOf(m - midi(from))
-  return place < 0 ? [] : [String(hand === 'right' ? place + 1 : 5 - place)]
+  const place = [0, 2, 4, 5, 7].indexOf(m - midiOf(from))
+  return place < 0 ? [] : [String(fiveFinger(place, hand))]
 }
 export const FivePlaces = () => (
   <div className="two-up">
-    <figure><figcaption>Left hand, from C3 up to G3</figcaption><KeyDiagram from={midi('C3')} to={midi('G3')} label={five('C3', 'left')} description="C, D, E, F and G are played by left-hand fingers 5, 4, 3, 2 and 1." /></figure>
-    <figure><figcaption>Right hand, from middle C up to G4</figcaption><KeyDiagram from={midi('C4')} to={midi('G4')} label={five('C4', 'right')} description="C, D, E, F and G are played by right-hand fingers 1, 2, 3, 4 and 5." /></figure>
+    <figure><figcaption>Left hand, from C3 up to G3</figcaption><KeyDiagram from={midiOf('C3')} to={midiOf('G3')} label={five('C3', 'left')} description="C, D, E, F and G are played by left-hand fingers 5, 4, 3, 2 and 1." /></figure>
+    <figure><figcaption>Right hand, from middle C up to G4</figcaption><KeyDiagram from={midiOf('C4')} to={midiOf('G4')} label={five('C4', 'right')} description="C, D, E, F and G are played by right-hand fingers 1, 2, 3, 4 and 5." /></figure>
   </div>
 )
 export const Posture = () => (

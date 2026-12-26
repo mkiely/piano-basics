@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { LONGEST_NAME, tidyName } from '../data.ts'
 import { addProfile, deleteProfile, nameProblem, renameProfile, savingPaused, switchProfile, useProfiles, type ProfileInfo } from '../store.ts'
+import { plural } from '../words.ts'
 import { useBackup } from './useBackup.ts'
 
 const NOT_SAVED = "This browser wouldn't save the change."
@@ -26,7 +27,7 @@ export function Profiles() {
             ? <Delete key={p.id} profile={p} onClose={() => setOpen(null)} />
             : (
               <div className="row wrap" key={p.id}>
-                <span><strong>{p.name}</strong><small>{several && p.id === current && 'In use. '}{p.runs} {p.runs === 1 ? 'lesson' : 'lessons'} finished</small></span>
+                <span><strong>{p.name}</strong><small>{several && p.id === current && 'In use. '}{plural(p.runs, 'lesson')} finished</small></span>
                 <span className="actions">
                   {p.id !== current && <button onClick={() => switchProfile(p.id)} disabled={paused} aria-label={`Use ${p.name}`}>Use</button>}
                   <button onClick={() => setOpen({ id: p.id, to: 'rename' })} disabled={paused} aria-label={`Rename ${p.name}`}>Rename</button>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { addLabel, CHOICES, isSame, MOST, SETS, STAVES, type StaffName } from '../music/references.ts'
-import { note, position } from '../music/theory.ts'
+import { addLabel, CHOICES, isSame, MOST, SETS, STAVES } from '../music/references.ts'
+import { note, position, type StaffName } from '../music/theory.ts'
 import { update, useData } from '../store.ts'
 import { ledgerLines, OUTER } from './staff-layout.ts'
 import { Staff } from './Staff.tsx'

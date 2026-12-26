@@ -1,12 +1,10 @@
-import { chordsIn, INTERVALS, ORDER, relative, shortKey, spell } from '../music/harmony.ts'
+import { chordsIn, INTERVALS, relative, shortKey, spell } from '../music/harmony.ts'
 import { keyNames } from '../music/keys.ts'
-import { keyTitle, signatureTitle, type KeyName } from '../music/signatures.ts'
-import { chord, isBlack, note, pitchName, scale, type ScaleKind } from '../music/theory.ts'
+import { keyTitle, ORDER, signatureTitle, type KeyName } from '../music/signatures.ts'
+import { chord, isBlack, midiOf, note, pitchName, scale, type ScaleKind } from '../music/theory.ts'
 import { KeyDiagram } from './KeyDiagram.tsx'
 import { ChordKeys, CountKeys, NoteKeys, ScaleKeys } from './KeyPictures.tsx'
 import { Labelled, Music } from './Music.tsx'
-
-const midi = (name: string) => note(name).midi
 
 // ---- Intervals
 
@@ -48,7 +46,7 @@ export const HalfSteps = () => (
   <>
     <section>
       <p><strong>A half step</strong> is from one key to the very next, black or white. <strong>A whole step</strong> is two half steps, so it misses out one key.</p>
-      <KeyDiagram from={midi('C4')} to={midi('B4')} label={(m) => (isBlack(m) ? [] : keyNames(m))} above={[{ from: midi('C4'), to: midi('D4'), text: 'Whole step' }, { from: midi('E4'), to: midi('F4'), text: 'Half step' }]}
+      <KeyDiagram from={midiOf('C4')} to={midiOf('B4')} label={(m) => (isBlack(m) ? [] : keyNames(m))} above={[{ from: midiOf('C4'), to: midiOf('D4'), text: 'Whole step' }, { from: midiOf('E4'), to: midiOf('F4'), text: 'Half step' }]}
         description="Keys from C up to B. A bracket joins C and D, a whole step, and another joins E and F, a half step." />
       <ul>
         <li><strong>Most neighbouring white keys</strong> have a black key between them, so they are a whole step apart.</li>

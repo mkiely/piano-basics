@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { lastBackup, noteBackup, reminder, shiftBackup } from '../src/reminder.ts'
+import { fakeStorage } from './storage.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 const now = new Date(2026, 5, 30).getTime()
@@ -18,8 +19,7 @@ test('counts from zero after progress is cleared', () => {
   expect(reminder({ at: now - 15 * DAY, runs: 30 }, 3, now)).toMatch(/^3 lessons/)
 })
 test('remembers the last backup and ignores damaged records', () => {
-  const saved: Record<string, string> = {}
-  vi.stubGlobal('localStorage', { getItem: (k: string) => saved[k] ?? null, setItem: (k: string, v: string) => { saved[k] = v } })
+  const { saved } = fakeStorage()
   expect(lastBackup()).toBeNull()
   noteBackup(7, now)
   expect(lastBackup()).toEqual({ at: now, runs: 7 })

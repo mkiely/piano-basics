@@ -1,7 +1,7 @@
 /** Notes, scales and chords drawn on the piano keys, for the theory pages. */
 import { MAJOR_STEPS, stepName } from '../music/building.ts'
 import { spokenName } from '../music/keys.ts'
-import { chord, isBlack, note, pitchName, type Note, type Quality } from '../music/theory.ts'
+import { chord, isBlack, midiOf, note, pitchName, type Note, type Quality } from '../music/theory.ts'
 import { KeyDiagram, type Hop } from './KeyDiagram.tsx'
 
 /** The keys around some notes, lowest first, starting and ending on a white one. */
@@ -58,7 +58,7 @@ export function CountKeys({ from, to, low = 'C4', high = 'C5' }: { from: string;
 export function ChordKeys({ quality }: { quality: Quality }) {
   const { notes } = chord(note('C4'), quality)
   return (
-    <KeyDiagram from={note('C4').midi} to={note('C5').midi} lit={notes.map((n) => n.midi)} label={labels(notes, (n) => [pitchName(n)])}
+    <KeyDiagram from={midiOf('C4')} to={midiOf('C5')} lit={notes.map((n) => n.midi)} label={labels(notes, (n) => [pitchName(n)])}
       hops={notes.slice(1).map((n, i) => ({ from: notes[i].midi, to: n.midi, text: `${n.midi - notes[i].midi} half steps` }))}
       description={`Piano keys with ${spoken(notes)} marked, ${notes.slice(1).map((n, i) => n.midi - notes[i].midi).join(', then ')} half steps apart`} />
   )

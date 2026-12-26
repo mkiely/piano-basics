@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { MAX_BEATS, TEMPO } from '../data.ts'
 import { update, useData } from '../store.ts'
+import { Panel } from './Panel.tsx'
 
 interface Props { id: string; title: string; max?: number; /** The music decides the beats in a bar. */ fixedBar?: boolean; onOpen?: () => void; /** The buttons at the bottom. */ children?: ReactNode }
 
@@ -10,11 +11,7 @@ export function TempoPanel({ id, title, max = TEMPO.max, fixedBar, onOpen, child
   const tempo = Math.min(saved, max)
   const setTempo = (next: number) => update({ tempo: Math.max(TEMPO.min, Math.min(max, next)) })
   return (
-    <div id={id} className="panel" popover="auto" role="dialog" aria-label={title} onToggle={(e) => { if (e.newState === 'open') onOpen?.() }}>
-      <header>
-        <h2>{title}</h2>
-        <button popoverTarget={id} popoverTargetAction="hide">Close</button>
-      </header>
+    <Panel id={id} title={title} onOpen={onOpen}>
       <div className="tempo">
         <button aria-label="Slower" onClick={() => setTempo(tempo - 1)} disabled={tempo <= TEMPO.min}>−</button>
         <label>
@@ -39,6 +36,6 @@ export function TempoPanel({ id, title, max = TEMPO.max, fixedBar, onOpen, child
         <p>If the clicks get in the way of your playing being heard, use headphones or turn the click sound off.</p>
         {children}
       </footer>
-    </div>
+    </Panel>
   )
 }

@@ -1,22 +1,19 @@
 import { expect, test } from 'vitest'
-import { lessons, type Step } from '../src/music/lessons.ts'
-import { play, render, rng } from './piano.ts'
+import { make, midis } from './made.ts'
+import { play, render } from './piano.ts'
 
-const make = (id: string, seed: number, length = 20) =>
-  lessons.find((l) => l.id === id)!.generate({ random: rng(seed), length, weight: () => 0, range: { low: 21, high: 108 } })!.steps
 const seeds = Array.from({ length: 50 }, (_, i) => i + 1)
-const midis = (s: Step) => s.notes.map((n) => n.midi)
 
 test('taking turns goes left, right, left, right', () => {
   for (const seed of seeds)
-    make('alternating', seed).forEach((s, i) => {
+    make('alternating', seed).steps.forEach((s, i) => {
       expect(s.notes.length).toBe(1)
       expect(s.notes[0].midi < 60).toBe(i % 2 === 0)
     })
 })
 test('opposite directions mirrors the hands and avoids gaps that cannot be heard', () => {
   for (const seed of seeds) {
-    const steps = make('contrary', seed).map(midis)
+    const steps = make('contrary', seed).steps.map(midis)
     expect(steps.at(-1)).toEqual(steps[0])
     steps.forEach(([left, right], i) => {
       expect(left < 60 && right >= 60).toBe(true)
@@ -27,7 +24,7 @@ test('opposite directions mirrors the hands and avoids gaps that cannot be heard
 })
 test.each(['chord-melody', 'holding'])('%s strikes what is held once, then moves only the other hand', (id) => {
   for (const seed of seeds)
-    make(id, seed).forEach((s, i, all) => {
+    make(id, seed).steps.forEach((s, i, all) => {
       const hold = s.hold!.map((n) => n.midi)
       if (i % 4 === 0) expect(midis(s)).toEqual(expect.arrayContaining(hold))
       else {

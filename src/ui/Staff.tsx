@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect } from 'react'
 import { Accidental, Dot, ModifierContext, Renderer, Stave, StaveConnector, StaveNote, TickContext, type RenderContext } from 'vexflow/bravura'
 import type { Clef, Step } from '../music/lessons.ts'
 import { references as labelsFor, type References } from '../music/references.ts'
 import { signature, type KeyName } from '../music/signatures.ts'
-import { fullName, pitchName, position, vexKey, type Note } from '../music/theory.ts'
+import { fullName, pitchName, position, vexKey, type Note, type StaffName } from '../music/theory.ts'
 import { GRAND_STEP, ledgerLines, OUTER, type StaffLayout } from './staff-layout.ts'
+import { useMusicFonts } from './useMusicFonts.ts'
+import { useSize } from './useSize.ts'
 
 export type Mark = 'todo' | 'current' | 'clean' | 'missed'
 interface Props {
@@ -32,7 +34,6 @@ interface Props {
   label?: string
 }
 
-export const musicFonts = Promise.all([document.fonts.load('30px Bravura'), document.fonts.load('14px Academico')]).catch(() => {})
 const ACC: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 0: 'n', 1: '#', 2: '##' }
 
 // Drawn as CSS variables, so the music follows the theme without being redrawn.
@@ -45,19 +46,9 @@ export const REFERENCE_WIDTH = 20
 export const TIME_WIDTH = 24
 
 export function Staff({ clef, music, steps, marks, careful, hidden: hiding, present = [], wrong, names, labels, references, scale = 1, layout, time, width: given, label }: Props) {
-  const host = useRef<HTMLDivElement>(null)
-  const [measured, setMeasured] = useState(0)
-  const width = given ?? measured
-  const [fonts, setFonts] = useState(false)
-
-  useEffect(() => { void musicFonts.then(() => setFonts(true)) }, [])
-  useLayoutEffect(() => {
-    if (given !== undefined) return
-    const el = host.current!
-    const observer = new ResizeObserver(([e]) => setMeasured(Math.floor(e.contentRect.width)))
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [given])
+  const [host, measured] = useSize(given !== undefined)
+  const width = given ?? measured.width
+  const fonts = useMusicFonts()
 
   const { top, height } = layout
   useLayoutEffect(() => {
@@ -73,8 +64,8 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, pres
 
     const w = width / scale
     const inset = clef === 'grand' ? 18 : 2
-    const staves: Partial<Record<'treble' | 'bass', Stave>> = {}
-    const addStave = (kind: 'treble' | 'bass', y: number) => {
+    const staves: Partial<Record<StaffName, Stave>> = {}
+    const addStave = (kind: StaffName, y: number) => {
       const s = new Stave(inset, y, w - inset - 2)
       s.addClef(kind)
       if (Object.keys(signature[music]).length) s.addKeySignature(music)
@@ -159,17 +150,20 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, pres
         ctx.restore()
       }
       const text = hidden ? undefined : names ? step.notes.map(fullName).join(' ') : labels ? step.label ?? (step.bar === undefined ? undefined : `bar ${step.bar}`) : undefined
-      if (text) {
-        ctx.save()
-        ctx.setFont('system-ui, sans-serif', names && step.notes.length > 2 ? 9 : 12, 'bold')
-        ctx.setFillStyle(mark === 'missed' ? colours.soft : colours.ink)
-        ctx.fillText(text, xAt(i) - ctx.measureText(text).width / 2, 13)
-        ctx.restore()
-      }
+      if (text) centredText(ctx, text, xAt(i), 13, names && step.notes.length > 2 ? 9 : 12, mark === 'missed' ? colours.soft : colours.ink)
     })
   }, [width, fonts, clef, music, steps, marks, careful, hiding, present, wrong, names, labels, references, scale, top, height, time])
 
   return <div ref={host} className="staff" role="img" aria-label={label ?? 'Music staff'} style={{ height: height * scale }} />
+}
+
+/** Bold text with its middle at `x`. The size is in points. */
+export function centredText(ctx: RenderContext, text: string, x: number, y: number, size: number, colour: string) {
+  ctx.save()
+  ctx.setFont('system-ui, sans-serif', size, 'bold')
+  ctx.setFillStyle(colour)
+  ctx.fillText(text, x - ctx.measureText(text).width / 2, y)
+  ctx.restore()
 }
 
 /** A letter in a small round tag, which can't be mistaken for a note to play. */
@@ -188,11 +182,9 @@ function drawReference(ctx: RenderContext, text: string, x: number, y: number, l
   const half = text.length > 1 ? 3 : 0.01
   line(half, 12, colours.felt)
   line(half, 10.5, colours.tint)
-  // The size is in points. The offset is half the height of a capital.
-  ctx.setFont('system-ui, sans-serif', 8, 'bold')
-  ctx.setFillStyle(colours.ink)
-  ctx.fillText(text, x - ctx.measureText(text).width / 2, y + 3.8)
   ctx.restore()
+  // Lower by half the height of a capital.
+  centredText(ctx, text, x, y + 3.8, 8, colours.ink)
 }
 
 export function drawNote(...args: Parameters<typeof placeNote>) {

@@ -1,4 +1,5 @@
 import { circleOfFifths, pitchName, type KeyPair } from '../music/theory.ts'
+import { plural } from '../words.ts'
 
 // Distances from the centre, in drawing units.
 const RINGS = { edge: 196, major: 128, minor: 74 }
@@ -8,7 +9,7 @@ const at = (place: number, radius: number) => {
   return { x: Math.sin(angle) * radius, y: -Math.cos(angle) * radius }
 }
 const count = ({ signature: n }: KeyPair) => (n === 0 ? '0' : `${Math.abs(n)}${n > 0 ? '♯' : '♭'}`)
-const spoken = ({ signature: n }: KeyPair) => (n === 0 ? 'no sharps or flats' : `${Math.abs(n)} ${n > 0 ? 'sharp' : 'flat'}${Math.abs(n) > 1 ? 's' : ''}`)
+const spoken = ({ signature: n }: KeyPair) => (n === 0 ? 'no sharps or flats' : plural(Math.abs(n), n > 0 ? 'sharp' : 'flat'))
 const description = `Circle of fifths. Clockwise from the top: ${circleOfFifths
   .map((keys) => keys.map((k) => `${pitchName(k.major)} major and ${pitchName(k.minor)} minor, ${spoken(k)}`).join(', or '))
   .join('; ')}.`

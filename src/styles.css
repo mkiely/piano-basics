@@ -98,6 +98,10 @@ main {
 h1, h2, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
 h2 { font-size: 1.125rem; line-height: 1.3; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border-bottom: 1px solid var(--rule); text-align: left; }
+/* Screens to read, with lines short enough to follow. */
+.lead, .piece, .level-test, .progress, .theory { max-width: 46rem; }
 
 button, select {
   min-height: 2.75rem;
@@ -142,17 +146,16 @@ button.quiet { background: none; border-color: transparent; padding: 0 0.5rem; m
 .key-choice { display: flex; align-items: center; gap: 0.5rem; margin-top: 1.25rem; font-weight: 550; }
 .key-choice + .list { margin-top: 1rem; }
 .key-choice select { min-width: 0; max-width: 100%; }
-.lead { max-width: 46rem; margin-top: 1rem; }
+.lead { margin-top: 1rem; }
 .lead.tip { margin-top: 0.5rem; }
 /* Music the player brought in can have a title of any length. */
 .bar h1.cut { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar:has(> h1.cut) { grid-template-columns: 1fr minmax(0, auto) 1fr; }
-.piece { max-width: 46rem; }
 .piece section, .parts { margin-top: 1.5rem; }
 .limits li { margin-top: 0.625rem; }
 .bars-choice { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .parts button, .piece .actions button { overflow-wrap: anywhere; }
-.level-test { max-width: 46rem; margin-top: 2rem; }
+.level-test { margin-top: 2rem; }
 .level-test > * + * { margin-top: 0.5rem; }
 .level-test li { padding: 0.375rem 0; }
 .level-test a { margin-right: 0.25rem; color: var(--felt); font-weight: 550; }
@@ -213,15 +216,12 @@ progress::-moz-progress-bar { background: var(--felt); }
 .now-line { position: absolute; top: 0; bottom: 0; width: 3px; transform: translateX(-50%); border-radius: 2px; background: var(--felt); }
 .scroll-window { position: absolute; top: 0; right: 0; bottom: 0; overflow: hidden; }
 .scroll-notes { width: max-content; will-change: transform; }
-.scroll-notes svg { display: block; }
-.scroll-notes [data-mark='heard'] { --note: var(--good); }
-.scroll-notes [data-mark='missed'] { --note: var(--soft); }
 .tap-notes { justify-self: center; }
-.tap-notes svg { display: block; }
 .tap-notes [data-tap] > text:last-child { text-anchor: middle; }
-.tap-notes [data-mark='good'] { --note: var(--good); }
+.scroll-notes svg, .tap-notes svg { display: block; }
+.scroll-notes [data-mark='heard'], .tap-notes [data-mark='good'] { --note: var(--good); }
 .tap-notes [data-mark='early'], .tap-notes [data-mark='late'] { --note: var(--bad); }
-.tap-notes [data-mark='missed'] { --note: var(--soft); }
+.scroll-notes [data-mark='missed'], .tap-notes [data-mark='missed'] { --note: var(--soft); }
 .count-in { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* Two lines are always reserved, so a longer message never resizes the music. */
 .feedback { grid-area: status; display: grid; place-content: center; height: 2.75rem; overflow: hidden; font-size: 1.0625rem; font-weight: 550; line-height: 1.25; text-align: center; text-wrap: balance; }
@@ -238,11 +238,13 @@ progress::-moz-progress-bar { background: var(--felt); }
   .tool:not(.brief, .more-tools) { width: auto; padding: 0 0.75rem 0 0.625rem; }
   .tool:not(.brief) span { display: inline; }
 }
+/* A box that opens over the screen. */
+.panel, .extras:popover-open { border: 1px solid var(--rule); border-radius: 8px; background: var(--ground); color: inherit; box-shadow: 0 8px 30px #0005; }
 /* The same query is in `Extras.tsx`. */
 @media (max-width: 640px), (orientation: portrait) and (max-width: 740px) {
   .more-tools { display: flex; }
   .extras { display: none; }
-  .extras:popover-open { display: grid; gap: 0.5rem; width: min(16rem, calc(100vw - 1.5rem)); padding: 0.75rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--ground); color: inherit; box-shadow: 0 8px 30px #0005; }
+  .extras:popover-open { display: grid; gap: 0.5rem; width: min(16rem, calc(100vw - 1.5rem)); padding: 0.75rem; }
   .extras > .tool { justify-content: flex-start; gap: 0.75rem; width: 100%; padding: 0 0.75rem; }
   .extras > .tool span { display: inline; }
 }
@@ -253,7 +255,7 @@ progress::-moz-progress-bar { background: var(--felt); }
 .beat[data-accent='true'] { animation-name: accent; }
 @keyframes beat { from { background: var(--tint); } }
 @keyframes accent { from, 40% { background: var(--felt); color: var(--on-felt); } }
-.panel { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1rem); padding: 0.75rem 1rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--ground); color: inherit; box-shadow: 0 8px 30px #0005; }
+.panel { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1rem); padding: 0.75rem 1rem; }
 .panel:popover-open, .panel[open] { display: grid; gap: 0.75rem; }
 /* Safari focuses the dialog itself when a button in it is tapped. The controls inside keep their own outlines. */
 dialog.panel:focus-visible { outline: none; }
@@ -397,8 +399,8 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .results section { margin-bottom: 1.5rem; }
 @media (orientation: landscape) and (max-height: 500px) { .results .pace, .results .note { margin-top: -0.5rem; } }
 .results .standing { margin-bottom: 1.5rem; font-weight: 550; }
-.parts { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
-.parts th, .parts td { padding: 0.375rem 0.25rem; border-bottom: 1px solid var(--rule); }
+.parts, .progress table, .facts { font-variant-numeric: tabular-nums; }
+.parts th, .parts td, .progress th, .progress td { padding: 0.375rem 0.25rem; }
 .parts tbody th { font-weight: 400; }
 .parts [data-weak='true'] > * { color: var(--bad); font-weight: 600; }
 .offer { margin-top: 1rem; }
@@ -412,7 +414,6 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .with-more .lesson { border-radius: 6px 6px 0 0; }
 .more { border-top: 0; border-radius: 0 0 6px 6px; font-size: 0.9375rem; }
 
-.progress { max-width: 46rem; }
 .progress > p { margin-top: 1.5rem; }
 .progress > .tip { margin-top: 0.5rem; }
 .progress section { margin-top: 2rem; }
@@ -442,16 +443,12 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .time-up a { color: inherit; }
 .time-up { color: var(--felt); font-weight: 600; }
 .actions.start { justify-content: flex-start; }
-.progress table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.progress th, .progress td { padding: 0.375rem 0.25rem; border-bottom: 1px solid var(--rule); text-align: left; }
 .repeats { margin-top: 0.5rem; }
 .repeats li { padding: 0.5rem 0; border-bottom: 1px solid var(--rule); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-.theory { max-width: 46rem; }
 .theory section { margin-top: 1.5rem; }
 .theory section + .sheet-each { margin-top: 3rem; }
-.circle + section { margin-top: 1.5rem; }
 .theory section > p { margin-top: 0.5rem; }
 .theory section li { margin-top: 0.625rem; }
 .circle { display: block; width: min(100%, 34rem); margin: 1rem auto 0; }
@@ -474,7 +471,9 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .print-only { display: none; }
 .theory h3 { margin: 1.25rem 0 0; font-size: 1rem; }
 .theory h3 + p { margin-top: 0.25rem; }
-.tries { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.5rem; }
+/* Side by side where there is room. */
+.tries, .bars, .time, .review { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.tries { gap: 1.5rem; }
 .theory .tries li { margin: 0; }
 .tries .key-diagram { margin: 0.75rem 0; }
 .tries summary { min-height: 2.75rem; line-height: 2.75rem; color: var(--felt); font-weight: 600; cursor: pointer; }
@@ -488,29 +487,27 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .symbol svg, .bar-example svg { display: block; width: 100%; height: 100%; }
 .symbol { width: 2.5rem; margin: 0 auto; }
 .bar-example { width: 100%; max-width: 26rem; }
-.values { width: 100%; margin: 1rem 0; border-collapse: collapse; text-align: center; }
-.values th, .values td { padding: 0.25rem; border-bottom: 1px solid var(--rule); }
+.values { margin: 1rem 0; }
+.values th, .values td { padding: 0.25rem; text-align: center; }
 .values th:first-child { text-align: left; }
 .halves { margin-top: 0.75rem; }
 .halves > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; margin-top: 0.375rem; }
 .halves > div > span + span { display: flex; height: 1.75rem; }
 .halves i { flex: 1; border: 1px solid var(--staff-line); background: var(--tint); }
-.bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.75rem 1.5rem; margin: 0.75rem 0; }
-.time { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.5rem 1.5rem; align-items: center; }
+.bars { gap: 0.75rem 1.5rem; margin: 0.75rem 0; }
+.time { gap: 0.5rem 1.5rem; align-items: center; }
 
 /* The staff and VexFlow set sizes in pixels on the elements. Here the wrapper's width decides instead. */
 .named-notes { --unit: 1.4px; max-width: 100%; }
 .named-notes .staff, .named-notes svg { width: 100% !important; height: auto !important; }
-.staves figure, .two-up > * { min-width: 0; margin: 0; }
-.staves figcaption, .two-up figcaption { color: var(--muted); font-size: 0.875rem; }
+.staves figure, .two-up > *, .keys-row figure { min-width: 0; margin: 0; }
+.staves figcaption, .two-up figcaption, .keys-row figcaption { color: var(--muted); font-size: 0.875rem; }
 
-.two-up { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0.5rem 1.5rem; margin: 0.75rem 0; }
-.keys-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.5rem 1.5rem; margin: 0.75rem 0; }
-.keys-row figure { min-width: 0; margin: 0; }
-.keys-row figcaption { color: var(--muted); font-size: 0.875rem; }
+.two-up, .keys-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0.5rem 1.5rem; margin: 0.75rem 0; }
+.keys-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 .keys-row .key-diagram, .two-up .key-diagram { margin: 0.5rem 0; }
-.facts { width: 100%; margin: 0.75rem 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.facts th, .facts td { padding: 0.25rem 0.375rem; border-bottom: 1px solid var(--rule); text-align: left; }
+.facts { margin: 0.75rem 0; }
+.facts th, .facts td { padding: 0.25rem 0.375rem; }
 .theory section > .big-line { font-weight: 700; }
 .pattern { display: flex; margin: 0.75rem 0; padding: 0; list-style: none; }
 .theory section > ol.pattern { padding: 0; }
@@ -534,12 +531,12 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .curve path { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .theory ul.checks { padding: 0; list-style: none; }
 .checks li::before { content: ''; display: inline-block; width: 0.875em; height: 0.875em; margin-right: 0.625em; border: 1.5px solid var(--ink); vertical-align: -0.1em; }
-.review { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0 2rem; }
+.review { gap: 0 2rem; }
 .theory p + .named-notes { margin-top: 0.5rem; }
 .staff-paper { display: grid; gap: 1.5rem; }
 .staff-paper .named-notes { width: 100% !important; }
 
-.packet h3 { margin: 1.25rem 0 0.25rem; font-size: 1rem; }
+.packet h3 { margin-bottom: 0.25rem; }
 .packet section section { margin-top: 0; }
 .packet section section > p { margin-top: 0; }
 .theory section > ol.questions { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.625rem 1.5rem; padding: 0; counter-reset: question; list-style: none; }
@@ -557,8 +554,8 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .fill-in { display: flex; gap: 0.5rem; }
 .fill-in i { flex: 2; border-bottom: 1px solid var(--ink); }
 .fill-in i:last-child { flex: 1; }
-.log { width: 100%; margin: 0.75rem 0; border-collapse: collapse; table-layout: fixed; }
-.log th, .log td { height: 2rem; padding: 0.125rem 0.375rem; border: 1px solid var(--rule); font-size: 0.875rem; text-align: left; }
+.log { margin: 0.75rem 0; table-layout: fixed; }
+.log th, .log td { height: 2rem; padding: 0.125rem 0.375rem; border: 1px solid var(--rule); font-size: 0.875rem; }
 .log th { width: 34%; }
 
 /* Black on white, whatever the theme. Margins leave the paper size to the player, so both A4 and US Letter work. */

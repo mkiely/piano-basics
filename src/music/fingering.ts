@@ -35,7 +35,7 @@ export function chordFingers(notes: Note[], hand: Hand): number[] | undefined {
 /** For a hand resting on five neighbouring white keys. `place` counts from the lowest. */
 export const fiveFinger = (place: number, hand: Hand) => (hand === 'right' ? place + 1 : 5 - place)
 
-export interface ScaleFingering { tonic: string; right: number[]; left: number[] }
+interface ScaleFingering { tonic: string; right: number[]; left: number[] }
 /** One octave of each major scale, adding sharps and then taking away flats. The black key ones are from the same chart, by where the fourth finger goes. */
 export const MAJOR_FINGERS: ScaleFingering[] = [
   ...['C', 'G', 'D', 'A', 'E'].map((tonic) => ({ tonic, ...COMMON })),

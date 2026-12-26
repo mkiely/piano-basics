@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { update, useData } from '../store.ts'
-import { FingersIcon, MoreIcon, ReferenceIcon } from './icons.tsx'
+import { FingersIcon, MoreIcon } from './icons.tsx'
 import { Metronome, MetronomeFace, useBeat } from './Metronome.tsx'
+import { ReferencesButton } from './ReferencesButton.tsx'
 
 /** Where the row is too narrow for every button. The same query is in `styles.css`. */
 const NARROW = '(max-width: 640px), (orientation: portrait) and (max-width: 740px)'
@@ -36,8 +37,7 @@ export function Extras({ hasFingers, showKeys }: Props) {
           <button className="tool" aria-pressed={data.showFingers} aria-label="Fingers" title="Show which finger to use" disabled={!showKeys}
             onClick={() => update({ showFingers: !data.showFingers })}><FingersIcon /><span>Fingers</span></button>
         )}
-        <button className="tool brief" aria-pressed={data.showReferences} aria-label="Reference notes" title="Label a few notes on the staff to count from"
-          onClick={() => update({ showReferences: !data.showReferences })}><ReferenceIcon /><span>Reference notes</span></button>
+        <ReferencesButton><span>Reference notes</span></ReferencesButton>
         <Metronome beat={beat} />
       </div>
     </>

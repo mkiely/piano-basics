@@ -1,13 +1,11 @@
 import { expect, test } from 'vitest'
-import { lessons, PHRASE, type Context, type Step } from '../src/music/lessons.ts'
+import { PHRASE, type Step } from '../src/music/lessons.ts'
 import { fullName, position } from '../src/music/theory.ts'
 import { followed } from './heard-cases.ts'
-import { play, render, rng } from './piano.ts'
+import { make, midis } from './made.ts'
+import { play, render } from './piano.ts'
 
-const context = (seed: number, change: Partial<Context> = {}): Context => ({ random: rng(seed), length: 20, weight: () => 0, range: { low: 21, high: 108 }, ...change })
-const make = (id: string, seed: number, change?: Partial<Context>) => lessons.find((l) => l.id === id)!.generate(context(seed, change))!
 const seeds = Array.from({ length: 40 }, (_, i) => i + 1)
-const midis = (s: Step) => s.notes.map((n) => n.midi)
 const names = (s: Step) => s.notes.map(fullName).join(' ')
 /** Every different thing a lesson asks for. */
 const everything = (id: string) => [...new Map(seeds.flatMap((seed) => make(id, seed, { length: 40 }).steps).map((s) => [names(s), midis(s)])).values()]

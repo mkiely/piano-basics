@@ -17,7 +17,7 @@ A web app that teaches music reading by listening to a real piano through the mi
 ## Commands
 
 - `npm run dev`; `.claude/launch.json` runs it on port 5183.
-- `npm test`: about 7 s. Files run in parallel, so split slow tests into separate files.
+- `npm test`: about 16 s. Files run in parallel, so split slow tests into separate files.
 - `npm run build`: includes the type-check. It can run at the same time as the tests.
 
 ## Branches
@@ -38,6 +38,18 @@ context:
   and ideas to their lists in the roadmap. Drop the rest.
 - Git can't restore the roadmap, so don't remove anything unfinished without asking Matt.
 - `ROADMAP-archive.md` has the full notes on items finished by 2026-12-23. Don't read it routinely, and don't add to it.
+
+## Shared code
+
+Use these before writing another copy. `README.md` lists the rest.
+
+- Screens: `Header` for the top of a page, `LessonTop`, `Notices` and `LessonKeys` for a lesson, `Panel` for a box that opens over the
+  screen, `Choice` for a labelled menu, and `useSize` to measure an element.
+- `countPractice` for practice time, `startBeats` for anything on the beat, and `readEntry` and `writeEntry` for `localStorage`.
+- `styles.css` gives every table its width and lines, so a new one only needs its own spacing.
+- Tests: `make` and `context` in `tests/made.ts` for a lesson, and `fakeStorage` in `tests/storage.ts`.
+- In `chance.ts`, `pick` and `pickByShare` each use exactly one random number. Changing how many are used, or their order, changes every
+  numbered worksheet.
 
 ## Testing the microphone
 
@@ -80,7 +92,6 @@ What broke during tuning, and why the code looks the way it does:
   pedal start to be missed above 80. A chord with one wrong note sometimes passes.
 - The metronome click lies entirely above `MAX_HZ`, so the detector can't hear it. Raising `MAX_HZ` or
   lowering the click breaks that.
-
 - Music the player brings in has the octaves that lessons avoid. `prepare` in `piece.ts` lists the upper notes in `unchecked`, and `alsoSounding`
   passes them to the detector as held notes, so that they are never called mistakes. Never draw a note below C2: played, it hides the others.
 - A full chord right after another can be missed when a ringing note covers the overtones of a middle one. Playing it again works
@@ -103,7 +114,7 @@ What broke during tuning, and why the code looks the way it does:
   change that.
 - Safari only allows a screen wake lock just after a touch, and hiding the page drops it. `src/wake.ts` retries on each touch.
   Home Screen apps before iOS 18.4 ignore the lock, which code can't fix.
-- `fit()` in `Practice.tsx` sizes the music. Notes per line deliberately ignore the keyboard strip and the
+- `fit()` in `useLines.ts` sizes the music. Notes per line deliberately ignore the keyboard strip and the
   reference notes, so showing them doesn't move the player's place.
 - A test in the learning path is `Practice` with `test` set, which hides everything that helps. Hide any new help there too. Chord names stay,
   because the lessons show them.
@@ -111,8 +122,8 @@ What broke during tuning, and why the code looks the way it does:
 - Feedback text has a fixed height so that a longer message doesn't resize the music.
 - Check practice at 667x325, 844x340, 932x365, 1024x700, 1180x750 and 390x664, with the keys open.
   Both staves with the keys open at 667x325 is the tightest case.
-- Every screen's header has `<Timer />`, whose panel sits inside it, and the metronome's panel sits inside the lesson's row. So style
-  lesson buttons with `.tool`, or the rules reach the panels too.
+- The timer's panel sits inside every header, and the metronome's inside the lesson's row. So style lesson buttons with `.tool`, or the
+  rules reach the panels too.
 - A lesson has one row of controls, one button high, that never wraps. Before adding a button, check the row at every size above with the
   longest feedback text, in a lesson with fingerings. `Extras.tsx` and `styles.css` share the query for where "More" appears.
 - Theory pages must each print on one sheet (or one for each `.sheet-each`), and a level's printed pack on four, on both A4 and US Letter.

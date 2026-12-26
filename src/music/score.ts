@@ -1,9 +1,8 @@
 /** Which notes, rests and ties to write for a lesson that scrolls, so that every bar adds up. No browser APIs here. */
 import type { Clef, Step } from './lessons.ts'
 import { startsHold, type Timing } from './pace.ts'
-import type { StaffName } from './references.ts'
 import type { Length } from './rhythm.ts'
-import type { Note } from './theory.ts'
+import type { Note, StaffName } from './theory.ts'
 
 export interface Written {
   staff: StaffName

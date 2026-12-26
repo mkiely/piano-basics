@@ -11,7 +11,7 @@ import { isSheet } from './music/worksheets.ts'
  * `#/pieces` lists the music the player brought in, with `#/pieces/<id>` for each and `#/pieces/<id>/<from>-<to>` to play some of its bars, counted from 0,
  * `#/rhythm` lists the rhythms to tap, with `#/rhythm/<kind>` for each, and `#/time` is the practice timer and totals.
  */
-export type Route =
+type Route =
   | { page: 'home' }
   | { page: 'settings' }
   | { page: 'time' }

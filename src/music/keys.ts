@@ -23,7 +23,7 @@ export function blackGroups(from: number, to: number): Span[] {
   return groups
 }
 
-export interface KeyShape extends Span { midi: number; black: boolean }
+interface KeyShape extends Span { midi: number; black: boolean }
 
 /** Where each key's left and right edges are, counted in white keys from the left. Start and end on a white key. */
 export function keyShapes(from: number, to: number): KeyShape[] {

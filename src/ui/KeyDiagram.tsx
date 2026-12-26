@@ -1,7 +1,7 @@
 import { keyShapes, type Span } from '../music/keys.ts'
 
 /** A bracket over or under some keys, with a few words. */
-export interface Bracket extends Span { text: string }
+interface Bracket extends Span { text: string }
 
 /** An arrow over the keys from one to another, up or down, with a few words such as the size of the step. */
 export interface Hop extends Span { text: string; wrong?: boolean }

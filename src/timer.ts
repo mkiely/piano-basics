@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { isRecord } from './data.ts'
+import { readEntry, writeEntry } from './entries.ts'
 
 /**
  * The time a player set out to practise. It counts practice, not the clock on the wall, and carries on from one lesson to the
@@ -15,23 +16,19 @@ export interface Timer {
   paused: boolean
 }
 const KEY = 'piano-basics-timer'
+const ofWindow = () => sessionStorage
 export const TIMER_CHOICES = [10, 15, 20, 30, 45, 60]
 
 function load(): Timer | null {
-  try {
-    const v: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? 'null')
-    return isRecord(v) && typeof v.player === 'string' && Number.isFinite(v.minutes) && Number.isFinite(v.used) ? { player: v.player, minutes: v.minutes as number, used: v.used as number, paused: v.paused === true } : null
-  } catch {
-    return null
-  }
+  const v = readEntry(KEY, ofWindow)
+  return isRecord(v) && typeof v.player === 'string' && Number.isFinite(v.minutes) && Number.isFinite(v.used) ? { player: v.player, minutes: v.minutes as number, used: v.used as number, paused: v.paused === true } : null
 }
 let timer = load()
 const listeners = new Set<() => void>()
 function set(next: Timer | null) {
   timer = next
-  try {
-    sessionStorage.setItem(KEY, JSON.stringify(next))
-  } catch { /* it still runs until the page is reloaded */ }
+  // If it can't be saved, it still runs until the page is reloaded.
+  writeEntry(KEY, next, ofWindow)
   listeners.forEach((f) => f())
 }
 const subscribe = (f: () => void) => {

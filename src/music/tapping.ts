@@ -1,4 +1,5 @@
 /** Rhythms to tap on one key, and how the taps are marked. No browser APIs here. */
+import { pick } from './chance.ts'
 import { fraction, type Length } from './rhythm.ts'
 
 export interface RhythmKind {
@@ -35,12 +36,11 @@ export const BARS = 4
 export const FASTEST_TAPS = 120
 
 export function makeRhythm({ bars, endings, shows }: RhythmKind, random: () => number): Length[][] {
-  const pick = <T>(from: T[]) => from[Math.floor(random() * from.length)]
   for (;;) {
     const made: Length[][] = []
     // Start on a note, so that the count-in leads to something. The same bar twice running teaches little.
-    while (made.length < BARS - 1) made.push(pick(bars.filter((b) => b !== made.at(-1) && (made.length > 0 || !b[0].endsWith('r')))))
-    if (made.some((b) => b.some((l) => shows.includes(l)))) return [...made, pick(endings)]
+    while (made.length < BARS - 1) made.push(pick(random, bars.filter((b) => b !== made.at(-1) && (made.length > 0 || !b[0].endsWith('r')))))
+    if (made.some((b) => b.some((l) => shows.includes(l)))) return [...made, pick(random, endings)]
   }
 }
 
@@ -58,7 +58,7 @@ export function strikes(bars: Length[][]): number[] {
 
 export type Mark = 'good' | 'early' | 'late' | 'missed'
 /** Seconds from the beat that still count as in time. Generous, until it has been tried with real players. */
-export const IN_TIME = 0.1
+const IN_TIME = 0.1
 /** Seconds from the beat that a tap can be and still belong to a note. Less where notes are close together. */
 export const REACH = 0.25
 
