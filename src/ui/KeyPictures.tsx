@@ -1,5 +1,6 @@
 /** Notes, scales and chords drawn on the piano keys, for the theory pages. */
 import { MAJOR_STEPS, stepName } from '../music/building.ts'
+import type { Hand } from '../music/fingering.ts'
 import { spokenName } from '../music/keys.ts'
 import { chord, isBlack, midiOf, note, pitchName, type Note, type Quality } from '../music/theory.ts'
 import { KeyDiagram, type Hop } from './KeyDiagram.tsx'
@@ -39,6 +40,16 @@ export function NoteKeys({ notes: names, from, to, hops = [], extra }: { notes: 
   return (
     <KeyDiagram from={note(from).midi} to={note(to).midi} lit={notes.map((n) => n.midi)} hops={arrows} label={labels(notes, (n, i) => [pitchName(n), ...(extra ? [extra[i]] : [])])}
       description={`Piano keys with these marked: ${notes.map((n, i) => spokenName(n) + (extra ? ` (${extra[i]})` : '')).join(', ')}.${hops.length ? ` Between them: ${hops.join(', ')}.` : ''}`} />
+  )
+}
+
+/** A hand resting on some notes such as "C4 E4 G4", coloured in and named above the keys. */
+export function HandKeys({ hand, notes: names, fingers, from, to }: { hand: Hand; notes: string; fingers: (notes: Note[]) => number[]; from: string; to: string }) {
+  const notes = parse(names)
+  const [keys, used] = [notes.map((n) => n.midi), fingers(notes)]
+  return (
+    <KeyDiagram from={midiOf(from)} to={midiOf(to)} lit={keys} hand={{ side: hand, fingers: used, keys }} label={labels(notes, (n) => [pitchName(n)])}
+      description={`A ${hand} hand on the piano keys, seen from above: ${notes.map((n, i) => `finger ${used[i]} on ${spokenName(n)}`).join(', ')}.`} />
   )
 }
 

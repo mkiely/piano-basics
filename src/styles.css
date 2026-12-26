@@ -491,6 +491,13 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 .key-diagram .black text { fill: var(--key-white); }
 .key-diagram .lit rect { fill: var(--key-show); }
 .key-diagram .lit text { fill: #000; }
+.key-diagram .named-above text { fill: var(--ink); }
+.key-diagram .hand .outline path, .hand .outline path { fill: var(--ink); stroke: var(--ink); stroke-width: 0.13; stroke-linejoin: round; }
+.key-diagram .hand .skin path, .hand .skin path { fill: var(--sheet); stroke: none; }
+.key-diagram .hand text { font-weight: 700; dominant-baseline: central; }
+.hand circle { fill: none; }
+.hand .playing circle { fill: var(--key-show); }
+.key-diagram .hand .playing text { fill: #000; }
 .key-diagram .wrong path { stroke: var(--bad); stroke-dasharray: 4 3; }
 .key-diagram .wrong text { fill: var(--bad); }
 /* Examples and questions to try on the theory pages. */
@@ -543,11 +550,6 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 /* The size of a step stands between its two notes. */
 .pattern small:first-child { grid-row: 1; margin-left: -100%; }
 .hands { display: block; width: min(100%, 24rem); margin: 0.75rem auto; }
-.hands line { stroke-linecap: round; }
-.hands .outline line { stroke: var(--ink); stroke-width: 25; }
-.hands .outline rect { fill: var(--ink); stroke: var(--ink); stroke-width: 3; }
-.hands .skin line { stroke: var(--sheet); stroke-width: 22; }
-.hands .skin rect { fill: var(--sheet); }
 .hands text { fill: var(--ink); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
 .glyph { display: inline-block; min-width: 2.75rem; font: 1.5rem/1 Bravura; font-weight: normal; vertical-align: middle; position: relative; top: 0.25em; }
 .terms th { white-space: nowrap; }
@@ -626,9 +628,11 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
   .time .named-notes { --unit: 0.22mm; }
   .theory .alphabet li { font-size: 2.75rem; }
   .theory section + .sheet-each, .circle + .sheet-each { margin-top: 0; break-before: page; }
-  .hands { width: 8.5cm; margin: 0.25rem auto; }
+  .hands { width: 7cm; margin: 0.25rem auto; }
   .two-up { grid-template-columns: 1fr 1fr; }
   .two-up .key-diagram { width: 7cm; }
+  /* Hands make a drawing tall. Any wider, and the page about posture needs a second Letter sheet. */
+  .two-up .key-diagram:has(.hand) { width: 5.5cm; }
   .keys-row { grid-template-columns: repeat(3, 1fr); }
   .keys-row .key-diagram { width: 100%; }
   .keys-row figure { break-inside: avoid; }
