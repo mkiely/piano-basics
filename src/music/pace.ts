@@ -2,7 +2,7 @@
 import { pickByShare } from './chance.ts'
 import type { Step } from './lessons.ts'
 
-export const RHYTHMS = { even: 'Even notes', halves: 'Quarters, halves and wholes', eighths: 'Eighths too' }
+export const RHYTHMS = { even: 'Even notes', halves: 'Longer notes', eighths: 'Eighths too' }
 export type Rhythm = keyof typeof RHYTHMS
 
 /** The fastest tempos the note detector has been tested at when notes don't wait. */

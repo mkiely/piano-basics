@@ -7,7 +7,7 @@ import type { Data } from '../data.ts'
 import { pianoRange } from '../piano.ts'
 import { update, useData } from '../store.ts'
 import { Card } from './Card.tsx'
-import { Choice } from './Choice.tsx'
+import { ButtonChoice, Choice } from './Choice.tsx'
 import { Header } from './Header.tsx'
 import { Preview } from './Preview.tsx'
 
@@ -26,29 +26,24 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
   return (
     <main>
       <Header title={group.name} back="Home" onExit={onExit} />
-      {keyed && (
-        <Choice label="Key" value={sightKey} onChange={(v) => update({ sightKey: v as Data['sightKey'] })}>
-          <option value="any">Surprise me</option>
-          {SIGHT_KEYS.map((k) => <option key={k} value={k}>{keyTitle(k)} ({signatureTitle(k)})</option>)}
-        </Choice>
-      )}
-      {scrolls && (
-        <Choice label="Notes" value={data.scrolling ? 'scroll' : 'wait'} onChange={(v) => update({ scrolling: v === 'scroll' })}>
-          <option value="wait">Wait for me</option>
-          <option value="scroll">Scroll at a tempo</option>
-        </Choice>
-      )}
-      {keyed && scrolls && !data.scrolling && (
-        <Choice label="Read ahead" value={data.readAhead ? 'hide' : 'off'} onChange={(v) => update({ readAhead: v === 'hide' })}>
-          <option value="off">Off</option>
-          <option value="hide">Hide the current note</option>
-        </Choice>
-      )}
-      {scrolls && data.scrolling && (
-        <Choice label="Rhythm" value={data.rhythm} onChange={(v) => update({ rhythm: v as Rhythm })}>
-          {Object.entries(RHYTHMS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-        </Choice>
-      )}
+      {(keyed || scrolls) && <div className="choices">
+        {keyed && (
+          <Choice label="Key" value={sightKey} onChange={(v) => update({ sightKey: v as Data['sightKey'] })}>
+            <option value="any">Surprise me</option>
+            {SIGHT_KEYS.map((k) => <option key={k} value={k}>{keyTitle(k)} ({signatureTitle(k)})</option>)}
+          </Choice>
+        )}
+        {scrolls && (
+          <ButtonChoice label="Notes" value={data.scrolling ? 'scroll' : 'wait'} options={[['wait', 'Wait for me'], ['scroll', 'Scroll at a tempo']]}
+            onChange={(v) => update({ scrolling: v === 'scroll' })} />
+        )}
+        {keyed && scrolls && !data.scrolling && (
+          <label className="key-choice"><input type="checkbox" checked={data.readAhead} onChange={(e) => update({ readAhead: e.target.checked })} />Read ahead (hides the current note)</label>
+        )}
+        {scrolls && data.scrolling && (
+          <ButtonChoice label="Rhythm" value={data.rhythm} options={Object.entries(RHYTHMS) as [Rhythm, string][]} onChange={(rhythm) => update({ rhythm })} />
+        )}
+      </div>}
       <ul className="list">
         {items.map(({ lesson, exercise }) => {
           const best = data.lessons[lesson.id]?.best

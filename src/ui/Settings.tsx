@@ -3,9 +3,10 @@ import { Detector } from '../audio/detector.ts'
 import { mic } from '../audio/mic.ts'
 import { fromMidi, fullName } from '../music/theory.ts'
 import { lowestKeys, pianoRange, SIZES } from '../piano.ts'
-import { THEMES, type Data, type Theme } from '../data.ts'
+import { THEMES, type Theme } from '../data.ts'
 import { clearProgress, FLOORS, savingPaused, update, useData, useProfiles } from '../store.ts'
 import { BackupControls } from './BackupControls.tsx'
+import { Buttons } from './Choice.tsx'
 import { Header } from './Header.tsx'
 import { Meter, useMeter } from './Meter.tsx'
 import { Profiles } from './Profiles.tsx'
@@ -72,12 +73,10 @@ export function Settings({ onExit }: { onExit: () => void }) {
           </>
         )}
         {safariTip && <p className="tip">{safariTip}</p>}
-        <label className="row">
+        <div className="row wrap">
           <span>Sensitivity<small>Raise it if quiet notes are missed. Lower it if the room is noisy.</small></span>
-          <select value={data.sensitivity} onChange={(e) => update({ sensitivity: e.target.value as Data['sensitivity'] })}>
-            <option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option>
-          </select>
-        </label>
+          <Buttons label="Sensitivity" value={data.sensitivity} options={[['low', 'Low'], ['normal', 'Normal'], ['high', 'High']]} onChange={(sensitivity) => update({ sensitivity })} />
+        </div>
         <div className="row">
           <span>Piano tuning<small>{tuning ? 'Play and hold the A above middle C…' : tuningText(data.tuningCents)}</small></span>
           <span className="pair">
@@ -89,12 +88,10 @@ export function Settings({ onExit }: { onExit: () => void }) {
 
       <section>
         <h2>Piano size</h2>
-        <label className="row">
+        <div className="row wrap">
           <span>Number of keys<small>Lessons only ask for notes you have.</small></span>
-          <select value={data.keys} onChange={(e) => update({ keys: Number(e.target.value), lowest: SIZES[Number(e.target.value)] })}>
-            {Object.keys(SIZES).map(Number).sort((a, b) => b - a).map((n) => <option key={n} value={n}>{n} keys</option>)}
-          </select>
-        </label>
+          <Buttons label="Number of keys" value={data.keys} options={Object.keys(SIZES).map((n) => [Number(n), n])} onChange={(keys) => update({ keys, lowest: SIZES[keys] })} />
+        </div>
         {starts.length > 1 && (
           <label className="row">
             <span>Lowest key<small>Test the microphone above, then play your lowest key to see its name. Octave buttons change it.</small></span>
@@ -107,22 +104,18 @@ export function Settings({ onExit }: { onExit: () => void }) {
 
       <section>
         <h2>Appearance</h2>
-        <label className="row">
+        <div className="row wrap">
           <span>Theme<small>Match device follows its light or dark setting.</small></span>
-          <select aria-label="Theme" value={data.theme} onChange={(e) => update({ theme: e.target.value as Theme })}>
-            {Object.entries(THEMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </label>
+          <Buttons label="Theme" value={data.theme} options={Object.entries(THEMES) as [Theme, string][]} onChange={(theme) => update({ theme })} />
+        </div>
       </section>
 
       <section>
         <h2>Lessons</h2>
-        <label className="row">
+        <div className="row wrap">
           <span>Notes per lesson<small>Chord lessons use a little over half as many.</small></span>
-          <select value={data.length} onChange={(e) => update({ length: Number(e.target.value) })}>
-            <option>10</option><option>20</option><option>40</option>
-          </select>
-        </label>
+          <Buttons label="Notes per lesson" value={data.length} options={[10, 20, 40].map((n) => [n, String(n)])} onChange={(length) => update({ length })} />
+        </div>
         <label className="row">
           <span>Show note names<small>Prints the letter above each note.</small></span>
           <input type="checkbox" checked={data.showNames} onChange={(e) => update({ showNames: e.target.checked })} />

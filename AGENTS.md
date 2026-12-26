@@ -44,7 +44,7 @@ context:
 Use these before writing another copy. `README.md` lists the rest.
 
 - Screens: `Header` for the top of a page, `LessonTop`, `Notices` and `LessonKeys` for a lesson, `Panel` for a box that opens over the
-  screen, `Choice` for a labelled menu, and `useSize` to measure an element.
+  screen, `Buttons` or `ButtonChoice` for a few short options, `Choice` for a menu of many, and `useSize` to measure an element.
 - `countPractice` for practice time, `startBeats` for anything on the beat, and `readEntry` and `writeEntry` for `localStorage`.
 - `styles.css` gives every table its width and lines, so a new one only needs its own spacing.
 - Tests: `make` and `context` in `tests/made.ts` for a lesson, and `fakeStorage` in `tests/storage.ts`.
