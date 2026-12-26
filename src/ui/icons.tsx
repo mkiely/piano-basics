@@ -24,6 +24,7 @@ export const PauseIcon = () => <Icon><path d="M8 5v14M16 5v14" strokeWidth="4" s
 export const StopIcon = () => <Icon><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" /></Icon>
 export const RestartIcon = () => <Icon><path d="M5 5v14M19 5L9 12l10 7z" /></Icon>
 export const FingersIcon = () => <Icon><path d="M8 13V6M11.3 12V3.5M14.6 12V4.5M18 13.5V7.5M18 13.5v2c0 3.5-2.2 5.5-5 5.5-2.6 0-4.3-1.1-5.6-3.2L4 12.8M8 13v3" /></Icon>
+export const ChartIcon = () => <Icon><path d="M4 4v16h16M8 15l4-4 3 2.5L20 8" /></Icon>
 export const MoreIcon = () => <Icon><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3.6" /></Icon>
 /** Staff lines with a letter on them. */
 export const ReferenceIcon = () => (
