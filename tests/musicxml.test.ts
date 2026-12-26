@@ -79,3 +79,15 @@ test('nonsense in a file does no harm', () => {
   expect(names(p).join(' ')).toContain('D4')
   expect(p.found.unpitched).toBe(2)
 })
+
+test('a name too long to keep whole ends with a sign that it was cut', () => {
+  const titleOf = (title: string) => {
+    const score = readScore(parse(scoreXml([n('C4', 2)], { title })))
+    return score.ok && score.parts[0].piece.title
+  }
+  expect(titleOf('a'.repeat(80))).toBe('a'.repeat(80))
+  expect(titleOf('a'.repeat(81))).toBe(`${'a'.repeat(79)}…`)
+  expect(titleOf(`${'a'.repeat(78)} and more`)).toBe(`${'a'.repeat(78)}…`)
+  const part = readScore(parse(scoreXml([n('C4', 2)]).replace('>Piano<', `>${'b'.repeat(61)}<`)))
+  expect(part.ok && part.parts[0].name).toBe(`${'b'.repeat(59)}…`)
+})

@@ -20,6 +20,8 @@ const first = (parent: Xml | undefined, ...path: string[]) => path.reduce<Xml | 
 const textOf = (parent: Xml | undefined, ...path: string[]) => first(parent, ...path)?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
 /** NaN when it is missing. */
 const numberOf = (parent: Xml | undefined, ...path: string[]) => parseFloat(textOf(parent, ...path))
+/** Says so with "…" when a name was too long to keep whole. */
+const shorten = (text: string, most: number) => (text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text)
 const has = (parent: Xml, tag: string): boolean => Array.from(parent.children).some((c) => c.tagName === tag || has(c, tag))
 
 export const ascii = (n: Note) => pitchName(n).replace('♯', '#').replace('𝄪', '##').replaceAll('♭', 'b') + n.octave
@@ -41,11 +43,11 @@ function measuresByPart(root: Xml): Map<string, Xml[]> {
 
 export function readScore(root: Xml, fileName = ''): Score {
   if (root.tagName !== 'score-partwise' && root.tagName !== 'score-timewise') return { ok: false, message: "This file isn't MusicXML." }
-  const title = (textOf(root, 'work', 'work-title') || textOf(root, 'movement-title') || fileName.replace(/\.(musicxml|xml|mxl)$/i, '').trim() || 'Untitled').slice(0, 80)
+  const title = shorten(textOf(root, 'work', 'work-title') || textOf(root, 'movement-title') || fileName.replace(/\.(musicxml|xml|mxl)$/i, '').trim() || 'Untitled', 80)
   const names = new Map(all(first(root, 'part-list'), 'score-part').map((p) => [p.getAttribute('id') ?? '', textOf(p, 'part-name')]))
   const parts = [...measuresByPart(root)].flatMap(([id, measures], i): Part[] => {
     const piece = readPart(title, measures)
-    return piece ? [{ name: names.get(id)?.slice(0, 60) || `Part ${i + 1}`, piece }] : []
+    return piece ? [{ name: shorten(names.get(id) ?? '', 60) || `Part ${i + 1}`, piece }] : []
   })
   if (!parts.length) return { ok: false, message: 'There are no notes in this file that a piano can play.' }
   if (parts.some((p) => p.piece.steps.length > MOST_STEPS)) return { ok: false, message: 'This piece is too long for the app.' }
