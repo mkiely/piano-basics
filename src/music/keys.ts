@@ -1,10 +1,12 @@
-import { fromMidi, isBlack, pitchName } from './theory.ts'
+import { fromMidi, isBlack, pitchName, type Note } from './theory.ts'
 
 /** The key's name, or both names of a black key: sharp first, then flat. */
 export const keyNames = (midi: number) => [...new Set([false, true].map((flats) => pitchName(fromMidi(midi, flats))))]
 
-/** The same names in words, because screen readers often skip ♯ and ♭. */
-export const spokenKey = (midi: number) => keyNames(midi).map((n) => n.replace('♯', ' sharp').replace('♭', ' flat')).join(' or ')
+/** In words, because screen readers often skip ♯ and ♭. */
+const inWords = (name: string) => name.replace('♯', ' sharp').replace('♭', ' flat')
+export const spokenName = (n: Note) => inWords(pitchName(n))
+export const spokenKey = (midi: number) => keyNames(midi).map(inWords).join(' or ')
 
 export const keysBetween = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
 

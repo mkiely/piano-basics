@@ -54,8 +54,9 @@ same detector the microphone uses. This is left out of production builds.
 - `src/music/signatures.ts`: the sharps and flats of every key, and the keys offered for sight reading
 - `src/music/fingering.ts`: the usual fingers for scales and chords, shown on the keys in lessons that have them
 - `src/music/references.ts`: the few notes labelled on the staff to count the others from, which ones a player may choose, ready-made sets, and when to suggest adding or removing one. `src/ui/ReferencePicker.tsx` is the picker in Settings
-- `src/music/topics.ts`: the list of theory pages. `src/ui/Theory.tsx` has the basic ones, `src/ui/TheoryHarmony.tsx` those about keys, scales and chords, and `src/ui/TheoryPlaying.tsx` posture, fingerings, symbols, the review and staff paper. `src/ui/Music.tsx` draws their notes
+- `src/music/topics.ts`: the list of theory pages. `src/ui/Theory.tsx` has the basic ones, `src/ui/TheoryKeys.tsx` key signatures and building scales, `src/ui/TheoryHarmony.tsx` the others about keys and chords, and `src/ui/TheoryPlaying.tsx` posture, fingerings, symbols, the review and staff paper. `src/ui/Music.tsx` draws their notes and `src/ui/KeyPictures.tsx` shows them on the keys
 - `src/music/harmony.ts` and `src/music/terms.ts`: intervals, chords in a key and relative keys, and the signs and words, for the theory pages and worksheets
+- `src/music/building.ts`: the worked examples for naming a key and building a scale
 - `src/music/worksheets.ts`: each level's worksheet with its answers. A sheet number always gives the same questions. `src/ui/Packet.tsx` prints it with a summary and a practice log
 - `src/music/keys.ts`: key names, black key groups and key positions, drawn by `src/ui/KeyDiagram.tsx` with a label on any key
 - `src/music/staves.ts`: the notes drawn on the theory page about the staff

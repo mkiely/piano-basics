@@ -5,6 +5,7 @@ import { LOUDNESS, SIGNS, SPEED, WORDS, type Term } from '../music/terms.ts'
 import { chord, note, pitchName, scale } from '../music/theory.ts'
 import { topics } from '../music/topics.ts'
 import { KeyDiagram } from './KeyDiagram.tsx'
+import { NoteKeys } from './KeyPictures.tsx'
 import { Music } from './Music.tsx'
 
 const midi = (name: string) => note(name).midi
@@ -116,8 +117,16 @@ export const Fingerings = () => (
         <li><strong>A, E and D minor</strong>, natural and harmonic, use the same fingers as C major.</li>
       </ul>
     </section>
-    <section>
+    <section className="sheet-each">
       <h2>Chords</h2>
+      <p>In root position, the thumb and little finger take the outside notes and finger 3 the middle one:</p>
+      <div className="two-up">
+        {(['left', 'right'] as const).map((hand) => {
+          const [low, high] = hand === 'left' ? ['C3', 'C4'] : ['C4', 'C5']
+          const { notes } = chord(note(low), 'major')
+          return <figure key={hand}><figcaption>C major chord, {hand} hand</figcaption><NoteKeys notes={hand === 'left' ? 'C3 E3 G3' : 'C4 E4 G4'} from={low} to={high} extra={chordFingers(notes, hand)!.map(String)} /></figure>
+        })}
+      </div>
       <ChordFingers />
       <p>In the right hand's 2nd inversion, some teachers use 1 2 4. Use what lets your hand stay loose.</p>
     </section>

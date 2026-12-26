@@ -2,14 +2,16 @@ import type { ReactNode } from 'react'
 import { topics, type Topic } from '../music/topics.ts'
 import { blackGroups, keyNames, keysBetween, spokenKey } from '../music/keys.ts'
 import { LANDMARKS, LEDGER, LINES_AND_SPACES, type StaffExample } from '../music/staves.ts'
-import { alphabetFrom, isBlack, note } from '../music/theory.ts'
+import { alphabetFrom, fullName, isBlack, note } from '../music/theory.ts'
 import { COUNTING, DOTS, TIMES, VALUES } from '../music/rhythm.ts'
 import { Card } from './Card.tsx'
 import { CircleOfFifths } from './CircleOfFifths.tsx'
 import { KeyDiagram } from './KeyDiagram.tsx'
 import { BarExample, Symbol } from './Rhythm.tsx'
+import { NoteKeys } from './KeyPictures.tsx'
 import { NamedNotes } from './Music.tsx'
-import { Chords, HalfSteps, Intervals, KeySignatures, MinorKeys, RomanNumerals, Scales } from './TheoryHarmony.tsx'
+import { Chords, HalfSteps, Intervals, MinorKeys, RomanNumerals } from './TheoryHarmony.tsx'
+import { KeySignatures, Scales } from './TheoryKeys.tsx'
 import { Fingerings, Posture, Review, StaffPaper, Symbols } from './TheoryPlaying.tsx'
 import { Timer } from './Timer.tsx'
 
@@ -55,18 +57,21 @@ const Alphabet = () => (
     <section className="sheet-each">
       <h2>Forwards</h2>
       <p>Music uses only seven letters. After G they start again at A, all the way up the keyboard. Each white key to the right is the next letter.</p>
+      <NoteKeys notes="A3 B3 C4 D4 E4 F4 G4 A4" from="A3" to="A4" hops={Array(7).fill('next')} />
       <Rows starts={alphabetFrom('A')} />
       <p>Say one row at a time until you can start from any letter without going back to A. That is how you count up from a note you know to one you don't.</p>
     </section>
     <section className="sheet-each">
       <h2>Backwards</h2>
       <p>Each white key to the left is the letter before. After A comes G again.</p>
+      <NoteKeys notes="A4 G4 F4 E4 D4 C4 B3 A3" from="A3" to="A4" hops={Array(7).fill('back')} />
       <Rows starts={alphabetFrom('G', -1)} step={-1} />
       <p>Music goes down as often as up. Use these rows to count down from a note you know.</p>
     </section>
     <section className="sheet-each">
       <h2>Skips</h2>
       <p>Leave out every other letter. On a staff, this is how you go from one line to the next line, or from one space to the next space.</p>
+      <NoteKeys notes="A3 C4 E4 G4" from="A3" to="A4" hops={Array(3).fill('skip')} />
       <Rows starts={alphabetFrom('A')} step={2} />
       <ul>
         <li><strong>Treble staff</strong>, from the bottom up: the lines are E&nbsp;G&nbsp;B&nbsp;D&nbsp;F and the spaces are F&nbsp;A&nbsp;C&nbsp;E.</li>
@@ -157,7 +162,7 @@ const TheStaff = () => (
       <p>Ledger lines are short lines that carry on past the staff. Middle C (C4) is one ledger line below the treble staff, or one above the bass staff. Both are the same key on the piano.</p>
       <StaffExamples examples={LEDGER} width={180} />
     </section>
-    <section>
+    <section className="sheet-each">
       <div className="time">
         <div>
           <h2>Landmark notes</h2>
@@ -170,6 +175,9 @@ const TheStaff = () => (
         </div>
         <NamedNotes clef="grand" notes={LANDMARKS} width={340} />
       </div>
+      <p>Here they are on the piano. The Fs and Gs mark the clef lines and the outer edges, with a C between each pair:</p>
+      <KeyDiagram from={LANDMARKS[0].midi} to={LANDMARKS.at(-1)!.midi} lit={LANDMARKS.map((n) => n.midi)} below={LANDMARKS.map((n) => ({ from: n.midi, to: n.midi, text: fullName(n) }))}
+        description={`Piano keys with the landmark notes marked, left to right: ${LANDMARKS.map(fullName).join(', ')}`} />
       <p><strong>A step</strong> goes from a line to the next space, or a space to the next line: one letter. <strong>A skip</strong> goes from line to line or space to space and misses out a letter. From G4, a step up is A4 and a skip up is B4.</p>
     </section>
   </>
@@ -178,8 +186,10 @@ const TheStaff = () => (
 const Circle = () => (
   <>
     <CircleOfFifths />
-    <section>
+    <section className="sheet-each">
       <h2>How it works</h2>
+      <p>On the keys, going clockwise means moving up seven half steps each time. From C you reach G, then D:</p>
+      <NoteKeys notes="C4 G4 D5" from="C4" to="D5" hops={['a fifth up', 'a fifth up']} />
       <ul>
         <li><strong>Clockwise</strong>, each key starts a fifth higher than the last. A fifth spans five letters, counting both ends: C&nbsp;D&nbsp;E&nbsp;F&nbsp;G. Each step adds a sharp or takes away a flat.</li>
         <li><strong>Anticlockwise</strong>, each key starts a fifth lower. Each step adds a flat or takes away a sharp.</li>
