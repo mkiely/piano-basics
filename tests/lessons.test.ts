@@ -1,15 +1,14 @@
 import { describe, expect, test } from 'vitest'
 import { lessons } from '../src/music/lessons.ts'
 import { pianoRange, SIZES } from '../src/piano.ts'
-import { rng } from './piano.ts'
+import { context } from './made.ts'
 
-const full = { low: 21, high: 108 }
 const sizes = Object.entries(SIZES).map(([keys, lowest]) => pianoRange({ keys: Number(keys), lowest }))
 
 describe.each(lessons.map((l) => [l.id, l] as const))('%s', (_, lesson) => {
   test('generates varied, playable steps', () => {
     for (let seed = 1; seed <= 30; seed++) {
-      const { steps } = lesson.generate({ random: rng(seed), length: 20, weight: () => 0, range: full })!
+      const { steps } = lesson.generate(context(seed))!
       expect(steps.length).toBeGreaterThanOrEqual(12)
       steps.forEach((s, i) => {
         const midis = s.notes.map((n) => n.midi)
@@ -22,7 +21,7 @@ describe.each(lessons.map((l) => [l.id, l] as const))('%s', (_, lesson) => {
 })
 
 const missing = (range: { low: number; high: number }) =>
-  lessons.filter((l) => !l.generate({ random: rng(1), length: 20, weight: () => 0, range })).map((l) => l.id)
+  lessons.filter((l) => !l.generate(context(1, { range }))).map((l) => l.id)
 
 describe('keyboard sizes', () => {
   test('every lesson stays on the keys the player has, wherever a small keyboard starts', () => {
@@ -30,7 +29,7 @@ describe('keyboard sizes', () => {
     for (const range of ranges)
       for (const lesson of lessons.filter((l) => !l.away))
         for (let seed = 1; seed <= 10; seed++) {
-          const exercise = lesson.generate({ random: rng(seed), length: 20, weight: () => 0, range })
+          const exercise = lesson.generate(context(seed, { range }))
           if (!exercise) continue
           const where = `${lesson.id} on ${range.low}-${range.high}`
           expect(exercise.steps.length, where).toBeGreaterThanOrEqual(12)

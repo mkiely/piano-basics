@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest'
-import { lessons, type Context } from '../src/music/lessons.ts'
+import { lessons } from '../src/music/lessons.ts'
 import { keyTitle, notesIn, SIGHT_KEYS, signature, signatureTitle, tonicLetter, type KeyName } from '../src/music/signatures.ts'
 import { fullName, note, position, scale } from '../src/music/theory.ts'
 import { pianoRange } from '../src/piano.ts'
 import { describeSignatureMiss, practiseRepeats, recordMistakes, signatureMisses, type Outcome } from '../src/progress.ts'
-import { play, render, rng } from './piano.ts'
+import { context } from './made.ts'
+import { play, render } from './piano.ts'
 
-const context = (seed: number, change: Partial<Context> = {}): Context => ({ random: rng(seed), length: 20, weight: () => 0, range: { low: 21, high: 108 }, ...change })
 const sight = lessons.filter((l) => l.id.startsWith('sight-') && l.clef !== 'grand')
 const outcome = (name: string, ...wrong: string[]): Outcome => ({ step: { notes: [note(name)] }, clean: !wrong.length, ms: 1000, wrong: wrong.map(note), helped: false, skipped: false })
 

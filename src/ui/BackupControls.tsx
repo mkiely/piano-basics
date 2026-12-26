@@ -3,6 +3,7 @@ import { readBackup, type Backup } from '../backup.ts'
 import { split, totalRuns } from '../data.ts'
 import { noteBackup } from '../reminder.ts'
 import { everyonesRuns, getData, getProfiles, importProfiles, keepStorage, suggestPlace, useProfiles } from '../store.ts'
+import { plural } from '../words.ts'
 import { useBackup } from './useBackup.ts'
 
 type Good = Extract<Backup, { ok: true }>
@@ -88,7 +89,7 @@ function Placement({ backup, onClose }: { backup: Good; onClose: (message: strin
         const runs = totalRuns(saved.data)
         return (
           <label className="row wrap" key={i}>
-            <span><strong>{saved.name ?? `Backup from ${date}`}</strong><small>{runs} {runs === 1 ? 'lesson' : 'lessons'} finished{saved.name ? `, saved on ${date}` : ''}</small></span>
+            <span><strong>{saved.name ?? `Backup from ${date}`}</strong><small>{plural(runs, 'lesson')} finished{saved.name ? `, saved on ${date}` : ''}</small></span>
             <select value={places[i]} onChange={(e) => { setPlaces(places.map((p, at) => (at === i ? e.target.value : p))); setProblem('') }}>
               <option value={NEW}>Add as a new profile</option>
               {profiles.map((p) => <option key={p.id} value={p.id}>Replace {p.name}</option>)}

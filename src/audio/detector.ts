@@ -96,7 +96,7 @@ export class Detector {
   }
 
   process(samples: Float32Array, now: number): Reading {
-    const level = rms(samples, 2048)
+    const level = loudness(samples)
     this.spec.compute(samples, this.cur)
     const reading: Reading = { level, present: [], correct: false, wrong: null }
 
@@ -145,7 +145,7 @@ export class Detector {
     const bins = Math.ceil((MAX_HZ * 1.05 * this.long.size) / this.sampleRate)
     if (this.cur.length !== bins) this.cur = new Float32Array(bins)
     this.spec.compute(samples, this.cur)
-    return { level: rms(samples, 2048), midi: this.identify(this.peaks(false)) }
+    return { level: loudness(samples), midi: this.identify(this.peaks(false)) }
   }
 
   /** How far the piano's A4 is from 440 Hz, in cents, or null if no A4 is sounding. */
@@ -314,7 +314,8 @@ export class Detector {
   }
 }
 
-function rms(samples: Float32Array, count: number): number {
+/** How loud the latest sound is, as a root mean square. */
+export function loudness(samples: Float32Array, count = 2048): number {
   let sum = 0
   for (let i = samples.length - count; i < samples.length; i++) sum += samples[i] ** 2
   return Math.sqrt(sum / count)

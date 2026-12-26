@@ -1,4 +1,5 @@
 /** How a lesson is laid out in time when it scrolls. No browser APIs here. */
+import { pickByShare } from './chance.ts'
 import type { Step } from './lessons.ts'
 
 export const RHYTHMS = { even: 'Even notes', halves: 'Quarters, halves and wholes', eighths: 'Eighths too' }
@@ -68,8 +69,7 @@ function line(count: number, rhythm: Rhythm, bar: number, random: () => number, 
       if (place === 0) for (const n of [3, 4]) if (n <= left) cells.push({ cell: [n], share: 0.7 })
       if (rhythm === 'eighths') cells.push({ cell: [0.5, 0.5], share: 5 })
     }
-    let r = random() * cells.reduce((sum, c) => sum + c.share, 0)
-    const { cell } = cells.find((c) => (r -= c.share) < 0) ?? cells[0]
+    const { cell } = pickByShare(random, cells)
     lengths.push(...cell)
     at += cell.reduce((a, b) => a + b, 0)
   }

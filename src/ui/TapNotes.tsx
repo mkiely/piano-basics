@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Beam, Formatter, Fraction, Renderer, Stave, Voice } from 'vexflow/bravura'
 import { fraction, type Length } from '../music/rhythm.ts'
 import type { Mark } from '../music/tapping.ts'
 import { makeNote } from './Rhythm.tsx'
-import { musicFonts } from './Staff.tsx'
+import { useMusicFonts } from './useMusicFonts.ts'
 
 /** Sizes in staff units. */
 const BAR = 150
@@ -18,8 +18,7 @@ interface Props { bars: Length[][]; beatsPerBar: number; marks: (Mark | undefine
 /** A rhythm on one line, without pitches. It stays still, and only the colours of the notes change. */
 export function TapNotes({ bars, beatsPerBar, marks, width, height }: Props) {
   const host = useRef<HTMLDivElement>(null)
-  const [fonts, setFonts] = useState(false)
-  useEffect(() => { void musicFonts.then(() => setFonts(true)) }, [])
+  const fonts = useMusicFonts()
 
   /** As many bars on each line as makes the music largest. */
   const { each, scale } = [1, 2, 4].map((n) => ({

@@ -1,17 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Detector } from '../audio/detector.ts'
 import { mic } from '../audio/mic.ts'
 import { fromMidi, fullName } from '../music/theory.ts'
 import { lowestKeys, pianoRange, SIZES } from '../piano.ts'
-import type { Data } from '../data.ts'
+import { THEMES, type Data, type Theme } from '../data.ts'
 import { clearProgress, FLOORS, savingPaused, update, useData, useProfiles } from '../store.ts'
 import { BackupControls } from './BackupControls.tsx'
+import { Header } from './Header.tsx'
+import { Meter, useMeter } from './Meter.tsx'
 import { Profiles } from './Profiles.tsx'
 import { ReferencePicker } from './ReferencePicker.tsx'
-import { ThemeSelect } from './ThemeSelect.tsx'
-import { meterLevel } from './Practice.tsx'
 import { isMicError, MIC_HELP, safariTip, silentHelp, useMic } from './useMic.ts'
-import { Timer } from './Timer.tsx'
 
 export function Settings({ onExit }: { onExit: () => void }) {
   const data = useData()
@@ -21,7 +20,7 @@ export function Settings({ onExit }: { onExit: () => void }) {
   const [heard, setHeard] = useState<number | null>(null)
   const [silent, setSilent] = useState(false)
   const [tuning, setTuning] = useState(false)
-  const meter = useRef<HTMLSpanElement>(null)
+  const [meter, showLevel] = useMeter()
   const piano = pianoRange(data)
   const starts = lowestKeys(data.keys)
 
@@ -36,7 +35,7 @@ export function Settings({ onExit }: { onExit: () => void }) {
       mic.read(buffer)
       setSilent(mic.silent)
       const { level, midi } = detector.listen(buffer)
-      if (meter.current) meter.current.style.transform = `scaleX(${meterLevel(level)})`
+      showLevel(level)
       repeats = midi === candidate ? repeats + 1 : 0
       candidate = midi
       if (repeats === 2 && midi !== null) setHeard(midi)
@@ -50,15 +49,11 @@ export function Settings({ onExit }: { onExit: () => void }) {
       }
     }, 40)
     return () => clearInterval(timer)
-  }, [state, tuning, data.tuningCents, data.sensitivity])
+  }, [state, tuning, data.tuningCents, data.sensitivity, showLevel])
 
   return (
     <main className="settings">
-      <header className="bar">
-        <button className="quiet" onClick={onExit}>← Home</button>
-        <h1>Settings</h1>
-        <span className="end"><Timer /></span>
-      </header>
+      <Header title="Settings" back="Home" onExit={onExit} />
       {savingPaused() && <p className="notice" role="alert">Your saved data comes from a newer version of Piano Basics. Close and reopen the app to update it. Until then, changes and scores aren't saved.</p>}
 
       <section>
@@ -66,7 +61,7 @@ export function Settings({ onExit }: { onExit: () => void }) {
         {state === 'on' ? (
           <>
             <p className="heard" role="status">{heard === null ? 'Play any single note' : `Heard ${fullName(fromMidi(heard))}`}</p>
-            <div className="meter"><span ref={meter} /></div>
+            <Meter bar={meter} />
             {mic.device && <p>Listening to {mic.device}</p>}
             {silent && <p className="notice" role="alert">{silentHelp()}</p>}
           </>
@@ -114,7 +109,9 @@ export function Settings({ onExit }: { onExit: () => void }) {
         <h2>Appearance</h2>
         <label className="row">
           <span>Theme<small>Match device follows its light or dark setting.</small></span>
-          <ThemeSelect />
+          <select aria-label="Theme" value={data.theme} onChange={(e) => update({ theme: e.target.value as Theme })}>
+            {Object.entries(THEMES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
         </label>
       </section>
 

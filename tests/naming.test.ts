@@ -4,7 +4,7 @@ import { choicesFor, hintFor, isAnswer, nearest } from '../src/music/naming.ts'
 import { SIGHT_KEYS } from '../src/music/signatures.ts'
 import { fullName, note, pitchName } from '../src/music/theory.ts'
 import { missed } from '../src/progress.ts'
-import { rng } from './piano.ts'
+import { context } from './made.ts'
 
 const away = lessons.filter((l) => l.away)
 
@@ -13,7 +13,7 @@ test.each(away.map((l) => [l.id, l] as const))('%s asks for single notes that ea
     const choices = choicesFor(key)
     expect(new Set(choices.map(pitchName)).size).toBe(12)
     for (let seed = 1; seed <= 10; seed++)
-      for (const { notes } of lesson.generate({ random: rng(seed), length: 20, weight: () => 0, range: { low: 21, high: 108 }, key })!.steps) {
+      for (const { notes } of lesson.generate(context(seed, { key }))!.steps) {
         expect(notes.length).toBe(1)
         expect(choices.filter((c) => isAnswer(c, notes[0])).map(pitchName)).toEqual([pitchName(notes[0])])
       }
@@ -21,7 +21,7 @@ test.each(away.map((l) => [l.id, l] as const))('%s asks for single notes that ea
 })
 test('the size of the piano makes no difference, and nothing scrolls', () => {
   expect(away.length).toBe(3)
-  const make = (range: { low: number; high: number }) => away.map((l) => l.generate({ random: rng(4), length: 20, weight: () => 0, range }))
+  const make = (range: { low: number; high: number }) => away.map((l) => l.generate(context(4, { range })))
   expect(make({ low: 60, high: 64 })).toEqual(make({ low: 21, high: 108 }))
   expect(away.some(canScroll)).toBe(false)
 })

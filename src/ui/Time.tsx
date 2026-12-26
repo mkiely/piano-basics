@@ -4,7 +4,8 @@ import { keyTitle } from '../music/signatures.ts'
 import { duration, GOALS, spansFor, sumSpans, towardsGoal, type Spans } from '../practice-time.ts'
 import { dayReport, type DayReport } from '../progress.ts'
 import { update, useData, useProfiles } from '../store.ts'
-import { Timer } from './Timer.tsx'
+import { plural } from '../words.ts'
+import { Header } from './Header.tsx'
 
 /** All the rhythms to tap count as one. */
 const RHYTHM = { id: 'rhythm', name: 'Tapping rhythms' }
@@ -32,11 +33,7 @@ export function Time({ onExit }: { onExit: () => void }) {
   const goal = data.weeklyGoal
   return (
     <main className="progress">
-      <header className="bar">
-        <button className="quiet" onClick={onExit}>← Home</button>
-        <h1>Practice time{profiles.length > 1 && `: ${profiles.find((p) => p.id === current)!.name}`}</h1>
-        <span className="end"><Timer /></span>
-      </header>
+      <Header title={`Practice time${profiles.length > 1 ? `: ${profiles.find((p) => p.id === current)!.name}` : ''}`} back="Home" onExit={onExit} />
       <section>
         <h2>This week</h2>
         <label className="row">
@@ -82,7 +79,7 @@ function describeDay({ id, ms, runs, best, beaten, key }: DayReport) {
   const time = ms > 0 ? `${duration(ms)}, ` : ''
   // Runs left early, or with the keys showing.
   if (best === null) return `${time}no finished runs that count`
-  const score = `${time}${runs} ${runs === 1 ? 'run' : 'runs'}, best ${best}%${key ? ` in ${keyTitle(key)}` : ''}`
+  const score = `${time}${plural(runs, 'run')}, best ${best}%${key ? ` in ${keyTitle(key)}` : ''}`
   return beaten === null ? score : `${score}: up from ${beaten}%, a new best`
 }
 

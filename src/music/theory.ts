@@ -1,3 +1,4 @@
+export type StaffName = 'treble' | 'bass'
 export interface Note {
   letter: number // 0 = C … 6 = B
   alter: number // -1 flat, 0 natural, 1 sharp
@@ -21,6 +22,8 @@ export function note(text: string): Note {
   const alter = m[2].startsWith('#') ? m[2].length : -m[2].length
   return make(LETTERS.indexOf(m[1]), alter, Number(m[3]))
 }
+
+export const midiOf = (text: string) => note(text).midi
 
 /** Counts letter names upward, so it is also the vertical position on a staff. */
 export const position = (n: Note) => n.octave * 7 + n.letter
@@ -74,6 +77,12 @@ export const scale = (tonic: Note, kind: ScaleKind) =>
 
 const BLACK = new Set([1, 3, 6, 8, 10])
 export const isBlack = (midi: number) => BLACK.has(midi % 12)
+
+/** The white keys from one note to another. */
+export function whiteKeys(from: string, to: string): Note[] {
+  const [low, high] = [position(note(from)), position(note(to))]
+  return Array.from({ length: high - low + 1 }, (_, i) => make((low + i) % 7, 0, Math.floor((low + i) / 7)))
+}
 
 export const frequency = (midi: number, tuningCents = 0) => 440 * 2 ** ((midi - 69) / 12 + tuningCents / 1200)
 

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { lessons } from '../src/music/lessons.ts'
-import { play, render, rng } from './piano.ts'
+import { context, midis } from './made.ts'
+import { play, render } from './piano.ts'
 
 /** Play steps one after another, and expect the detector to follow them all. */
 export function followed(steps: number[][], seed = 11) {
@@ -12,5 +13,5 @@ const PARTS = 3
 /** One part of the lessons. Kept in several test files, which run in parallel. */
 export const hearsLessons = (part: number) =>
   test.each(lessons.filter((_, i) => i % PARTS === part).map((l) => [l.id, l] as const))('%s can be played from start to finish by ear', (_, lesson) => {
-    followed(lesson.generate({ random: rng(3), length: 14, weight: () => 0, range: { low: 21, high: 108 } })!.steps.map((s) => s.notes.map((n) => n.midi)))
+    followed(lesson.generate(context(3, { length: 14 }))!.steps.map(midis))
   })

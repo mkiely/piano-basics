@@ -1,6 +1,7 @@
 /** The learning path: lessons in order, with a test at the end of each level. No browser APIs here. */
 import type { Range } from '../piano.ts'
 import type { Outcome, Run } from '../progress.ts'
+import { pick } from './chance.ts'
 import { lessons, sample, type Context, type Exercise, type Lesson } from './lessons.ts'
 import type { KeyName } from './signatures.ts'
 import type { Topic } from './topics.ts'
@@ -36,7 +37,7 @@ const keysFor = (lesson: Lesson, range: Range): (KeyName | undefined)[] => (less
 export const fitsPath = (lesson: Lesson, range: Range) => keysFor(lesson, range).length > 0
 export function pathKey(lesson: Lesson, range: Range, random: () => number): KeyName | undefined {
   const keys = keysFor(lesson, range)
-  return keys[Math.floor(random() * keys.length)]
+  return pick(random, keys)
 }
 
 // ---- When a lesson is ready
@@ -47,7 +48,7 @@ const isGood = (clean: number, steps: number, percent = READY.percent) => clean 
 /** Rounded down, so that a score just short of a limit never looks as if it reached it. */
 const share = (clean: number, steps: number) => Math.floor((100 * clean) / steps)
 
-export interface Standing { ready: boolean;
+interface Standing { ready: boolean;
   /** Right first time in the latest runs together. Null before the first run. */
   percent: number | null
   runs: number
@@ -83,7 +84,7 @@ export function describeStanding({ ready, percent, runs, enough }: Standing): st
 
 // ---- Tests
 
-export interface TestResult {
+interface TestResult {
   /** The latest attempt. */
   at: number
   percent: number
@@ -147,7 +148,7 @@ export function currentLevel({ tests }: Pick<Saved, 'tests'>, range: Range): Lev
   return levels.find((l) => l.id > passed && l.lessons.some((id) => fitsPath(lessonOf(id), range))) ?? null
 }
 
-export interface LevelState {
+interface LevelState {
   /** Its lessons can be played from the path. Every lesson is always open in the menus. */
   open: boolean
   /** Its own test, or a later one, has been passed. */

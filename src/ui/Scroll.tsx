@@ -1,27 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { startClock } from '../audio/clock.ts'
+import { startBeats } from '../audio/beats.ts'
+import { loudness } from '../audio/detector.ts'
 import { Follower } from '../audio/follow.ts'
-import { mic, simulated } from '../audio/mic.ts'
+import { mic } from '../audio/mic.ts'
+import { countPractice } from '../count-practice.ts'
 import type { Clef, Exercise } from '../music/lessons.ts'
 import { countInFor, fastest, onlyChords, placeInBar, stepAt, timing } from '../music/pace.ts'
 import { allReferences } from '../music/references.ts'
-import { fullName } from '../music/theory.ts'
-import { pianoRange } from '../piano.ts'
 import { ActiveTime } from '../practice-time.ts'
 import { FLOORS, update, useData } from '../store.ts'
-import { setLive } from '../timer.ts'
 import { keepAwake } from '../wake.ts'
-import { KeysIcon, PauseIcon, PlayIcon, ReferenceIcon, RestartIcon } from './icons.tsx'
-import { Keyboard } from './Keyboard.tsx'
+import { KeysIcon, PauseIcon, PlayIcon, RestartIcon } from './icons.tsx'
+import { LessonKeys, LessonTop, Notices } from './LessonParts.tsx'
+import { Meter, useMeter } from './Meter.tsx'
 import { MetronomeFace } from './Metronome.tsx'
 import { MicGate } from './MicGate.tsx'
-import { meterLevel } from './Practice.tsx'
+import { ReferencesButton } from './ReferencesButton.tsx'
 import { BEFORE, ScrollNotes } from './ScrollNotes.tsx'
 import { leadIn, REFERENCE_WIDTH, Staff, TIME_WIDTH } from './Staff.tsx'
 import { staffLayout } from './staff-layout.ts'
 import { TempoPanel } from './TempoPanel.tsx'
-import { Timer } from './Timer.tsx'
-import { silentHelp, useMic } from './useMic.ts'
+import { useMic } from './useMic.ts'
+import { useSize } from './useSize.ts'
 
 interface Props {
   title: string
@@ -67,7 +67,7 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
   const [silent, setSilent] = useState(false)
   const [needsTap, setNeedsTap] = useState(false)
   const strip = useRef<HTMLDivElement>(null)
-  const meter = useRef<HTMLSpanElement>(null)
+  const [meter, showLevel] = useMeter()
   const latest = useRef({ data, onTime, onDone })
   latest.current = { data, onTime, onDone }
 
@@ -97,24 +97,19 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
     /** The beat that the first step falls on, or in. */
     const begin = Math.floor(time.at[first])
     const start = begin - countInFor(beatsPerBar)
-    const timers = new Set<ReturnType<typeof setTimeout>>()
     const practice = new ActiveTime()
     const spend = () => latest.current.onTime(practice.take())
     let origin: Origin | null = null
 
     results.current = results.current.slice(0, first)
     follower.reset(first)
-    const stopClock = startClock(() => mic.time, () => period, (when, count) => {
+    const stopBeats = startBeats(() => period, (when, count) => {
       const at = start + count
       origin ??= { time: when, beat: at, period }
-      if (at >= time.total) return
+      if (at >= time.total) return undefined
       const { accent, clickSound } = latest.current.data
       if (clickSound) mic.click(when, accent && placeInBar(at, beatsPerBar) === 0)
-      const timer = setTimeout(() => {
-        timers.delete(timer)
-        setBeat({ at, countIn: at < begin })
-      }, Math.max(0, when + mic.delay - mic.time) * 1000)
-      timers.add(timer)
+      return () => setBeat({ at, countIn: at < begin })
     })
     /** The moment the player is hearing now, which speakers put a little behind the audio clock. */
     const heardNow = () => mic.time - mic.delay
@@ -129,9 +124,7 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
       if (!origin) return
       mic.read(buffer)
       setSilent(mic.silent)
-      let sum = 0
-      for (let i = buffer.length - 2048; i < buffer.length; i++) sum += buffer[i] ** 2
-      if (meter.current) meter.current.style.transform = `scaleX(${meterLevel(Math.sqrt(sum / 2048))})`
+      showLevel(loudness(buffer))
       const now = heardNow()
       const { heard, missed } = follower.process(buffer, now, steps.length, due)
       for (const i of heard) results.current[i] = true
@@ -163,39 +156,21 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
     }
     frame = requestAnimationFrame(draw)
 
-    practice.run(performance.now())
-    setLive({
-      pending: () => practice.pending(performance.now()),
-      running: () => practice.running,
-      flush: () => {
-        if (practice.running) practice.active(performance.now())
+    const stopCounting = countPractice(practice, {
+      spend, active: () => practice.active(performance.now()),
+      end: () => {
+        practice.stop(performance.now())
         spend()
       },
     })
-    const active = () => practice.active(performance.now())
-    // Straight away, because a phone may stop the page before React gets to it.
-    const hide = () => {
-      if (!document.hidden) return
-      practice.stop(performance.now())
-      spend()
-    }
-    document.addEventListener('pointerdown', active)
-    document.addEventListener('keydown', active)
-    document.addEventListener('visibilitychange', hide)
     return () => {
-      stopClock()
-      timers.forEach(clearTimeout)
+      stopBeats()
       clearInterval(listening)
       cancelAnimationFrame(frame)
-      document.removeEventListener('pointerdown', active)
-      document.removeEventListener('keydown', active)
-      document.removeEventListener('visibilitychange', hide)
-      practice.stop(performance.now())
-      spend()
-      setLive(null)
+      stopCounting()
       setBeat(null)
     }
-  }, [on, follower, steps, time, tempo, beatsPerBar])
+  }, [on, follower, steps, time, tempo, beatsPerBar, showLevel])
 
   const finished = from > last
   useEffect(() => {
@@ -206,13 +181,7 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
   useEffect(() => (on ? keepAwake(setNeedsTap) : undefined), [on])
 
   // ---- Drawing
-  const box = useRef<HTMLDivElement>(null)
-  const [{ width, height }, setSize] = useState({ width: 0, height: 0 })
-  useEffect(() => {
-    const observer = new ResizeObserver(([e]) => setSize({ width: Math.floor(e.contentRect.width), height: Math.floor(e.contentRect.height) }))
-    observer.observe(box.current!)
-    return () => observer.disconnect()
-  }, [])
+  const [box, { width, height }] = useSize()
   const hasText = data.showNames || steps.some((s) => s.label)
   const references = data.showReferences ? data.references : undefined
   const labels = useMemo(() => (references ? allReferences(clef, key, references) : []), [clef, key, references])
@@ -247,29 +216,16 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
     setIndex(0)
     place.current()
   }
-  const all = useMemo(() => steps.flatMap((s) => s.notes.map((n) => n.midi)), [steps])
   const step = steps[index]
-  const fingers = data.keysOpen && data.showFingers ? step.fingers : undefined
   const inBar = beat && placeInBar(beat.at, beatsPerBar)
   // The count-in is shown in large numbers of its own.
   const face = on && beat && inBar !== null && !beat.countIn ? { count: beat.at, inBar, accent: data.accent && inBar === 0 } : null
   const countingIn = on && (beat === null || beat.countIn)
 
   return (
-    <main className="practice scrolling">
-      <header className="bar">
-        <button className="quiet" onClick={onExit} aria-label="Lessons" title="Lessons">←</button>
-        <h1>{title}</h1>
-        <span className="end">
-          <span className="count">{Math.min(index + 1, steps.length)} / {steps.length}</span>
-          <Timer />
-        </span>
-      </header>
-      <progress value={from} max={steps.length} aria-label="Lesson progress" />
-
-      {simulated && <p className="notice">Simulator: the microphone is not used. Click the keys to play. <a href={`./${location.hash}`}>Use the microphone instead</a></p>}
-      {on && silent && <p className="notice" role="alert">{silentHelp()}</p>}
-      {on && !silent && !simulated && needsTap && <p className="notice" role="status">Tap anywhere to keep the screen on while you play.</p>}
+    <main className="practice">
+      <LessonTop title={title} onExit={onExit} done={from} count={index + 1} total={steps.length} />
+      <Notices on={on} silent={silent} needsTap={needsTap} />
 
       <div className="sheet" ref={box}>
         {width > 0 && height > 0 && (
@@ -286,14 +242,7 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
         )}
       </div>
 
-      {(data.keysOpen || simulated) && micState === 'on' && (
-        <div className="keys">
-          <Keyboard piano={pianoRange(data)} low={Math.min(...all)} high={Math.max(...all)} minOctaves={width >= 600 ? 3 : 1}
-            show={data.keysOpen ? step.notes.map((n) => n.midi) : NONE} fingers={fingers}
-            hint={fingers && step.notes.map((n, i) => `${fullName(n)}, finger ${fingers[i]}`).join('; ')}
-            onPlay={simulated ? (m) => mic.sound([m], 1.2) : undefined} />
-        </div>
-      )}
+      {micState === 'on' && <LessonKeys steps={steps} step={step} open={data.keysOpen} width={width} ring={1.2} />}
 
       {micState === 'on' ? (
         <>
@@ -309,11 +258,10 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
             <button className="tool brief" popoverTarget="scroll-tempo" aria-label={`Tempo, ${tempo} beats per minute`} title="Tempo and click">
               {face ? <MetronomeFace beat={face} /> : <b>{tempo}</b>}</button>
             <button className="tool brief" aria-pressed={data.keysOpen} aria-label="Show keys" title="Show the keys" onClick={() => update({ keysOpen: !data.keysOpen })}><KeysIcon /></button>
-            <button className="tool brief" aria-pressed={data.showReferences} aria-label="Reference notes" title="Label a few notes on the staff to count from"
-              onClick={() => update({ showReferences: !data.showReferences })}><ReferenceIcon /></button>
+            <ReferencesButton />
             <TempoPanel id="scroll-tempo" title="Tempo" max={most} onOpen={() => setPlaying(false)} />
           </div>
-          <div className="meter" title="Microphone level"><span ref={meter} /></div>
+          <Meter bar={meter} />
         </>
       ) : <MicGate state={micState} onStart={startMic} />}
     </main>

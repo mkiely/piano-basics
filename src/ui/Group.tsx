@@ -7,8 +7,9 @@ import type { Data } from '../data.ts'
 import { pianoRange } from '../piano.ts'
 import { update, useData } from '../store.ts'
 import { Card } from './Card.tsx'
+import { Choice } from './Choice.tsx'
+import { Header } from './Header.tsx'
 import { Preview } from './Preview.tsx'
-import { Timer } from './Timer.tsx'
 
 /** The lessons of one group. */
 export function Group({ group, onPick, onProgress, onExit }: { group: LessonGroup; onPick: (l: Lesson) => void; onProgress: (l: Lesson) => void; onExit: () => void }) {
@@ -24,41 +25,29 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
   const keyed = items.some((i) => i.lesson.keyed)
   return (
     <main>
-      <header className="bar">
-        <button className="quiet" onClick={onExit}>← Home</button>
-        <h1>{group.name}</h1>
-        <span className="end"><Timer /></span>
-      </header>
+      <Header title={group.name} back="Home" onExit={onExit} />
       {keyed && (
-        <label className="key-choice">Key
-          <select value={sightKey} onChange={(e) => update({ sightKey: e.target.value as Data['sightKey'] })}>
-            <option value="any">Surprise me</option>
-            {SIGHT_KEYS.map((k) => <option key={k} value={k}>{keyTitle(k)} ({signatureTitle(k)})</option>)}
-          </select>
-        </label>
+        <Choice label="Key" value={sightKey} onChange={(v) => update({ sightKey: v as Data['sightKey'] })}>
+          <option value="any">Surprise me</option>
+          {SIGHT_KEYS.map((k) => <option key={k} value={k}>{keyTitle(k)} ({signatureTitle(k)})</option>)}
+        </Choice>
       )}
       {scrolls && (
-        <label className="key-choice">Notes
-          <select value={data.scrolling ? 'scroll' : 'wait'} onChange={(e) => update({ scrolling: e.target.value === 'scroll' })}>
-            <option value="wait">Wait for me</option>
-            <option value="scroll">Scroll at a tempo</option>
-          </select>
-        </label>
+        <Choice label="Notes" value={data.scrolling ? 'scroll' : 'wait'} onChange={(v) => update({ scrolling: v === 'scroll' })}>
+          <option value="wait">Wait for me</option>
+          <option value="scroll">Scroll at a tempo</option>
+        </Choice>
       )}
       {keyed && scrolls && !data.scrolling && (
-        <label className="key-choice">Read ahead
-          <select value={data.readAhead ? 'hide' : 'off'} onChange={(e) => update({ readAhead: e.target.value === 'hide' })}>
-            <option value="off">Off</option>
-            <option value="hide">Hide the current note</option>
-          </select>
-        </label>
+        <Choice label="Read ahead" value={data.readAhead ? 'hide' : 'off'} onChange={(v) => update({ readAhead: v === 'hide' })}>
+          <option value="off">Off</option>
+          <option value="hide">Hide the current note</option>
+        </Choice>
       )}
       {scrolls && data.scrolling && (
-        <label className="key-choice">Rhythm
-          <select value={data.rhythm} onChange={(e) => update({ rhythm: e.target.value as Rhythm })}>
-            {Object.entries(RHYTHMS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </label>
+        <Choice label="Rhythm" value={data.rhythm} onChange={(v) => update({ rhythm: v as Rhythm })}>
+          {Object.entries(RHYTHMS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </Choice>
       )}
       <ul className="list">
         {items.map(({ lesson, exercise }) => {

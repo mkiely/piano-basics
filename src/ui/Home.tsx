@@ -5,6 +5,7 @@ import { rhythmKinds } from '../music/tapping.ts'
 import { topics } from '../music/topics.ts'
 import { pianoRange } from '../piano.ts'
 import { savingPaused, switchProfile, useData, useProfiles, useShouldAskName } from '../store.ts'
+import { plural } from '../words.ts'
 import { Card } from './Card.tsx'
 import { Preview } from './Preview.tsx'
 import { DiskIcon, GearIcon, PersonIcon } from './icons.tsx'
@@ -58,7 +59,7 @@ export function Home({ onPick, onPath, onRhythm, onPieces, onTheory, onSettings 
           <Card key={group.id} name={group.name} onPick={() => onPick(group)}
             preview={preview && <Preview clef={preview.clef} exercise={preview.exercise} />}>
             <span>{group.blurb}</span>
-            <span>{fitting < total ? `${fitting} of ${total} lessons fit your piano` : `${total} ${total === 1 ? 'lesson' : 'lessons'}`}</span>
+            <span>{fitting < total ? `${fitting} of ${total} lessons fit your piano` : plural(total, 'lesson')}</span>
           </Card>
         ))}
         <Card name="Rhythm" onPick={onRhythm} preview={<span className="preview letters" aria-hidden="true">1 &amp; 2 &amp;</span>}>

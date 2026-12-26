@@ -2,10 +2,11 @@ import type { ReactNode } from 'react'
 import { topics, type Topic } from '../music/topics.ts'
 import { blackGroups, keyNames, keysBetween, spokenKey } from '../music/keys.ts'
 import { LANDMARKS, LEDGER, LINES_AND_SPACES, type StaffExample } from '../music/staves.ts'
-import { alphabetFrom, fullName, isBlack, note } from '../music/theory.ts'
+import { alphabetFrom, fullName, isBlack, midiOf } from '../music/theory.ts'
 import { COUNTING, DOTS, TIMES, VALUES } from '../music/rhythm.ts'
 import { Card } from './Card.tsx'
 import { CircleOfFifths } from './CircleOfFifths.tsx'
+import { Header } from './Header.tsx'
 import { KeyDiagram } from './KeyDiagram.tsx'
 import { BarExample, Symbol } from './Rhythm.tsx'
 import { NoteKeys } from './KeyPictures.tsx'
@@ -13,17 +14,12 @@ import { NamedNotes } from './Music.tsx'
 import { Chords, HalfSteps, Intervals, MinorKeys, RomanNumerals } from './TheoryHarmony.tsx'
 import { KeySignatures, Scales } from './TheoryKeys.tsx'
 import { Fingerings, Posture, Review, StaffPaper, Symbols } from './TheoryPlaying.tsx'
-import { Timer } from './Timer.tsx'
 
 /** The list of theory pages. */
 export function Theory({ onPick, onExit }: { onPick: (t: Topic) => void; onExit: () => void }) {
   return (
     <main>
-      <header className="bar">
-        <button className="quiet" onClick={onExit}>← Home</button>
-        <h1>Theory</h1>
-        <span className="end"><Timer /></span>
-      </header>
+      <Header title="Theory" back="Home" onExit={onExit} />
       <ul className="list">
         {topics.map((t) => <Card key={t.id} name={t.name} onPick={() => onPick(t)}><span>{t.blurb}</span></Card>)}
       </ul>
@@ -34,11 +30,7 @@ export function Theory({ onPick, onExit }: { onPick: (t: Topic) => void; onExit:
 export function TheoryPage({ topic, onExit }: { topic: Topic; onExit: () => void }) {
   return (
     <main className="theory">
-      <header className="bar">
-        <button className="quiet" onClick={onExit}>← Theory</button>
-        <h1>{topic.name}</h1>
-        <span className="end"><button onClick={() => print()}>Print</button><Timer /></span>
-      </header>
+      <Header title={topic.name} back="Theory" onExit={onExit}><button onClick={() => print()}>Print</button></Header>
       {CONTENT[topic.id]()}
     </main>
   )
@@ -82,9 +74,9 @@ const Alphabet = () => (
   </>
 )
 
-const MIDDLE_C = note('C4').midi
-const OCTAVE = { from: MIDDLE_C, to: note('B4').midi }
-const THREE_OCTAVES = { from: note('C3').midi, to: note('B5').midi }
+const MIDDLE_C = midiOf('C4')
+const OCTAVE = { from: MIDDLE_C, to: midiOf('B4') }
+const THREE_OCTAVES = { from: midiOf('C3'), to: midiOf('B5') }
 const groups = ({ from, to }: typeof OCTAVE, text: (size: number) => string) =>
   blackGroups(from, to).map((g) => ({ ...g, text: text((g.to - g.from) / 2 + 1) }))
 

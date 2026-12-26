@@ -5,7 +5,8 @@ import { pianoRange } from '../piano.ts'
 import { describeRepeat, describeTrends, median, MOST_RUNS, percent, repeated, seconds, TREND_RUNS, unitOf, type Run } from '../progress.ts'
 import { useData } from '../store.ts'
 import { Chart } from './Chart.tsx'
-import { Timer } from './Timer.tsx'
+import { Choice } from './Choice.tsx'
+import { Header } from './Header.tsx'
 
 /** A lesson's runs over time, and the mistakes that keep happening in it. */
 export function Progress({ lesson, onPlay, onRepeats, onExit }: { lesson: Lesson; onPlay: () => void; onRepeats: () => void; onExit: () => void }) {
@@ -24,18 +25,12 @@ export function Progress({ lesson, onPlay, onRepeats, onExit }: { lesson: Lesson
   const older = every.length < MOST_RUNS ? (score?.runs ?? 0) - every.length : 0
   return (
     <main className="progress">
-      <header className="bar">
-        <button className="quiet" onClick={onExit}>← Lessons</button>
-        <h1>{lesson.name}</h1>
-        <span className="end"><Timer /></span>
-      </header>
+      <Header title={lesson.name} back="Lessons" onExit={onExit} />
       {keys.length > 1 && (
-        <label className="key-choice">Key
-          <select value={key} onChange={(e) => setKey(e.target.value as KeyName | 'all')}>
-            <option value="all">All keys</option>
-            {keys.map((k) => <option key={k} value={k}>{keyTitle(k)}</option>)}
-          </select>
-        </label>
+        <Choice label="Key" value={key} onChange={(v) => setKey(v as KeyName | 'all')}>
+          <option value="all">All keys</option>
+          {keys.map((k) => <option key={k} value={k}>{keyTitle(k)}</option>)}
+        </Choice>
       )}
       {keys.length === 1 && <p>{keyTitle(keys[0])}</p>}
       {runs.length > 0 ? <Figures key={key} runs={runs} best={best} unit={unit} /> : <p>No finished runs to chart yet. Each time you finish this lesson{lesson.away ? '' : ' with the keys hidden'}, it adds a point here.</p>}

@@ -47,7 +47,7 @@ export function render(strikes: Strike[], seconds: number, room: Room = {}): Flo
   return out
 }
 
-export interface Result { step: number; acceptedAt: number[]; wrong: { step: number; midi: number; at: number }[] }
+interface Result { step: number; acceptedAt: number[]; wrong: { step: number; midi: number; at: number }[] }
 
 /** Feed audio through the detector the way a lesson does, moving on after each correct step. */
 export function play(steps: number[][], audio: Float32Array, options?: DetectorOptions, held: (i: number) => number[] = () => [],

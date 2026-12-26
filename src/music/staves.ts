@@ -1,6 +1,6 @@
 /** The notes drawn on the theory page about the staff. */
-import { allReferences, CHOICES, USUAL, type StaffName } from './references.ts'
-import { note, type Note } from './theory.ts'
+import { allReferences, CHOICES, USUAL } from './references.ts'
+import { note, type Note, type StaffName } from './theory.ts'
 
 export interface StaffExample { staff: StaffName; caption: string; notes: Note[] }
 

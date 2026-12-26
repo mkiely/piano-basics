@@ -1,12 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { Beam, Renderer, Stave, StaveNote, StaveTie, TickContext, type RenderContext } from 'vexflow/bravura'
 import type { Clef, Step } from '../music/lessons.ts'
 import type { Timing } from '../music/pace.ts'
 import { lengthFor, score, type Written } from '../music/score.ts'
 import { signature, type KeyName } from '../music/signatures.ts'
 import { fullName, position } from '../music/theory.ts'
-import { musicFonts, placeNote } from './Staff.tsx'
+import { centredText, placeNote } from './Staff.tsx'
 import { GRAND_STEP, type StaffLayout } from './staff-layout.ts'
+import { useMusicFonts } from './useMusicFonts.ts'
 
 /** Room before the first note for its accidental, in staff units. */
 export const BEFORE = 40
@@ -34,8 +35,7 @@ interface Props {
 /** All the notes of a lesson and bar lines in one long line, without the staff. Drawn once and then only moved, since drawing is slow. */
 export function ScrollNotes({ strip, clef, music, steps, marks, names, layout, scale, time, perBeat, before }: Props) {
   const host = useRef<HTMLDivElement>(null)
-  const [fonts, setFonts] = useState(false)
-  useEffect(() => { void musicFonts.then(() => setFonts(true)) }, [])
+  const fonts = useMusicFonts()
 
   const { top, height } = layout
   const width = BEFORE * 2 + perBeat * time.total
@@ -107,13 +107,7 @@ export function ScrollNotes({ strip, clef, music, steps, marks, names, layout, s
         tied.set(w.staff, vex)
       }
       const text = names ? step.notes.map(fullName).join(' ') : step.label
-      if (text) {
-        ctx.save()
-        ctx.setFont('system-ui, sans-serif', names && step.notes.length > 2 ? 9 : 12, 'bold')
-        ctx.setFillStyle(INK)
-        ctx.fillText(text, x - ctx.measureText(text).width / 2, 13)
-        ctx.restore()
-      }
+      if (text) centredText(ctx, text, x, 13, names && step.notes.length > 2 ? 9 : 12, INK)
       ctx.closeGroup()
     })
 

@@ -1,9 +1,8 @@
 import type { Clef, Step } from './lessons.ts'
 import type { Repeat, Streaks } from '../progress.ts'
 import { signature, type KeyName } from './signatures.ts'
-import { fullName, note, position, type Note } from './theory.ts'
+import { fullName, note, position, whiteKeys, type Note, type StaffName } from './theory.ts'
 
-export type StaffName = 'treble' | 'bass'
 export const STAVES = ['treble', 'bass'] as const
 
 /** Natural notes such as "C4", lowest first, for each staff. The key signature adds the sharp or flat. */
@@ -25,11 +24,7 @@ const REACH = 3
 
 const at = (name: string) => position(note(name))
 /** The notes that can be labelled, from the lowest that lessons ask for to the highest. */
-export const CHOICES: References = { treble: naturals('B3', 'C6'), bass: naturals('C2', 'D4') }
-function naturals(from: string, to: string) {
-  const start = at(from)
-  return Array.from({ length: at(to) - start + 1 }, (_, i) => 'CDEFGAB'[(start + i) % 7] + Math.floor((start + i) / 7))
-}
+export const CHOICES: References = { treble: whiteKeys('B3', 'C6').map(fullName), bass: whiteKeys('C2', 'D4').map(fullName) }
 
 export const isReferences = (v: unknown): v is References =>
   typeof v === 'object' && v !== null && STAVES.every((staff) => {
@@ -78,7 +73,7 @@ export function givenAway({ notes, hold }: Step, labels: Note[]): boolean {
   return reading.length > 0 && reading.every((n) => labels.some((l) => position(l) === position(n)))
 }
 
-export interface Suggestion {
+interface Suggestion {
   /** The note that keeps being missed. */
   missed: string
   /** The label to count to it from. */
@@ -123,7 +118,7 @@ const ENOUGH = 3
 /** The runs in a row that takes. */
 const STEADY = 3
 
-export interface Removal {
+interface Removal {
   label: string
   /** Null for middle C between both staves. */
   staff: StaffName | null

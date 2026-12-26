@@ -1,7 +1,7 @@
 /** Reads MusicXML, the format notation programs exchange. Takes a parsed document, so it needs no browser APIs. */
 import type { Finding, Piece, PieceNote, PieceStep } from './piece.ts'
 import type { KeyName } from './signatures.ts'
-import { circleOfFifths, fromMidi, note, pitchName, type Note } from './theory.ts'
+import { circleOfFifths, fromMidi, note, pitchName, type Note, type StaffName } from './theory.ts'
 
 /** The little of a DOM element that is used here. */
 export interface Xml {
@@ -60,7 +60,7 @@ const QUARTER = 10_080
 function readPart(title: string, measures: Xml[]): Piece | null {
   const struck: Struck[] = []
   const keys: Piece['keys'] = []
-  const clefs: { at: number; staff: string; clef: 'treble' | 'bass' | null }[] = []
+  const clefs: { at: number; staff: string; clef: StaffName | null }[] = []
   const found: Partial<Record<Finding, number>> = {}
   const see = (what: Finding, times = 1) => { found[what] = (found[what] ?? 0) + times }
   /** The note each pitch was last struck as, to add ties to. */

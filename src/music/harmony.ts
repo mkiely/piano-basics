@@ -2,24 +2,23 @@
 import { keyTitle, notesIn, signature, tonicLetter, type KeyName } from './signatures.ts'
 import { chord, note, pitchName, position, transpose, type Note, type Quality } from './theory.ts'
 
-/** The order in which a signature adds its letters. */
-export const ORDER = { sharps: 'FCGDAEB', flats: 'BEADGCF' }
 /** Major keys by their number of sharps and flats, up to the seven that beginners meet first on each side. */
 export const SHARP_KEYS: KeyName[] = ['G', 'D', 'A', 'E', 'B', 'F#', 'C#']
 export const FLAT_KEYS: KeyName[] = ['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Cb']
 
+/** Up from C4. */
 export const INTERVALS = ['Minor 2nd', 'Major 2nd', 'Minor 3rd', 'Major 3rd', 'Perfect 4th', 'Tritone', 'Perfect 5th', 'Minor 6th', 'Major 6th', 'Minor 7th', 'Major 7th', 'Octave']
   .map((name, i) => {
     const halfSteps = i + 1
     // Letters to count up, so that each is spelled as its number says. A tritone from C is written as F sharp here.
     const letters = [1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7][i]
-    return { name, halfSteps, from: note('C4'), to: transpose(note('C4'), letters, halfSteps) }
+    return { name, halfSteps, to: transpose(note('C4'), letters, halfSteps) }
   })
 
 /** How far apart two notes are written, counting both ends. */
 export const size = (a: Note, b: Note) => Math.abs(position(a) - position(b)) + 1
 
-export interface Numbered { numeral: string; root: Note; quality: Quality; notes: Note[]; label: string }
+interface Numbered { numeral: string; root: Note; quality: Quality; notes: Note[]; label: string }
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']
 /** The seven triads that use only the notes of a key. In minor, V is major, because of the raised seventh. */
 export function chordsIn(key: KeyName): Numbered[] {

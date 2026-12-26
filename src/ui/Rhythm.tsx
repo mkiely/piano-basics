@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Beam, Dot, Formatter, Fraction, Renderer, Stave, StaveNote, Voice, type RenderContext } from 'vexflow/bravura'
 import type { Bar, Length } from '../music/rhythm.ts'
-import { musicFonts } from './Staff.tsx'
+import { useMusicFonts } from './useMusicFonts.ts'
 
 export const makeNote = (length: Length, ink = 'var(--ink)') => {
   // A whole rest hangs from the second line down; everything else is centred on the middle line.
@@ -14,8 +14,7 @@ export const makeNote = (length: Length, ink = 'var(--ink)') => {
 /** Drawn at a fixed size, then scaled by CSS, so it prints the same whatever the screen. */
 function Drawing({ width, height, label, className, draw }: { width: number; height: number; label?: string; className: string; draw: (ctx: RenderContext) => void }) {
   const host = useRef<HTMLSpanElement>(null)
-  const [fonts, setFonts] = useState(false)
-  useEffect(() => { void musicFonts.then(() => setFonts(true)) }, [])
+  const fonts = useMusicFonts()
   const latest = useRef(draw)
   latest.current = draw
   useLayoutEffect(() => {

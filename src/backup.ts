@@ -1,3 +1,4 @@
+import { dayOf } from './practice-time.ts'
 import { isRecord, readData, readProfile, split, VERSION, type Device, type Profile } from './data.ts'
 
 const FORMAT = 'piano-basics-backup'
@@ -14,9 +15,7 @@ export function buildBackup({ device, profiles }: Everything, now = new Date()):
     format: FORMAT, formatVersion: FORMAT_VERSION, savedAt: now.toISOString(),
     device: { version: VERSION, ...device }, profiles: profiles.map(({ name, created, data }) => ({ version: VERSION, name, created, ...data })),
   }
-  const pad = (n: number) => String(n).padStart(2, '0')
-  const name = `piano-basics-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`
-  return new File([JSON.stringify(envelope, null, 2)], name, { type: 'application/json' })
+  return new File([JSON.stringify(envelope, null, 2)], `piano-basics-${dayOf(now)}.json`, { type: 'application/json' })
 }
 
 /** A profile in a file. Files from before profiles existed don't say whose they are. */

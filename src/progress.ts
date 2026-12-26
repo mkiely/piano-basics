@@ -1,6 +1,8 @@
 /** What a run says about the player: speed, mistakes, and how both change over time. No browser APIs here. */
-import type { Clef, Context, Exercise, Lesson, Step } from './music/lessons.ts'
+import { pick } from './music/chance.ts'
+import { fits, same, type Clef, type Context, type Exercise, type Lesson, type Step } from './music/lessons.ts'
 import { dayOf, type Days } from './practice-time.ts'
+import { plural } from './words.ts'
 import { SIGHT_KEYS, signature, type KeyName } from './music/signatures.ts'
 import { fullName, isBlack, note, pitchName, position, type Note } from './music/theory.ts'
 
@@ -61,7 +63,7 @@ export function howFar(expected: Note, played: Note): string {
   if (steps === 0 && expected.alter !== 0 && played.alter === 0) return `missed the ${expected.alter > 0 ? 'sharp' : 'flat'}`
   // The spelling of a wrong black key is a guess, so go by the keys.
   if (steps === 0 || (Math.abs(semitones) === 1 && isBlack(played.midi))) return `a half step too ${way}`
-  return `${steps} ${steps === 1 ? 'step' : 'steps'} too ${way}`
+  return `${plural(steps, 'step')} too ${way}`
 }
 
 /** A chord's name, or the names of one or two notes. */
@@ -85,8 +87,9 @@ export function slowest(outcomes: Outcome[], most = 3): { from: Step; to: Step; 
 }
 export const typicalTime = (outcomes: Outcome[]) => median(outcomes.flatMap((o) => o.ms ?? []))
 
+export interface Missed { name: string; detail: string }
 /** Every note or chord missed in a run, with what happened instead. `named` is for answers on buttons, which have no octave. */
-export function missed(outcomes: Outcome[], named = false): { name: string; detail: string }[] {
+export function missed(outcomes: Outcome[], named = false): Missed[] {
   const byName = new Map<string, Set<string>>()
   for (const o of outcomes.filter((o) => !o.clean)) {
     const name = stepName(o.step)
@@ -130,8 +133,8 @@ export const percent = (run: Run) => Math.round((100 * run.clean) / run.steps)
 
 /** Runs needed before saying anything about a trend: three to compare at each end. */
 export const TREND_RUNS = 6
-export type Direction = 'better' | 'same' | 'worse'
-export interface Trend { direction: Direction; from: number; to: number }
+type Direction = 'better' | 'same' | 'worse'
+interface Trend { direction: Direction; from: number; to: number }
 /** Compare the first few runs with the latest few, so one good or bad day doesn't decide it. */
 function trend(values: number[], judge: (from: number, to: number) => Direction): Trend | null {
   if (values.length < TREND_RUNS) return null
@@ -195,7 +198,7 @@ export function dayReport({ days, history, lessons }: { days: Days; history: Rec
 // ---- Mistakes that keep happening
 
 /** One note or chord that has been missed, as saved. Forgotten after enough right answers. */
-export interface Mistake {
+interface Mistake {
   /** Chords only. */
   label?: string
   missed: number
@@ -306,12 +309,10 @@ export const onItsOwn = ({ notes, label, fingers, staves, unchecked }: Step): St
 
 /** An exercise on the repeated mistakes, with one or two other notes between them so that each has to be read. Null if none fit the piano. */
 export function practiseRepeats(lesson: Lesson, mistakes: Mistakes, ctx: Context): Exercise | null {
-  const fits = (s: Step) => s.notes.every((n) => n.midi >= ctx.range.low && n.midi <= ctx.range.high)
-  const items = repeated(mistakes, lesson.id).filter((r) => fits(r.step)).slice(0, 6)
+  const items = repeated(mistakes, lesson.id).filter((r) => fits(ctx, r.step.notes)).slice(0, 6)
   const normal = lesson.generate({ ...ctx, key: keyFor(lesson, items, ctx) })
   if (!items.length || !normal) return null
   const others = normal.steps.map(onItsOwn)
-  const same = (a: Step | undefined, b: Step) => !!a && a.notes.map((n) => n.midi).join() === b.notes.map((n) => n.midi).join()
   // Saved mistakes don't include fingers. The lesson gives them again if it happens to ask for the same thing.
   const fingersFor = (s: Step) => others.find((o) => same(o, s))?.fingers
   const steps: Step[] = []
@@ -322,7 +323,7 @@ export function practiseRepeats(lesson: Lesson, mistakes: Mistakes, ctx: Context
     for (let gap = 1 + Math.floor(ctx.random() * 2); gap > 0; gap--) {
       const choices = others.filter((c) => !same(steps.at(-1), c) && !same(step, c))
       const confused: Step | undefined = near && ctx.random() < 0.4 ? { notes: [instead], fingers: fingersFor({ notes: [instead] }) } : undefined
-      const between = confused && fits(confused) && !same(steps.at(-1), confused) ? confused : choices[Math.floor(ctx.random() * choices.length)]
+      const between = confused && fits(ctx, confused.notes) && !same(steps.at(-1), confused) ? confused : pick(ctx.random, choices)
       if (between) steps.push(between)
     }
     if (!same(steps.at(-1), step)) steps.push({ ...step, fingers: fingersFor(step) })

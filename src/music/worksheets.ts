@@ -2,15 +2,16 @@
  * Worksheets to print, with their answers. Made from theory rules and a sheet number, so the same number always gives the same questions.
  * No browser APIs here.
  */
-import { chordFingers, scaleFingers } from './fingering.ts'
-import { chordsIn, FLAT_KEYS, ORDER, relative, SHARP_KEYS, shortKey, size, spell } from './harmony.ts'
+import { pick } from './chance.ts'
+import { chordFingers, fiveFinger, scaleFingers } from './fingering.ts'
+import { chordsIn, FLAT_KEYS, relative, SHARP_KEYS, shortKey, size, spell } from './harmony.ts'
 import { keyNames } from './keys.ts'
 import type { Clef, Step } from './lessons.ts'
 import { fraction, VALUES, type Length } from './rhythm.ts'
-import { keyTitle, signature, signatureTitle, usesFlats, type KeyName } from './signatures.ts'
+import { keyTitle, signature, signatureTitle, signs, type KeyName } from './signatures.ts'
 import { LANDMARKS } from './staves.ts'
 import { LOUDNESS, SIGNS, SPEED } from './terms.ts'
-import { alphabetFrom, chord, fullName, isBlack, note, ORDINAL, pitchName, position, scale, transpose, type Note, type Quality } from './theory.ts'
+import { alphabetFrom, chord, fullName, isBlack, note, ORDINAL, pitchName, scale, transpose, whiteKeys, type Note, type Quality } from './theory.ts'
 
 export interface Question {
   /** In words. Drawings may need none. */
@@ -37,7 +38,6 @@ function seeded(seed: number): Random {
   for (let i = 0; i < 5; i++) next()
   return next
 }
-const pick = <T,>(random: Random, items: readonly T[]) => items[Math.floor(random() * items.length)]
 /** So many different questions. Asking the same thing twice would be a waste of paper. */
 function several(count: number, make: () => Question): Question[] {
   const all = new Map<string, Question>()
@@ -51,10 +51,6 @@ function several(count: number, make: () => Question): Question[] {
 const on = (clef: Clef, notes: Note[], key: KeyName = 'C') => ({ clef, key, steps: [{ notes }] })
 const EMPTY = (key: KeyName, clef: Clef) => ({ clef, key, steps: [{ notes: [] }] })
 /** Natural notes on one staff. */
-const naturals = (from: string, to: string) => {
-  const [low, high] = [position(note(from)), position(note(to))]
-  return Array.from({ length: high - low + 1 }, (_, i) => note(`${'CDEFGAB'[(low + i) % 7]}${Math.floor((low + i) / 7)}`))
-}
 const nameNotes = (random: Random, count: number, treble: Note[], bass: Note[], how = 'Write the letter under each note.'): Section => ({
   title: 'Name the notes', how,
   questions: several(count, () => {
@@ -63,8 +59,8 @@ const nameNotes = (random: Random, count: number, treble: Note[], bass: Note[], 
     return { music: on(clef, [n]), answer: pitchName(n) }
   }),
 })
-const TREBLE = naturals('E4', 'F5')
-const BASS = naturals('G2', 'A3')
+const TREBLE = whiteKeys('E4', 'F5')
+const BASS = whiteKeys('G2', 'A3')
 const EASY_KEYS: KeyName[] = ['G', 'D', 'A', 'E', 'F', 'Bb', 'Eb', 'Ab']
 const FINGERED = ['C', 'G', 'D', 'A', 'E', 'F'] as const
 const triad = (random: Random, roots: string[]) => {
@@ -87,16 +83,16 @@ const MAKERS: Record<number, (random: Random) => Section[]> = {
     {
       title: 'Name the keys', how: 'Write the letter of the key with a dot.',
       questions: several(4, () => {
-        const midi = pick(random, naturals('C4', 'B4')).midi
+        const midi = pick(random, whiteKeys('C4', 'B4')).midi
         return { marked: midi, answer: keyNames(midi)[0] }
       }),
     },
-    nameNotes(random, 6, naturals('C4', 'G4'), naturals('C3', 'G3')),
+    nameNotes(random, 6, whiteKeys('C4', 'G4'), whiteKeys('C3', 'G3')),
     {
       title: 'Finger numbers', how: 'The hand rests on five white keys, from C up to G. Write the finger.',
       questions: several(4, () => {
         const [hand, place] = [pick(random, ['Right', 'Left']), Math.floor(random() * 5)]
-        return { ask: `${hand} hand plays ${'CDEFG'[place]}`, answer: String(hand === 'Right' ? place + 1 : 5 - place) }
+        return { ask: `${hand} hand plays ${'CDEFG'[place]}`, answer: String(fiveFinger(place, hand === 'Right' ? 'right' : 'left')) }
       }),
     },
   ],
@@ -173,7 +169,7 @@ const MAKERS: Record<number, (random: Random) => Section[]> = {
       title: 'Half or whole step', how: 'Look at a keyboard if you need to. Write half or whole.',
       questions: several(6, () => {
         for (;;) {
-          const from = pick(random, naturals('C4', 'B4'))
+          const from = pick(random, whiteKeys('C4', 'B4'))
           const start = transpose(from, 0, pick(random, [-1, 0, 0, 1]))
           const by = pick(random, [1, 2])
           const to = transpose(start, 1, by)
@@ -336,14 +332,12 @@ const MAKERS: Record<number, (random: Random) => Section[]> = {
           return { ask: `${label}, the V7 of ${shortKey(key)}`, answer: spell(notes) }
         }),
       },
-      nameNotes(random, 12, [...naturals('B3', 'D4'), ...naturals('G5', 'C6')], [...naturals('C2', 'F2'), ...naturals('B3', 'D4')], 'These need ledger lines, or sit just outside the staff. Write the letter under each note.'),
+      nameNotes(random, 12, [...whiteKeys('B3', 'D4'), ...whiteKeys('G5', 'C6')], [...whiteKeys('C2', 'F2'), ...whiteKeys('B3', 'D4')], 'These need ledger lines, or sit just outside the staff. Write the letter under each note.'),
       {
         title: 'Look back', how: 'Write the sharps or flats of each major key, in the order they are written.',
         questions: several(4, () => {
           const key = pick(random, EASY_KEYS)
-          const count = Object.keys(signature[key]).length
-          const flats = usesFlats(key)
-          return { ask: keyTitle(key), answer: [...ORDER[flats ? 'flats' : 'sharps']].slice(0, count).map((l) => l + (flats ? '♭' : '♯')).join(' ') }
+          return { ask: keyTitle(key), answer: signs(key).join(' ') }
         }),
       },
     ]

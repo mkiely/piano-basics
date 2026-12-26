@@ -5,26 +5,21 @@ import { keyTitle } from '../music/signatures.ts'
 import { openMusic } from '../open-music.ts'
 import { pianoRange, type Range } from '../piano.ts'
 import { addPiece, deletePiece, getPiece, listPieces, type SavedPiece } from '../pieces.ts'
-import { missed, onItsOwn, seconds, typicalTime, unitOf, type Outcome } from '../progress.ts'
+import { missed, onItsOwn, type Outcome } from '../progress.ts'
 import { keepStorage, useData } from '../store.ts'
+import { plural } from '../words.ts'
 import { Card } from './Card.tsx'
+import { Choice } from './Choice.tsx'
+import { Header } from './Header.tsx'
 import { Practice } from './Practice.tsx'
 import { Preview } from './Preview.tsx'
-import { Timer } from './Timer.tsx'
+import { Score, TimeUp, ToReview } from './ResultParts.tsx'
 
 const UNAVAILABLE = "This browser won't keep music, perhaps because the window is private."
 const usePianoRange = (): Range => {
   const { low, high } = pianoRange(useData())
   return useMemo(() => ({ low, high }), [low, high])
 }
-const Header = ({ title, back, onExit }: { title: string; back: string; onExit: () => void }) => (
-  <header className="bar">
-    <button className="quiet" onClick={onExit}>← {back}</button>
-    <h1 className="cut">{title}</h1>
-    <span className="end"><Timer /></span>
-  </header>
-)
-
 export function Pieces({ onPick, onExit }: { onPick: (id: string) => void; onExit: () => void }) {
   const range = usePianoRange()
   const [pieces, setPieces] = useState<SavedPiece[] | null>(null)
@@ -61,7 +56,7 @@ export function Pieces({ onPick, onExit }: { onPick: (id: string) => void; onExi
   }
   return (
     <main>
-      <Header title="Your music" back="Home" onExit={onExit} />
+      <Header cut title="Your music" back="Home" onExit={onExit} />
       <p className="lead">Open a MusicXML file and practise it like a lesson. Most notation programs can export one, ending in .musicxml, .mxl or .xml. It stays on this device.</p>
       <div className="actions start">
         <button className="primary" onClick={() => picker.current!.click()} disabled={busy}>{busy ? 'Opening…' : 'Open a file'}</button>
@@ -89,7 +84,7 @@ function PieceCard({ piece, range, onPick }: { piece: SavedPiece; range: Range; 
   const music = useMemo(() => prepare(piece, range).music, [piece, range])
   return (
     <Card name={piece.title} onPick={onPick} preview={music && <Preview clef={music.clef} exercise={music.exercise} />}>
-      <span>{piece.part ? `${piece.part}, ` : ''}{piece.bars} {piece.bars === 1 ? 'bar' : 'bars'}, {keyTitle(piece.keys[0].key)}</span>
+      <span>{piece.part ? `${piece.part}, ` : ''}{plural(piece.bars, 'bar')}, {keyTitle(piece.keys[0].key)}</span>
     </Card>
   )
 }
@@ -103,7 +98,7 @@ function Loaded({ id, onExit, children }: { id: string; onExit: () => void; chil
     return () => { here = false }
   }, [id])
   if (piece) return children(piece)
-  return <main><Header title="Your music" back="Your music" onExit={onExit} />{piece === undefined && <p className="notice">This music isn't on this device any more.</p>}</main>
+  return <main><Header cut title="Your music" back="Your music" onExit={onExit} />{piece === undefined && <p className="notice">This music isn't on this device any more.</p>}</main>
 }
 
 const LENGTHS = [4, 8, 16]
@@ -130,20 +125,16 @@ function Choose({ piece, onPlay, onExit }: { piece: SavedPiece; onPlay: (from: n
   }
   return (
     <main className="piece">
-      <Header title={piece.title} back="Your music" onExit={onExit} />
+      <Header cut title={piece.title} back="Your music" onExit={onExit} />
       {piece.part && <p className="lead">{piece.part}</p>}
       <div className="bars-choice">
-        <label className="key-choice">Start at bar
-          <select value={from} onChange={(e) => setFrom(Number(e.target.value))}>
-            {Array.from({ length: piece.bars }, (_, i) => <option key={i} value={i}>{i + piece.firstBar}</option>)}
-          </select>
-        </label>
-        <label className="key-choice">Play
-          <select value={length} onChange={(e) => setLength(Number(e.target.value))}>
-            {LENGTHS.filter((n) => n < piece.bars).map((n) => <option key={n} value={n}>{n} bars</option>)}
-            <option value={piece.bars}>To the end</option>
-          </select>
-        </label>
+        <Choice label="Start at bar" value={from} onChange={(v) => setFrom(Number(v))}>
+          {Array.from({ length: piece.bars }, (_, i) => <option key={i} value={i}>{i + piece.firstBar}</option>)}
+        </Choice>
+        <Choice label="Play" value={length} onChange={(v) => setLength(Number(v))}>
+          {LENGTHS.filter((n) => n < piece.bars).map((n) => <option key={n} value={n}>{n} bars</option>)}
+          <option value={piece.bars}>To the end</option>
+        </Choice>
       </div>
       <div className="actions start">
         <button className="primary" onClick={() => onPlay(from, to)} disabled={!music}>Play {barsTitle(piece, from, to)}</button>
@@ -172,7 +163,7 @@ function Play({ piece, from, to, onTime, takeTimeUp, onExit }: PlayProps & { pie
   const [run, setRun] = useState(() => ({ id: 0, exercise: music?.exercise }))
   const [done, setDone] = useState<{ results: Outcome[]; timeUp: number | null } | null>(null)
   const title = `${piece.title}, ${barsTitle(piece, from, Math.min(to, piece.bars - 1))}`
-  if (!music || !run.exercise) return <main><Header title={piece.title} back="Back" onExit={onExit} /><p className="notice">There is nothing to play in these bars.</p></main>
+  if (!music || !run.exercise) return <main><Header cut title={piece.title} back="Back" onExit={onExit} /><p className="notice">There is nothing to play in these bars.</p></main>
   const begin = (exercise = music.exercise) => {
     setDone(null)
     setRun(({ id }) => ({ id: id + 1, exercise }))
@@ -180,20 +171,13 @@ function Play({ piece, from, to, onTime, takeTimeUp, onExit }: PlayProps & { pie
   if (!done) return <Practice key={run.id} title={title} clef={music.clef} exercise={run.exercise} onTime={onTime} onExit={onExit} onDone={(results) => setDone({ results, timeUp: takeTimeUp() })} />
   const { results, timeUp } = done
   const misses = missed(results)
-  const time = typicalTime(results)
   return (
     <main className="results">
-      <header className="bar"><span /><h1 className="cut">{title}</h1><span className="end"><Timer /></span></header>
-      {timeUp !== null && <p className="time-up" role="status">Your {timeUp} minutes of practice are done. <a href="#/time">See what you did today</a></p>}
-      <p className="big">{results.filter((r) => r.clean).length} <small>of {results.length} right first time</small></p>
-      {time !== null && <p className="pace"><strong>{seconds(time)}</strong> typical time to the next {unitOf(results.map((r) => r.step))}</p>}
+      <Header cut title={title} />
+      <TimeUp minutes={timeUp} />
+      <Score results={results} />
       <p className="note">Your own music doesn't count towards your scores or progress charts yet.</p>
-      {misses.length > 0 && (
-        <section>
-          <h2>To review</h2>
-          <ul className="missed">{misses.map((m) => <li key={m.name}><strong>{m.name}</strong> {m.detail}</li>)}</ul>
-        </section>
-      )}
+      <ToReview misses={misses} />
       <div className="actions">
         {misses.length > 0 && <button className="primary" onClick={() => begin({ key: music.exercise.key, steps: results.filter((r) => !r.clean).map((r) => onItsOwn(r.step)) })}>Practise these misses</button>}
         <button className={misses.length ? undefined : 'primary'} onClick={() => begin()}>Play again</button>
