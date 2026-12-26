@@ -3,6 +3,9 @@ import { keyShapes, type Span } from '../music/keys.ts'
 /** A bracket over or under some keys, with a few words. */
 export interface Bracket extends Span { text: string }
 
+/** An arrow over the keys from one to another, up or down, with a few words such as the size of the step. */
+export interface Hop extends Span { text: string; wrong?: boolean }
+
 interface Props {
   /** The first and last keys, as MIDI numbers. Both must be white. */
   from: number
@@ -11,6 +14,10 @@ interface Props {
   label?: (midi: number) => string[]
   above?: Bracket[]
   below?: Bracket[]
+  /** Use these or `above`, not both. */
+  hops?: Hop[]
+  /** Keys to colour in. */
+  lit?: number[]
   /** Says in words what the drawing shows. */
   description: string
 }
@@ -18,13 +25,14 @@ interface Props {
 // Drawing units. A phone shows about one pixel for each.
 const WIDTH = 360
 const BRACKET = 28
+const HOP = 38
 
 /** A keyboard for reading and printing, with a label on any key. `Keyboard.tsx` is the one used in lessons. */
-export function KeyDiagram({ from, to, label = () => [], above = [], below = [], description }: Props) {
+export function KeyDiagram({ from, to, label = () => [], above = [], below = [], hops = [], lit = [], description }: Props) {
   const shapes = keyShapes(from, to)
   const unit = WIDTH / shapes.at(-1)!.to
   const height = 60 + unit * 1.8
-  const [top, bottom] = [above.length ? BRACKET : 1, below.length ? BRACKET : 1]
+  const [top, bottom] = [hops.length ? HOP : above.length ? BRACKET : 1, below.length ? BRACKET : 1]
   const edges = (span: Span) => ({
     left: shapes.find((k) => k.midi === span.from)!.from * unit,
     right: shapes.find((k) => k.midi === span.to)!.to * unit,
@@ -35,7 +43,7 @@ export function KeyDiagram({ from, to, label = () => [], above = [], below = [],
     const size = Math.min(black ? 14 : 18, (width * 0.85) / Math.max(1, ...drawn.flatMap((k) => k.lines.map((l) => l.length))))
     const tall = black ? height * 0.6 : height
     return drawn.map(({ midi, from: left, lines }) => (
-      <g key={midi} className={black ? 'black' : 'white'}>
+      <g key={midi} className={`${black ? 'black' : 'white'}${lit.includes(midi) ? ' lit' : ''}`}>
         <rect x={left * unit} width={width} height={tall} rx={Math.min(4, unit / 8)} />
         {lines.map((line, i) => (
           <text key={i} x={left * unit + width / 2} y={tall - 8 - (lines.length - 1 - i) * size * 1.3} fontSize={size}>{line}</text>
@@ -53,11 +61,26 @@ export function KeyDiagram({ from, to, label = () => [], above = [], below = [],
       </g>
     )
   })
+  const middle = (midi: number) => {
+    const { left, right } = edges({ from: midi, to: midi })
+    return (left + right) / 2
+  }
   return (
     <svg className="key-diagram" viewBox={`-1 ${-top} ${WIDTH + 2} ${top + height + bottom}`} role="img" aria-label={description}>
       {keys(false)}
       {keys(true)}
       {brackets(above, 0, -1)}
+      {hops.map((h) => {
+        // The gap leaves room for the next arrow to start from the same key.
+        const gap = h.to > h.from ? 3 : -3
+        const [start, end] = [middle(h.from) + gap, middle(h.to) - gap]
+        return (
+          <g key={h.from} className={h.wrong ? 'wrong' : undefined}>
+            <path d={`M${start} -3C${start} -24 ${end} -24 ${end} -3m-3.5 -5l3.5 5l3.5 -5`} />
+            <text x={(start + end) / 2} y={-24} fontSize="11">{h.text}</text>
+          </g>
+        )
+      })}
       {brackets(below, height, 1)}
     </svg>
   )

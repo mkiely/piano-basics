@@ -1,8 +1,9 @@
-import { chordsIn, FLAT_KEYS, INTERVALS, ORDER, relative, SHARP_KEYS, shortKey, spell } from '../music/harmony.ts'
+import { chordsIn, INTERVALS, ORDER, relative, shortKey, spell } from '../music/harmony.ts'
 import { keyNames } from '../music/keys.ts'
 import { keyTitle, signatureTitle, type KeyName } from '../music/signatures.ts'
 import { chord, isBlack, note, pitchName, scale, type ScaleKind } from '../music/theory.ts'
 import { KeyDiagram } from './KeyDiagram.tsx'
+import { ChordKeys, CountKeys, NoteKeys, ScaleKeys } from './KeyPictures.tsx'
 import { Labelled, Music } from './Music.tsx'
 
 const midi = (name: string) => note(name).midi
@@ -23,9 +24,15 @@ export const Intervals = () => (
         <li><strong>Learn the look</strong> of a 3rd (the next line or space) and a 5th (miss one out). Then the others are one step more or less.</li>
       </ul>
     </section>
-    <section>
+    <section className="sheet-each">
       <h2>Counting half steps</h2>
-      <p>Two intervals with the same number can differ by a half step. The words major, minor and perfect say which one it is.</p>
+      <p>Two intervals with the same number can differ by a half step. The words major, minor and perfect say which one it is. Count every key, black and white, but not the one you start on:</p>
+      <div className="two-up">
+        <figure><figcaption>Minor 3rd: C to E♭ is 3 half steps</figcaption><CountKeys from="C4" to="Eb4" /></figure>
+        <figure><figcaption>Major 3rd: C to E is 4 half steps</figcaption><CountKeys from="C4" to="E4" /></figure>
+        <figure><figcaption>Perfect 4th: C to F is 5 half steps</figcaption><CountKeys from="C4" to="F4" /></figure>
+        <figure><figcaption>Perfect 5th: C to G is 7 half steps</figcaption><CountKeys from="C4" to="G4" /></figure>
+      </div>
       <table className="facts">
         <thead><tr><th>Interval</th><th>Half steps</th><th>Up from C</th></tr></thead>
         <tbody>{INTERVALS.map((i) => <tr key={i.name}><th>{i.name}</th><td>{i.halfSteps}</td><td>{pitchName(i.to)}</td></tr>)}</tbody>
@@ -55,6 +62,10 @@ export const HalfSteps = () => (
         <li><strong>A flat (♭)</strong> lowers a note by a half step.</li>
         <li><strong>A natural (♮)</strong> cancels a sharp or flat, so you play the white key.</li>
       </ul>
+      <div className="keys-row">
+        <figure><figcaption>F♯ is the next key up from F</figcaption><NoteKeys notes="F4 F#4" from="C4" to="B4" hops={['up']} /></figure>
+        <figure><figcaption>B♭ is the next key down from B</figcaption><NoteKeys notes="B4 Bb4" from="C4" to="B4" hops={['down']} /></figure>
+      </div>
       <p>Written beside a note, they are called accidentals. They last until the end of the bar, on that line or space only.</p>
       <Music clef="treble" width={260} labels steps={[{ notes: [note('F4')], label: 'F' }, { notes: [note('F#4')], label: 'F♯' }, { notes: [note('F4')], label: 'F' }, { notes: [note('B4')], label: 'B' }, { notes: [note('Bb4')], label: 'B♭' }]}
         label="The treble staff, left to right: F, F sharp, F natural, B, B flat" />
@@ -68,9 +79,9 @@ export const HalfSteps = () => (
   </>
 )
 
-// ---- Key signatures
+// ---- Key signatures and scales. Their pages are in TheoryKeys.tsx.
 
-const SignatureTable = ({ keys }: { keys: KeyName[] }) => (
+export const SignatureTable = ({ keys }: { keys: KeyName[] }) => (
   <table className="facts">
     <thead><tr><th>Signature</th><th>Major</th><th>Minor</th></tr></thead>
     <tbody>{keys.map((k) => <tr key={k}><th>{signatureTitle(k)}</th><td>{shortKey(k)}</td><td>{shortKey(relative(k)).replace(' minor', '')}</td></tr>)}</tbody>
@@ -87,28 +98,6 @@ export const SignatureOrder = () => (
     ))}
   </div>
 )
-export const KeySignatures = () => (
-  <>
-    <section>
-      <p>The sharps or flats just after the clef are the key signature. They change every note with those letters, high or low, for the whole piece.</p>
-      <SignatureOrder />
-      <p>They are always added in the same order, and one order is the other backwards.</p>
-    </section>
-    <section>
-      <h2>Name the major key</h2>
-      <ul>
-        <li><strong>Sharps:</strong> go up a half step from the last sharp. If the last one is C♯, the key is D.</li>
-        <li><strong>Flats:</strong> the key is the last flat but one. With B♭, E♭ and A♭, the key is E♭.</li>
-        <li><strong>Two to remember:</strong> one flat is F, and no sharps or flats is C.</li>
-      </ul>
-      <p>Each signature also belongs to a minor key. If the music begins and ends on that note, and its chord sounds like home, it is in the minor.</p>
-      <div className="two-up"><SignatureTable keys={SHARP_KEYS} /><SignatureTable keys={FLAT_KEYS} /></div>
-    </section>
-  </>
-)
-
-// ---- Scales
-
 /** A scale with the size of each step between its notes. */
 export function Pattern({ tonic, kind = 'major' }: { tonic: string; kind?: ScaleKind }) {
   const notes = scale(note(`${tonic}4`), kind)
@@ -120,32 +109,6 @@ export function Pattern({ tonic, kind = 'major' }: { tonic: string; kind?: Scale
     </ol>
   )
 }
-export const Scales = () => (
-  <>
-    <section>
-      <p>A scale goes up by step and uses each letter once before it gets back to where it began. Every major scale has the same pattern of steps:</p>
-      <p className="big-line">whole, whole, half, whole, whole, whole, half</p>
-      <Pattern tonic="C" />
-      <p>From C, that pattern falls on the white keys. From any other note it needs black keys, and that is what key signatures are for.</p>
-    </section>
-    <section>
-      <h2>Build your own</h2>
-      <ol>
-        <li><strong>Write eight letters in order</strong> from the starting note. For D: D&nbsp;E&nbsp;F&nbsp;G&nbsp;A&nbsp;B&nbsp;C&nbsp;D.</li>
-        <li><strong>Check each step</strong> against the pattern. E to F is a half step, but it should be whole.</li>
-        <li><strong>Raise or lower the second note</strong> to fix it: F becomes F♯. Never change the letter.</li>
-      </ol>
-      <Pattern tonic="D" />
-      <Pattern tonic="G" />
-      <Pattern tonic="F" />
-      <Pattern tonic="Bb" />
-    </section>
-    <section>
-      <h2>The notes have jobs</h2>
-      <p>Note 1 is the key note, or tonic: it sounds like home. Note 5 is the dominant, the strongest after it. Note 7 is a half step below home and leans up towards it.</p>
-    </section>
-  </>
-)
 
 // ---- Chords
 
@@ -156,6 +119,13 @@ export const Chords = () => (
     <section>
       <p>A triad is three notes, each a 3rd above the last. Start on any letter, then miss one out each time: C&nbsp;E&nbsp;G. The note it is built on is the root, and it names the chord.</p>
       <Triads />
+      <p>On the keys, the gaps between the notes decide which kind of chord it is:</p>
+      <div className="two-up">
+        <figure><figcaption>C major: 4, then 3</figcaption><ChordKeys quality="major" /></figure>
+        <figure><figcaption>C minor: 3, then 4</figcaption><ChordKeys quality="minor" /></figure>
+        <figure><figcaption>C diminished: 3, then 3</figcaption><ChordKeys quality="dim" /></figure>
+        <figure><figcaption>C7: a major chord, then 3 more</figcaption><ChordKeys quality="dom7" /></figure>
+      </div>
       <table className="facts">
         <thead><tr><th>Chord</th><th>Half steps from the root</th><th>On C</th></tr></thead>
         <tbody>
@@ -165,10 +135,16 @@ export const Chords = () => (
       </table>
       <p>Only the middle note separates major from minor. Lower it by a half step and a bright major chord turns into a darker minor one.</p>
     </section>
-    <section>
+    <section className="sheet-each">
       <h2>Inversions</h2>
       <p>The same three notes in another order are still the same chord. The lowest note decides which shape it is.</p>
       <InversionRow />
+      <p>To go to the next shape, move the lowest note up an octave and keep the other two:</p>
+      <div className="keys-row">
+        <figure><figcaption>Root position</figcaption><NoteKeys notes="C4 E4 G4" from="C4" to="E5" /></figure>
+        <figure><figcaption>1st inversion: C moves up</figcaption><NoteKeys notes="E4 G4 C5" from="C4" to="E5" /></figure>
+        <figure><figcaption>2nd inversion: E moves up</figcaption><NoteKeys notes="G4 C5 E5" from="C4" to="E5" /></figure>
+      </div>
       <ul>
         <li><strong>Root position:</strong> the root is lowest. The notes are all on lines, or all in spaces.</li>
         <li><strong>1st inversion:</strong> the 3rd is lowest, and the gap is at the top.</li>
@@ -191,23 +167,28 @@ export const MinorTable = () => (
 export const MinorKeys = () => (
   <>
     <section>
-      <p>Each major key shares its signature with a minor key, its relative minor. It starts three half steps lower, on note 6 of the major scale. From C, count down C, B, B♭, A: A minor.</p>
+      <p>Each major key shares its signature with a minor key, its relative minor. It starts three half steps lower, on note 6 of the major scale. From C, count down B, B♭, A: A minor.</p>
+      <CountKeys from="C5" to="A4" low="F4" high="E5" />
       <MinorTable />
     </section>
-    <section>
+    <section className="sheet-each">
       <h2>Natural minor</h2>
       <p>It uses only the notes of the signature. Its pattern is whole, half, whole, whole, half, whole, whole.</p>
-      <Pattern tonic="A" kind="naturalMinor" />
+      <ScaleKeys notes={scale(note('A3'), 'naturalMinor')} minor />
     </section>
     <section>
       <h2>Harmonic minor</h2>
       <p>The same, with note 7 raised by a half step, so that it leans up to the key note. That leaves a wide gap of three half steps between notes 6 and 7.</p>
-      <Pattern tonic="A" kind="harmonicMinor" />
+      <ScaleKeys notes={scale(note('A3'), 'harmonicMinor')} minor />
       <p>The raised note isn't in the signature, so it always has an accidental beside it. Seeing the same one again and again is a sign of a minor key.</p>
     </section>
-    <section>
+    <section className="sheet-each">
       <h2>Same start, other sound</h2>
-      <p>C major and C minor begin on the same note but have different signatures. They are called parallel keys. In both, notes 1, 2, 4 and 5 are the same. In minor, note 3 is a half step lower, which makes the difference you hear.</p>
+      <p>C major and C minor begin on the same note but have different signatures. They are called parallel keys. In both, notes 1, 2, 4 and 5 are the same. In minor, note 3 is a half step lower, which makes the difference you hear. Natural minor lowers notes 6 and 7 too.</p>
+      <h3>C major</h3>
+      <ScaleKeys notes={scale(note('C4'), 'major')} />
+      <h3>C natural minor</h3>
+      <ScaleKeys notes={scale(note('C4'), 'naturalMinor')} minor />
     </section>
   </>
 )
@@ -242,6 +223,11 @@ export const RomanNumerals = () => (
         <li><strong>V pulls back home</strong>, because it has note 7 of the scale, just below the key note. V7 adds one more note and pulls harder.</li>
       </ul>
       <HomeChords />
+      <div className="keys-row">
+        <figure><figcaption>I: C major</figcaption><NoteKeys notes="C4 E4 G4" from="B3" to="A4" /></figure>
+        <figure><figcaption>IV: F major</figcaption><NoteKeys notes="C4 F4 A4" from="B3" to="A4" /></figure>
+        <figure><figcaption>V7: G7</figcaption><NoteKeys notes="B3 F4 G4" from="B3" to="A4" /></figure>
+      </div>
       <p>In these shapes, each note stays where it is or moves by a step, so the hand hardly travels. V7 is often played without its 5th, as here: G&nbsp;B&nbsp;F without the D.</p>
     </section>
     <section>
