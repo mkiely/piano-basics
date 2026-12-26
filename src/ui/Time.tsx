@@ -33,7 +33,7 @@ export function Time({ onExit }: { onExit: () => void }) {
   const goal = data.weeklyGoal
   return (
     <main className="progress">
-      <Header title={`Practice time${profiles.length > 1 ? `: ${profiles.find((p) => p.id === current)!.name}` : ''}`} back="Home" onExit={onExit} />
+      <Header cut title={`Practice time${profiles.length > 1 ? `: ${profiles.find((p) => p.id === current)!.name}` : ''}`} back="Home" onExit={onExit} />
       <section>
         <h2>This week</h2>
         <label className="row">
