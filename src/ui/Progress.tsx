@@ -38,9 +38,9 @@ export function Progress({ lesson, onPlay, onRepeats, onExit }: { lesson: Lesson
         </label>
       )}
       {keys.length === 1 && <p>{keyTitle(keys[0])}</p>}
-      {runs.length > 0 ? <Figures key={key} runs={runs} best={best} unit={unit} /> : <p>No finished runs to chart yet. Each time you finish this lesson with the keys hidden, it adds a point here.</p>}
+      {runs.length > 0 ? <Figures key={key} runs={runs} best={best} unit={unit} /> : <p>No finished runs to chart yet. Each time you finish this lesson{lesson.away ? '' : ' with the keys hidden'}, it adds a point here.</p>}
       {older > 0 && <p className="tip">{older === 1 ? '1 earlier run was' : `${older} earlier runs were`} finished before charts were added{score ? ` (best ${score.best}%)` : ''}.</p>}
-      <section>
+      {!lesson.away && <section>
         <h2>Repeated mistakes</h2>
         {repeats.length > 0 ? (
           <>
@@ -48,7 +48,7 @@ export function Progress({ lesson, onPlay, onRepeats, onExit }: { lesson: Lesson
             <p className="tip">Each one leaves this list after 5 right first time in a row, without help.</p>
           </>
         ) : <p>None now. A note or chord is listed after you miss it 3 times over at least 2 runs.</p>}
-      </section>
+      </section>}
       <div className="actions">
         {repeats.length > 0 && <button className="primary" onClick={onRepeats} disabled={!fits}>Practise repeated mistakes</button>}
         <button className={repeats.length ? undefined : 'primary'} onClick={onPlay} disabled={!fits}>Play this lesson</button>

@@ -28,7 +28,7 @@ describe('keyboard sizes', () => {
   test('every lesson stays on the keys the player has, wherever a small keyboard starts', () => {
     const ranges = [...sizes, ...[25, 37].flatMap((keys) => [36, 41, 53, 60, 72].map((lowest) => pianoRange({ keys, lowest })))]
     for (const range of ranges)
-      for (const lesson of lessons)
+      for (const lesson of lessons.filter((l) => !l.away))
         for (let seed = 1; seed <= 10; seed++) {
           const exercise = lesson.generate({ random: rng(seed), length: 20, weight: () => 0, range })
           if (!exercise) continue

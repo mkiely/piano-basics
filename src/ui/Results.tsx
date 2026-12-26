@@ -30,7 +30,7 @@ interface Props {
 export function Results({ title, lesson, music, results, guided, review, readAhead, timeUp, standing, onAgain, onMissed, onRepeats, onProgress, onExit }: Props) {
   const data = useData()
   const clean = results.filter((r) => r.clean).length
-  const misses = missed(results)
+  const misses = missed(results, lesson.away)
   // A note missed by ear means nothing without the phrase it was in.
   const canRetry = misses.length > 0 && !lesson.byEar
   const slow = lesson.byEar ? [] : slowest(results)
@@ -44,7 +44,7 @@ export function Results({ title, lesson, music, results, guided, review, readAhe
   const [answered, setAnswered] = useState('')
   const counted = !guided && !review && !readAhead
   // Never offer to add and remove at once, or praise the reading after a run that doesn't show it.
-  const spare = !counted || lesson.byEar || label || labelled || answered ? null : suggestRemoval(lesson.clef, data.streaks, repeated(data.mistakes), data.showReferences, data.references)
+  const spare = !counted || lesson.byEar || lesson.away || label || labelled || answered ? null : suggestRemoval(lesson.clef, data.streaks, repeated(data.mistakes), data.showReferences, data.references)
   const where = spare?.staff ? ` on the ${spare.staff} staff` : ''
   return (
     <main className="results">

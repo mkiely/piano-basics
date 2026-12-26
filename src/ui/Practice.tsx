@@ -371,7 +371,7 @@ interface Needs { units: number;
  * Make the music as large as the space allows while keeping enough notes in view to read ahead.
  * The number per line ignores the keyboard strip and the reference notes, so showing them never moves the player's place.
  */
-function fit(width: number, height: number, { units, plain, lead, extra, column, total, together }: Needs) {
+export function fit(width: number, height: number, { units, plain, lead, extra, column, total, together }: Needs) {
   if (!width || !height) return { perPage: 1, scale: 1 }
   const [fewest, most] = width >= 600 ? [6, 8] : [4, 5]
   const widest = width / (lead + Math.min(fewest, total) * column)

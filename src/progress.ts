@@ -85,16 +85,16 @@ export function slowest(outcomes: Outcome[], most = 3): { from: Step; to: Step; 
 }
 export const typicalTime = (outcomes: Outcome[]) => median(outcomes.flatMap((o) => o.ms ?? []))
 
-/** Every note or chord missed in a run, with what happened instead. */
-export function missed(outcomes: Outcome[]): { name: string; detail: string }[] {
+/** Every note or chord missed in a run, with what happened instead. `named` is for answers on buttons, which have no octave. */
+export function missed(outcomes: Outcome[], named = false): { name: string; detail: string }[] {
   const byName = new Map<string, Set<string>>()
   for (const o of outcomes.filter((o) => !o.clean)) {
     const name = stepName(o.step)
     const details = byName.get(name) ?? new Set()
     byName.set(name, details)
     // For chords the detector hears an extra note, but not which one was misread.
-    for (const w of o.wrong) details.add(o.step.notes.length > 1 ? `heard ${fullName(w)} too` : `played ${fullName(w)}, ${howFar(o.step.notes[0], w)}`)
-    if (!o.wrong.length) details.add(o.skipped ? 'skipped' : 'needed the keys')
+    for (const w of o.wrong) details.add(named ? `answered ${pitchName(w)}` : o.step.notes.length > 1 ? `heard ${fullName(w)} too` : `played ${fullName(w)}, ${howFar(o.step.notes[0], w)}`)
+    if (!o.wrong.length) details.add(o.skipped ? 'skipped' : named ? 'needed the answer' : 'needed the keys')
   }
   return [...byName].map(([name, details]) => ({ name, detail: [...details].slice(0, 3).join('; ') }))
 }

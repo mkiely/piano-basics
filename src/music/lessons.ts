@@ -35,6 +35,7 @@ export const groups = [
   { id: 'intervals', name: 'Intervals', blurb: 'Hear and read the distance between two notes' },
   { id: 'scales', name: 'Scales and patterns', blurb: 'Notes in order, up and down the keys' },
   { id: 'sight', name: 'Sight reading', blurb: 'New notes every time, in a key you choose' },
+  { id: 'away', name: 'Away from the piano', blurb: 'Sight reading with a button for each note, and no microphone' },
   { id: 'ear', name: 'Playing by ear', blurb: 'Listen, then play back what you heard' },
   { id: 'coordination', name: 'Hand coordination', blurb: 'Both hands taking turns, moving together and holding' },
 ] as const
@@ -50,6 +51,8 @@ export interface Lesson {
   keyed?: true
   /** Played aloud in phrases of `PHRASE` notes, to be played back. Only the first note of each is on the staff. */
   byEar?: true
+  /** Answered on buttons, without a piano, so it isn't part of the learning path and the player's keyboard doesn't matter. */
+  away?: true
   /** Null when the player's keyboard has too few of the keys this lesson needs. Only the range decides that, and the key if there is a choice. */
   generate: (ctx: Context) => Exercise | null
 }
@@ -632,6 +635,14 @@ const fiveInKey: Lesson = {
   },
 }
 
+/** A sight reading lesson to answer on buttons. The music is the same, in any place on the staff. */
+const naming = (id: string, name: string, blurb: string, { clef, generate }: Lesson): Lesson => ({
+  id, group: 'away', name, blurb, clef, keyed: true, away: true,
+  generate: (ctx) => generate({ ...ctx, range: { low: 21, high: 108 } }),
+})
+/** Whether a lesson can go by at a tempo. What is played by ear or answered on buttons can't. */
+export const canScroll = (lesson: Lesson) => !lesson.byEar && !lesson.away
+
 const accidentals = ['C#3', 'Eb3', 'F#3', 'Ab3', 'Bb3', 'C#4', 'Eb4', 'F#4', 'G#4', 'Ab4', 'Bb4', 'C#5', 'D#5', 'Eb5'].map(note)
 
 export const lessons: Lesson[] = [
@@ -684,6 +695,9 @@ export const lessons: Lesson[] = [
   sight('sight-octave-left', 'One octave in a key, left hand', 'Steps, skips and a few leaps, on the bass staff', 8, MOVES.leaps, 'bass'),
   sightGrand,
   sightTogether,
+  naming('name-treble', 'Name the notes, treble staff', 'Steps, skips and a few leaps within an octave', sight('', '', '', 8, MOVES.leaps)),
+  naming('name-bass', 'Name the notes, bass staff', 'Steps, skips and a few leaps within an octave', sight('', '', '', 8, MOVES.leaps, 'bass')),
+  naming('name-grand', 'Name the notes, both staves', 'A few notes on one staff, then the other', sightGrand),
   echo,
   majorMinor,
   alternating,

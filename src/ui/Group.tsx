@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { lessons, sample, type Group as LessonGroup, type Lesson } from '../music/lessons.ts'
+import { canScroll, lessons, sample, type Group as LessonGroup, type Lesson } from '../music/lessons.ts'
 import { RHYTHMS, type Rhythm } from '../music/pace.ts'
 import { keyTitle, SIGHT_KEYS, signatureTitle } from '../music/signatures.ts'
 import { fromMidi, fullName } from '../music/theory.ts'
@@ -20,8 +20,7 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
     () => lessons.filter((l) => l.group === group.id).map((lesson) => ({ lesson, exercise: sample(lesson, { low, high }, key) })),
     [group, low, high, key],
   )
-  // What is played by ear can't go by in time.
-  const canScroll = items.some((i) => !i.lesson.byEar)
+  const scrolls = items.some((i) => canScroll(i.lesson))
   const keyed = items.some((i) => i.lesson.keyed)
   return (
     <main>
@@ -38,7 +37,7 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
           </select>
         </label>
       )}
-      {canScroll && (
+      {scrolls && (
         <label className="key-choice">Notes
           <select value={data.scrolling ? 'scroll' : 'wait'} onChange={(e) => update({ scrolling: e.target.value === 'scroll' })}>
             <option value="wait">Wait for me</option>
@@ -46,7 +45,7 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
           </select>
         </label>
       )}
-      {keyed && !data.scrolling && (
+      {keyed && scrolls && !data.scrolling && (
         <label className="key-choice">Read ahead
           <select value={data.readAhead ? 'hide' : 'off'} onChange={(e) => update({ readAhead: e.target.value === 'hide' })}>
             <option value="off">Off</option>
@@ -54,7 +53,7 @@ export function Group({ group, onPick, onProgress, onExit }: { group: LessonGrou
           </select>
         </label>
       )}
-      {canScroll && data.scrolling && (
+      {scrolls && data.scrolling && (
         <label className="key-choice">Rhythm
           <select value={data.rhythm} onChange={(e) => update({ rhythm: e.target.value as Rhythm })}>
             {Object.entries(RHYTHMS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
