@@ -11,7 +11,7 @@ const passed = (...ids: number[]): Tests => Object.fromEntries(ids.map((id) => [
 const state = (id: number, history: Record<string, Run[]> = {}, tests: Tests = {}, range = full) => levelState(levels[id - 1], { history, tests }, range)
 
 test('every lesson is on the path once, and levels are numbered in order', () => {
-  expect(levels.flatMap((l) => l.lessons).sort()).toEqual(lessons.map((l) => l.id).sort())
+  expect(levels.flatMap((l) => l.lessons).sort()).toEqual(lessons.filter((l) => !l.away).map((l) => l.id).sort())
   expect(levels.map((l) => l.id)).toEqual(levels.map((_, i) => i + 1))
 })
 

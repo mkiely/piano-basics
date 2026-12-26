@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { groups, type Context, type Exercise, type Group as GroupInfo, type Lesson } from './music/lessons.ts'
+import { canScroll, groups, type Context, type Exercise, type Group as GroupInfo, type Lesson } from './music/lessons.ts'
 import { describeStanding, pathKey, pathRuns, standing, type Level } from './music/path.ts'
 import { keyTitle } from './music/signatures.ts'
 import { MOST_SHEETS } from './music/worksheets.ts'
@@ -11,6 +11,7 @@ import { getTimer, millisecondsLeft, runTimer, stopTimer } from './timer.ts'
 import { Group } from './ui/Group.tsx'
 import { Home } from './ui/Home.tsx'
 import { Packet } from './ui/Packet.tsx'
+import { Naming } from './ui/Naming.tsx'
 import { LevelPage, Path } from './ui/Path.tsx'
 import { Practice } from './ui/Practice.tsx'
 import { Progress } from './ui/Progress.tsx'
@@ -83,7 +84,7 @@ export function App() {
   const { lesson } = route
   const [toGroup, toProgress] = [() => go(`group/${lesson.group}`), () => go(`progress/${lesson.id}`)]
   if (route.page === 'lesson') {
-    if (route.scroll && !lesson.byEar) {
+    if (route.scroll && canScroll(lesson)) {
       const music = generate(lesson)
       return music ? <ScrollSession key={`${current} ${lesson.id} scroll`} player={current} lesson={lesson} first={music} onExit={toGroup} />
         : <LessonGroup group={groups.find((g) => g.id === lesson.group)!} />
@@ -100,7 +101,7 @@ export function App() {
 }
 
 const LessonGroup = ({ group }: { group: GroupInfo }) =>
-  <Group group={group} onPick={(l) => go(getData().scrolling && !l.byEar ? `${l.id}/scroll` : l.id)} onProgress={(l) => go(`progress/${l.id}`)} onExit={() => go('')} />
+  <Group group={group} onPick={(l) => go(getData().scrolling && canScroll(l) ? `${l.id}/scroll` : l.id)} onProgress={(l) => go(`progress/${l.id}`)} onExit={() => go('')} />
 
 const titleOf = (lesson: Lesson, { key }: Exercise) => (lesson.keyed ? `${lesson.name}: ${keyTitle(key)}` : lesson.name)
 /** Save practice time, unless this player's profile has just been deleted in another window. */
@@ -137,7 +138,7 @@ interface SessionProps { player: string; lesson: Lesson; first: Exercise; repeat
 
 function Session({ player, lesson, first, repeats, onPath, onExit, onProgress }: SessionProps) {
   // Fixed when a run begins, so changing the setting can't affect how it is scored. The learning path judges readiness, so it stays as usual.
-  const readsAhead = (review: boolean) => !!lesson.keyed && !review && !onPath && getData().readAhead
+  const readsAhead = (review: boolean) => !!lesson.keyed && !lesson.away && !review && !onPath && getData().readAhead
   const [run, setRun] = useState(() => ({ id: 0, review: repeats, readAhead: readsAhead(repeats), exercise: first }))
   const [results, setResults] = useState<Outcome[] | null>(null)
   const [guided, setGuided] = useState(false)
@@ -156,18 +157,20 @@ function Session({ player, lesson, first, repeats, onPath, onExit, onProgress }:
     const keys = new Set(repeated(mistakes).map((r) => r.key))
     return run.exercise.steps.map((s) => keys.has(mistakeKey(lesson.clef, s)))
   }, [run, lesson])
+  const finish = (r: Outcome[], guided: boolean) => {
+    // Only a whole lesson, played without the keys showing, can be compared with other runs.
+    // Reading ahead tests memory too, so its mistakes don't show which notes are hard to read either.
+    if (!run.readAhead) recordRun(lesson, r, !run.review && !guided, undefined, lesson.keyed && run.exercise.key)
+    keepStorage()
+    setResults(r)
+    setGuided(guided)
+    setTimeUp(takeTimeUp(player))
+  }
+  if (!results && lesson.away)
+    return <Naming key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} careful={careful} onTime={spend} onExit={onExit} onDone={(r) => finish(r, false)} />
   if (!results)
     return (
-      <Practice key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} careful={careful} byEar={lesson.byEar} readAhead={run.readAhead} onTime={spend} onExit={onExit}
-        onDone={(r, guided) => {
-          // Only a whole lesson, played without the keys showing, can be compared with other runs.
-          // Reading ahead tests memory too, so its mistakes don't show which notes are hard to read either.
-          if (!run.readAhead) recordRun(lesson, r, !run.review && !guided, undefined, lesson.keyed && run.exercise.key)
-          keepStorage()
-          setResults(r)
-          setGuided(guided)
-          setTimeUp(takeTimeUp(player))
-        }} />
+      <Practice key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} careful={careful} byEar={lesson.byEar} readAhead={run.readAhead} onTime={spend} onExit={onExit} onDone={finish} />
     )
   return (
     <Results title={title} lesson={lesson} music={run.exercise.key} results={results} guided={guided} review={run.review} readAhead={run.readAhead} timeUp={timeUp}

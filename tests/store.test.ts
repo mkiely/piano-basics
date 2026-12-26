@@ -137,3 +137,11 @@ test('playing by ear is scored, but says nothing about reading', async () => {
   expect(store.getData()).toMatchObject({ misses, mistakes, streaks })
   expect(store.getData().lessons.echo).toEqual({ best: 50, runs: 1 })
 })
+test('notes named away from the piano are scored, but leave the mistakes made at it alone', async () => {
+  const store = await open(unversioned)
+  const { misses, mistakes, streaks } = store.getData()
+  store.recordRun({ id: 'name-treble', clef: 'treble', away: true }, [outcome('C4'), outcome('E4', { clean: false, wrong: [note('F4')] })], true, 5, 'G')
+  expect(store.getData()).toMatchObject({ misses, mistakes, streaks })
+  expect(store.getData().lessons['name-treble']).toEqual({ best: 50, runs: 1 })
+  expect(store.getData().history['name-treble']).toMatchObject([{ key: 'G', clean: 1 }])
+})

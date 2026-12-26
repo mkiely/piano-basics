@@ -5,7 +5,7 @@ import { chord, fullName, isBlack, note, scale } from '../src/music/theory.ts'
 import { practiseRepeats } from '../src/progress.ts'
 import { rng } from './piano.ts'
 
-const WITHOUT = ['sight-octave-left', 'sight-grand', 'sight-together', 'sight-five', 'sight-five-left', 'steps-skips-right', 'steps-skips-left', 'intervals-left', 'sight-octave', 'first-notes', 'treble', 'first-bass', 'bass', 'grand', 'ledger', 'accidentals', 'seconds-thirds', 'fourths-fifths', 'intervals', 'together']
+const WITHOUT = ['sight-octave-left', 'sight-grand', 'sight-together', 'sight-five', 'sight-five-left', 'steps-skips-right', 'steps-skips-left', 'intervals-left', 'sight-octave', 'first-notes', 'treble', 'first-bass', 'bass', 'grand', 'ledger', 'accidentals', 'seconds-thirds', 'fourths-fifths', 'intervals', 'together', ...lessons.filter((l) => l.away).map((l) => l.id)]
 const ctx = (seed: number, length = 20) => ({ random: rng(seed), length, weight: () => 0, range: { low: 21, high: 108 } })
 const make = (id: string, seed = 1) => lessons.find((l) => l.id === id)!.generate(ctx(seed))!.steps
 

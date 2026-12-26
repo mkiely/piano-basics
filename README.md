@@ -2,7 +2,7 @@
 
 A web app for learning to read music at a real piano. It shows notes and chords on
 treble and bass staves, listens through the device microphone, and waits until the
-right notes are played. A learning path puts the lessons in order, with a test for each level. Lessons can also scroll at a set tempo without waiting. Written rhythms can be tapped on any one key. It needs no MIDI, and every exercise is generated from music
+right notes are played. A learning path puts the lessons in order, with a test for each level. Lessons can also scroll at a set tempo without waiting. Written rhythms can be tapped on any one key. Away from the piano, notes can be named on buttons instead. It needs no MIDI, and every exercise is generated from music
 theory rules, so no songs are included.
 
 ## Private by design
@@ -61,6 +61,7 @@ same detector the microphone uses. This is left out of production builds.
 - `src/music/staves.ts`: the notes drawn on the theory page about the staff
 - `src/music/rhythm.ts`: note lengths and the example bars on the theory pages, drawn by `src/ui/Rhythm.tsx`
 - `src/progress.ts`: what a run shows: step times, how far off wrong notes were, repeated mistakes and trends
+- `src/music/naming.ts`: naming notes on buttons, for lessons marked `away`, and what to say about a wrong answer. `src/ui/Naming.tsx` is their screen, and never opens the microphone. Their scores are saved, but their mistakes stay apart from those made at the piano
 - `src/by-ear.ts`: which notes a lesson played by ear keeps off the staff, and what it asks for. Its mistakes aren't counted as reading mistakes
 - `src/read-ahead.ts`: when sight reading hides the current note, so that the player reads the next one
 - `src/route.ts`: the app's addresses, and which pages an update may reload
