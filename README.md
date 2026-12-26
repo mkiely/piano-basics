@@ -3,7 +3,7 @@
 A web app for learning to read music at a real piano. It shows notes and chords on
 treble and bass staves, listens through the device microphone, and waits until the
 right notes are played. A learning path puts the lessons in order, with a test for each level. Lessons can also scroll at a set tempo without waiting. Written rhythms can be tapped on any one key. Away from the piano, notes can be named on buttons instead. It needs no MIDI, and every exercise is generated from music
-theory rules, so no songs are included.
+theory rules, so no songs are included. Players can open their own sheet music from a MusicXML file.
 
 ## Private by design
 
@@ -65,6 +65,7 @@ same detector the microphone uses. This is left out of production builds.
 - `src/music/naming.ts`: naming notes on buttons, for lessons marked `away`, and what to say about a wrong answer. `src/ui/Naming.tsx` is their screen, and never opens the microphone. Their scores are saved, but their mistakes stay apart from those made at the piano
 - `src/by-ear.ts`: which notes a lesson played by ear keeps off the staff, and what it asks for. Its mistakes aren't counted as reading mistakes
 - `src/read-ahead.ts`: when sight reading hides the current note, so that the player reads the next one
+- `src/open-music.ts`: opens a MusicXML file the player chose, using `src/unzip.ts` for the compressed kind. `src/music/musicxml.ts` reads the notes, and `src/music/piece.ts` turns some bars into an exercise and says what is left out or not checked. `src/pieces.ts` keeps the music on the device, apart from the scores and not in backups. `src/ui/Pieces.tsx` has the screens
 - `src/route.ts`: the app's addresses, and which pages an update may reload
 - `src/piano.ts`: keyboard sizes and the range of keys the player has
 - `src/practice-time.ts`: counts time really spent playing, by day and lesson; `src/timer.ts`: the time a player set out to practise. `src/ui/Timer.tsx` shows both in every header, and `src/ui/Time.tsx` has the weekly goal, what today covered and the totals
@@ -85,3 +86,5 @@ same detector the microphone uses. This is left out of production builds.
 - An extra note that lies on an overtone of an expected note (an octave above, for
   example) can't be told apart from it, so it isn't flagged. Lessons avoid asking for these.
 - Lessons stay between C2 and C6.
+- In the player's own music, an upper note on an overtone of a lower one, such as its octave, is drawn but not checked, and the app says so.
+  Notes outside C2 to C6 are left out. Rhythm isn't shown.

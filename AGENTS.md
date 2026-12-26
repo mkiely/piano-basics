@@ -6,7 +6,8 @@ A web app that teaches music reading by listening to a real piano through the mi
 ## Constraints
 
 - Microphone only, no MIDI: some major browsers block it.
-- No built-in songs, to avoid copyright problems. Exercises are generated from theory rules.
+- No built-in songs, to avoid copyright problems. Exercises are generated from theory rules. Players may open their own MusicXML files,
+  which stay on the device.
 - Audio is analysed on the device and never recorded or sent.
 - Main targets are phones and tablets in **landscape**. A playing session must never need
   scrolling. Menus and settings may scroll.
@@ -80,6 +81,11 @@ What broke during tuning, and why the code looks the way it does:
 - The metronome click lies entirely above `MAX_HZ`, so the detector can't hear it. Raising `MAX_HZ` or
   lowering the click breaks that.
 
+- Music the player brings in has the octaves that lessons avoid. `prepare` in `piece.ts` lists the upper notes in `unchecked`, and `alsoSounding`
+  passes them to the detector as held notes, so that they are never called mistakes. Never draw a note below C2: played, it hides the others.
+- A full chord right after another can be missed when a ringing note covers the overtones of a middle one. Playing it again works
+  (`tests/heard-pieces.test.ts`).
+
 ## Tapping rhythms (`src/audio/onset.ts`)
 
 - It hears that something started, not what: a voice or a knock near the microphone can count as an extra tap.
@@ -111,4 +117,5 @@ What broke during tuning, and why the code looks the way it does:
   longest feedback text, in a lesson with fingerings. `Extras.tsx` and `styles.css` share the query for where "More" appears.
 - Theory pages must each print on one sheet (or one for each `.sheet-each`), and a level's printed pack on four, on both A4 and US Letter.
   After changing one, print it to PDF in headless Chrome and count the pages, for several worksheet numbers.
+- Imported music is in IndexedDB, because filling `localStorage` would stop scores from being saved.
 - `Stave` in the code is VexFlow's class, not the app's old name. Don't bulk-rename it.

@@ -33,7 +33,7 @@ interface Props {
 }
 
 export const musicFonts = Promise.all([document.fonts.load('30px Bravura'), document.fonts.load('14px Academico')]).catch(() => {})
-const ACC: Record<number, string> = { [-1]: 'b', 0: 'n', 1: '#' }
+const ACC: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 0: 'n', 1: '#', 2: '##' }
 
 // Drawn as CSS variables, so the music follows the theme without being redrawn.
 const colours = { ink: 'var(--ink)', line: 'var(--staff-line)', good: 'var(--good)', bad: 'var(--bad)', tint: 'var(--tint)', felt: 'var(--felt)', soft: 'var(--soft)' }
@@ -124,7 +124,7 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, pres
       }
       for (const kind of ['treble', 'bass'] as const) {
         const stave = staves[kind]
-        const notes = step.notes.filter((n) => (clef === 'grand' ? n.midi >= 60 === (kind === 'treble') : true))
+        const notes = step.notes.filter((n, at) => clef !== 'grand' || (step.staves ? step.staves[at] === kind : n.midi >= 60 === (kind === 'treble')))
         if (!stave || !notes.length) continue
         const marksNeeded = notes.map((n) => {
           const need = shown(n) !== n.alter || (n.alter !== 0 && signature[music][n.letter] !== n.alter)
@@ -158,7 +158,7 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, pres
         ctx.fill()
         ctx.restore()
       }
-      const text = hidden ? undefined : names ? step.notes.map(fullName).join(' ') : labels ? step.label : undefined
+      const text = hidden ? undefined : names ? step.notes.map(fullName).join(' ') : labels ? step.label ?? (step.bar === undefined ? undefined : `bar ${step.bar}`) : undefined
       if (text) {
         ctx.save()
         ctx.setFont('system-ui, sans-serif', names && step.notes.length > 2 ? 9 : 12, 'bold')

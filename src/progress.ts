@@ -302,7 +302,7 @@ function keyFor(lesson: Lesson, items: Repeat[], ctx: Context): KeyName | undefi
 }
 
 /** A step taken out of its lesson has nothing held under it. A label on a single note is about its neighbours, such as "3rd", so it goes too. */
-export const onItsOwn = ({ notes, label, fingers }: Step): Step => ({ notes, label: notes.length > 1 ? label : undefined, fingers })
+export const onItsOwn = ({ notes, label, fingers, staves, unchecked }: Step): Step => ({ notes, label: notes.length > 1 ? label : undefined, fingers, ...(staves && { staves }), ...(unchecked && { unchecked }) })
 
 /** An exercise on the repeated mistakes, with one or two other notes between them so that each has to be read. Null if none fit the piano. */
 export function practiseRepeats(lesson: Lesson, mistakes: Mistakes, ctx: Context): Exercise | null {
