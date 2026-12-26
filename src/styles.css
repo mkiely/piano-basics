@@ -294,6 +294,8 @@ dialog.panel::backdrop { background: #0006; }
 button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt); }
 
 .keys { grid-area: keys; height: clamp(3.5rem, 16dvh, 9rem); margin-top: 0.5rem; }
+/* Tablets and larger have height to spare, so the keys get closer to their real shape. */
+@media (min-width: 741px) and (min-height: 501px) { .keys { height: clamp(7rem, 23dvh, 15rem); } }
 .keyboard { position: relative; height: 100%; overflow: hidden; border-radius: 4px; user-select: none; touch-action: manipulation; }
 .keyboard span { position: absolute; top: 0; }
 .keyboard .white { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; padding-bottom: 0.125rem; background: var(--key-white); border: 1px solid var(--key-line); border-radius: 0 0 3px 3px; color: var(--key-text); font-size: 0.6875rem; font-weight: 600; line-height: 1.2; }
