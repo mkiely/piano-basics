@@ -110,6 +110,14 @@ test('remembers the key of a run that had a choice of one', async () => {
   store.recordRun({ id: 'sight-five', clef: 'treble' }, [outcome('F#4')], true, 1000, 'G')
   expect(readData(stored())).toMatchObject({ damaged: false, data: { history: { 'sight-five': [{ at: 1000, steps: 1, clean: 1, ms: 2000, key: 'G' }] } } })
 })
+test('remembers how much of a run was in time', async () => {
+  const store = await open()
+  store.recordRun(fiveFinger, [outcome('C4', { ms: null, tempo: 60 }), outcome('D4', { ms: 1000, tempo: 60 }), outcome('E4', { tempo: 60 })], true, 1000)
+  const run = { at: 1000, steps: 3, clean: 3, ms: 1500, inTime: { kept: 1, of: 2, tempo: 60 } }
+  expect(readData(stored())).toMatchObject({ damaged: false, data: { history: { 'five-finger': [run] } } })
+  for (const inTime of [null, { ...run.inTime, kept: 3 }, { ...run.inTime, of: 0 }, { ...run.inTime, tempo: 0 }])
+    expect(readData({ version: VERSION, history: { bass: [{ ...run, inTime }] } })).toMatchObject({ damaged: true, data: { history: { bass: [] } } })
+})
 test('keeps the latest 200 runs of a lesson', async () => {
   const store = await open()
   for (let i = 0; i < MOST_RUNS + 5; i++) store.recordRun(fiveFinger, [outcome('C4')], true, i)

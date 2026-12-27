@@ -70,11 +70,12 @@ export interface Data {
 /**
  * Version of the saved data. Data from before versions existed counts as 0 and has the same shape as 1.
  * 2 added `history` and `mistakes`. 3 split one entry into the device's and one for each profile. 4 added `practised` and `days`. 5 added `key` to runs. 6 added `tests`. 7 added `streaks`.
+ * 8 added `inTime` to runs.
  * Raise it, and convert older data at the top of `readData`, when a saved value changes meaning.
  * A new setting only needs a default and a check. Raise it for new history too, as 2 did: an older copy of the app that is
  * still open leaves out what it doesn't know, and would save without it.
  */
-export const VERSION = 7
+export const VERSION = 8
 
 /** What "Clear progress" goes back to. */
 export const noProgress = { lessons: {}, misses: {}, history: {}, mistakes: {}, streaks: {}, practised: {}, days: {}, tests: {} }
@@ -118,8 +119,9 @@ const settings: { [K in Exclude<keyof Data, Collection>]: (v: unknown) => boolea
 const isScore = (_: string, v: unknown) => isRecord(v) && within(0, 100)(v.best) && count(v.runs)
 const isMiss = (midi: string, v: unknown) => /^\d{1,3}$/.test(midi) && Number(midi) <= 127 && within(0, 4)(v)
 const positive = (v: unknown) => count(v) && (v as number) > 0
+const isInTime = (v: unknown) => isRecord(v) && positive(v.of) && wholeWithin(0, v.of as number)(v.kept) && wholeWithin(TEMPO.min, TEMPO.max)(v.tempo)
 const isRun = (v: unknown): v is Run => isRecord(v) && within(0, 8.64e15)(v.at) && positive(v.steps) && wholeWithin(0, v.steps as number)(v.clean)
-  && (v.ms === null || count(v.ms)) && (v.key === undefined || isKeyName(v.key))
+  && (v.ms === null || count(v.ms)) && (v.key === undefined || isKeyName(v.key)) && (v.inTime === undefined || isInTime(v.inTime))
 const isPlayed = ([name, v]: [string, unknown]) => isNoteCode(name) && isRecord(v) && positive(v.times) && positive(v.runs)
 const isMistake = (key: string, v: unknown) => isMistakeKey(key) && isRecord(v) && positive(v.missed) && positive(v.runs)
   && wholeWithin(0, FORGET_AFTER - 1)(v.streak) && (v.label === undefined || typeof v.label === 'string')
@@ -170,7 +172,8 @@ export function readData(value: unknown): Reading {
   data.history = Object.fromEntries(entries('history', (_, v) => Array.isArray(v)).map(([id, v]) => {
     const good = (v as unknown[]).filter(isRun)
     if (good.length < (v as unknown[]).length) damaged = true
-    return [id, good.slice(-MOST_RUNS).map(({ at, steps, clean, ms, key }) => ({ at, steps, clean, ms, ...(key && { key }) }))]
+    return [id, good.slice(-MOST_RUNS).map(({ at, steps, clean, ms, key, inTime }) =>
+      ({ at, steps, clean, ms, ...(key && { key }), ...(inTime && { inTime: { kept: inTime.kept, of: inTime.of, tempo: inTime.tempo } }) }))]
   }))
   data.mistakes = Object.fromEntries(entries('mistakes', isMistake))
   data.streaks = Object.fromEntries(entries('streaks', (key, v) => isStreakKey(key) && wholeWithin(0, MOST_STREAK)(v)))

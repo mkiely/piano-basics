@@ -89,6 +89,12 @@ function heldLine(count: number, rhythm: Rhythm, bar: number, random: () => numb
   return room === count * 2 ? Array(count).fill(2) : [...Array(count - 1).fill(1), room - count + 1]
 }
 
+/**
+ * Beats from this step to the next as a lesson that waits writes them: single notes as quarters, and chords and pairs as whole notes. A chord
+ * held under a melody is a whole note too, but the melody goes on after one beat.
+ */
+export const beatsWritten = ({ notes, hold }: Step) => (notes.length > 1 && !hold ? 4 : 1)
+
 /** Whole bars, and never so few beats that there is no time to get ready. */
 export const countInFor = (beatsPerBar: number) => Math.ceil(3 / beatsPerBar) * beatsPerBar
 

@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { sample, type Lesson } from '../music/lessons.ts'
 import { keyTitle, type KeyName } from '../music/signatures.ts'
 import { pianoRange } from '../piano.ts'
-import { describeRepeat, describeTrends, median, MOST_RUNS, percent, repeated, seconds, TREND_RUNS, unitOf, type Run } from '../progress.ts'
+import { atLatestTempo, describeRepeat, describeTrends, median, MOST_RUNS, percent, percentInTime, repeated, seconds, TREND_RUNS, unitOf, type Run } from '../progress.ts'
 import { useData } from '../store.ts'
+import { plural } from '../words.ts'
 import { Chart } from './Chart.tsx'
 import { Choice } from './Choice.tsx'
 import { Header } from './Header.tsx'
@@ -63,6 +64,9 @@ function Figures({ runs, best, unit }: { runs: Run[]; best?: number; unit: strin
   const times = runs.map((r) => r.ms)
   const timed = times.filter((t) => t !== null)
   const trends = describeTrends(runs)
+  const same = atLatestTempo(runs)
+  const tempo = same.at(-1)?.inTime.tempo
+  const kept = same.map((r) => percentInTime(r.inTime))
   // The latest few together: one run alone jumps about.
   const recent = runs.slice(-5)
   const [accuracy, speed] = [median(recent.map(percent))!, median(recent.flatMap((r) => r.ms ?? []))]
@@ -70,6 +74,7 @@ function Figures({ runs, best, unit }: { runs: Run[]; best?: number; unit: strin
     <>
       <dl className="figures">
         <div><dt>Right first time</dt><dd>{Math.round(accuracy)}%</dd><dd>{trends.accuracy ?? (best !== undefined && `Best ${best}%`)}</dd></div>
+        {tempo && <div><dt>In time at {tempo}</dt><dd>{Math.round(median(kept.slice(-5))!)}%</dd><dd>{trends.time ?? `From ${plural(Math.min(5, kept.length), 'run')} at this tempo`}</dd></div>}
         <div><dt>Time to the next {unit}</dt><dd>{speed === null ? '–' : seconds(speed)}</dd><dd>{trends.speed}</dd></div>
       </dl>
       <p className="tip">
@@ -79,14 +84,15 @@ function Figures({ runs, best, unit }: { runs: Run[]; best?: number; unit: strin
       {runs.length > 1 && (
         <>
           <Chart title="Right first time" note="Higher is better." runs={runs} values={runs.map(percent)} ticks={[0, 50, 100]} format={(v) => `${v}%`} />
-          {timed.length > 1 && <Chart title={`Time to the next ${unit}`} note="Lower is faster." runs={runs} values={times} ticks={timeTicks(timed)} format={seconds} short={(v) => `${v / 1000} s`} />}
+          {same.length > 1 && <Chart title={`In time at ${tempo} beats per minute`} note="Higher is better. Only runs at this tempo." runs={same} values={kept} ticks={[0, 50, 100]} format={(v) => `${v}%`} />}
+          {timed.length > 1 && <Chart title={`Time to the next ${unit}`} note="Lower is faster. In time, the tempo decides this." runs={runs} values={times} ticks={timeTicks(timed)} format={seconds} short={(v) => `${v / 1000} s`} />}
           <details>
             <summary>Show every run as a table</summary>
             <table>
-              <thead><tr><th>Run</th><th>Date</th><th>Right first time</th><th>Time</th></tr></thead>
+              <thead><tr><th>Run</th><th>Date</th><th>Right first time</th><th>In time</th><th>Time</th></tr></thead>
               <tbody>
                 {runs.map((r, i) => (
-                  <tr key={i}><td>{i + 1}</td><td>{new Date(r.at).toLocaleDateString(undefined, { dateStyle: 'medium' })}</td><td>{percent(r)}% ({r.clean} of {r.steps})</td><td>{r.ms === null ? '–' : seconds(r.ms)}</td></tr>
+                  <tr key={i}><td>{i + 1}</td><td>{new Date(r.at).toLocaleDateString(undefined, { dateStyle: 'medium' })}</td><td>{percent(r)}% ({r.clean} of {r.steps})</td><td>{r.inTime ? `${percentInTime(r.inTime)}% at ${r.inTime.tempo}` : '–'}</td><td>{r.ms === null ? '–' : seconds(r.ms)}</td></tr>
                 )).reverse()}
               </tbody>
             </table>

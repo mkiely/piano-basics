@@ -32,6 +32,8 @@ interface Props { title: string; clef: Clef; exercise: Exercise;
   readAhead?: boolean
   /** Each phrase is played aloud, and only its first note is on the staff. */
   byEar?: boolean
+  /** Its notes are written as long as they should last, so they can be judged by the tempo. */
+  timed?: boolean
   /** Part of a test, so nothing on screen may help. */
   test?: {
     /** Said until the first note is played. */
@@ -50,7 +52,7 @@ const NONE: number[] = []
 const BREATH = 600
 const SPACING = 700
 
-export function Practice({ title, clef, exercise, inKey = false, careful, readAhead = false, byEar = false, test, onTime, onDone, onExit }: Props) {
+export function Practice({ title, clef, exercise, inKey = false, careful, readAhead = false, byEar = false, timed = false, test, onTime, onDone, onExit }: Props) {
   const { steps, key } = exercise
   const saved = useData()
   const data = useMemo(() => (test ? { ...saved, keysOpen: false, showNames: false, showReferences: false } : saved), [saved, !test])
@@ -80,6 +82,8 @@ export function Practice({ title, clef, exercise, inKey = false, careful, readAh
 
   const keysOpen = useRef(data.keysOpen)
   keysOpen.current = data.keysOpen
+  const tempo = useRef<number | undefined>(undefined)
+  tempo.current = timed ? data.tempo : undefined
   const clock = useRef<StepClock>(null!)
   clock.current ??= new StepClock()
   const practice = useRef<ActiveTime>(null!)
@@ -90,7 +94,7 @@ export function Practice({ title, clef, exercise, inKey = false, careful, readAh
   const nextInView = useRef(false)
   const advance = useCallback((clean: boolean, skipped = false) => {
     if (keysOpen.current) guided.current = true
-    const result = { clean, skipped, helped: helped.current, wrong: wrongs.current, ms: clock.current.lap(performance.now(), !skipped) }
+    const result = { clean, skipped, helped: helped.current, wrong: wrongs.current, ms: clock.current.lap(performance.now(), !skipped), ...(tempo.current && { tempo: tempo.current }) }
     setResults((r) => [...r, result])
     spend.current(practice.current.take())
     wrongs.current = []
