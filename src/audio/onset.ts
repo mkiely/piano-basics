@@ -1,3 +1,4 @@
+import { FLOORS } from './detector.ts'
 import { Spectrum } from './fft.ts'
 
 /*
@@ -38,7 +39,7 @@ export class OnsetFinder {
   /** Recent growth, to know what is usual. */
   private usual: number[] = []
 
-  constructor(sampleRate: number, floor = 0.0008) {
+  constructor(sampleRate: number, floor = FLOORS.normal) {
     this.sampleRate = sampleRate
     this.floor = floor
     this.spectrum = new Spectrum(sampleRate > 50000 ? 4096 : 2048)

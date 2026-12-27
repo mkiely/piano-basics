@@ -91,6 +91,8 @@ What broke during tuning, and why the code looks the way it does:
   background, which can swallow the right note. So lessons pass held notes to `setTarget`. Holding itself isn't checked.
 - So an extra note an octave above an expected one goes unnoticed. Known limit; lessons avoid it.
 - Small microphones lose low fundamentals, so low notes are judged by several overtones.
+- `FLOORS` was once eight times higher, so soft playing moved the meter but wasn't recognized (reported on an iPad). `tests/quiet.test.ts` guards
+  this. Other tests play loudly, so they don't notice a floor that is too high.
 - Scrolling lessons (`follow.ts`) give each step its own detector, with overlapping times, because one detector ignores sound just after
   its target changes. Tested up to the tempos in `FASTEST` in `pace.ts`, so don't raise those without tests. Eighth notes under the
   pedal start to be missed above 80. A chord with one wrong note sometimes passes.

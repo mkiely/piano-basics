@@ -300,8 +300,6 @@ export const getData = () => data
 export const useData = () =>
   useSyncExternalStore(subscribe, getData)
 
-export const FLOORS = { low: 0.003, normal: 0.0008, high: 0.0003 }
-
 /** Save a finished run. `counts` is false for runs that shouldn't set a best score or join the progress charts. */
 export function recordRun(lesson: Pick<Lesson, 'id' | 'clef' | 'byEar' | 'away'>, outcomes: Outcome[], counts: boolean, now = Date.now(), key?: KeyName) {
   const misses = { ...data.misses }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { clickSamples } from '../src/audio/click.ts'
 import { startClock } from '../src/audio/clock.ts'
+import { FLOORS } from '../src/audio/detector.ts'
 import { play, RATE, render } from './piano.ts'
 
 beforeEach(() => void vi.useFakeTimers())
@@ -59,7 +60,7 @@ const withClicks = (audio: Float32Array, bpm: number, loudness: number) => {
 test.each([1, 0.2])('clicks at loudness %d are never taken for notes', (loudness) => {
   for (const target of [[36], [60], [84], [48, 52, 55], [60, 64, 67], [48, 76]])
     for (const bpm of [60, 120, 240])
-      expect(play([target], withClicks(render([], 5), bpm, loudness), { floor: 0.0003 }), `${target} at ${bpm}`).toMatchObject({ step: 0, wrong: [] })
+      expect(play([target], withClicks(render([], 5), bpm, loudness), { floor: FLOORS.high }), `${target} at ${bpm}`).toMatchObject({ step: 0, wrong: [] })
 })
 test('playing is followed over the clicks', () => {
   const steps = [[60], [64], [43], [60, 64, 67], [59, 62, 67], [48, 52, 55], [72]]
