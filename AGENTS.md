@@ -17,7 +17,7 @@ A web app that teaches music reading by listening to a real piano through the mi
 ## Commands
 
 - `npm run dev`; `.claude/launch.json` runs it on port 5183.
-- `npm test`: about 16 s. Files run in parallel, so split slow tests into separate files.
+- `npm test`: about 30 s. Files run in parallel, so split slow tests into separate files.
 - `npm run build`: includes the type-check. It can run at the same time as the tests.
 
 ## Branches
@@ -75,6 +75,10 @@ Use these before writing another copy. `README.md` lists the rest.
 It checks for the notes the lesson expects; it doesn't transcribe. The numbers were tuned against
 `tests/piano.ts`, then tried on a real piano, so change them only with a failing test first. Turn
 each real misheard note into a test.
+
+From strike to accepted, a note takes about 70 ms high up, 80 in the middle, 150 low down and 120 to 185 in chords. Some 40 ms of that is
+confirming it (`LOOK_MS` and `CONFIRM_CORRECT_MS`); the rest is filling the analysis window, which low notes and chords need.
+`tests/detector-delay.test.ts` guards this. The microphone, browser and screen add their own.
 
 What broke during tuning, and why the code looks the way it does:
 

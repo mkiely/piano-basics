@@ -1,4 +1,4 @@
-import { Detector, type DetectorOptions } from '../src/audio/detector.ts'
+import { Detector, LOOK_MS, type DetectorOptions } from '../src/audio/detector.ts'
 
 export const RATE = 48000
 export interface Strike { at: number; midi: number; gain?: number; release?: number }
@@ -89,7 +89,7 @@ export function play(steps: number[][], audio: Float32Array, options?: DetectorO
   padded.set(audio, d.size)
   const result: Result = { step: 0, acceptedAt: [], wrong: [] }
   d.setTarget(steps[0], [], held(0))
-  const hop = Math.round(RATE * 0.035)
+  const hop = Math.round(RATE * LOOK_MS / 1000)
   for (let end = d.size; end <= padded.length; end += hop) {
     const t = (end - d.size) / RATE
     const r = d.process(padded.subarray(end - d.size, end), t * 1000)

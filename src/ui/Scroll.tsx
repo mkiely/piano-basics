@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { startBeats } from '../audio/beats.ts'
-import { loudness } from '../audio/detector.ts'
+import { LOOK_MS, loudness } from '../audio/detector.ts'
 import { Follower } from '../audio/follow.ts'
 import { mic } from '../audio/mic.ts'
 import { countPractice } from '../count-practice.ts'
@@ -138,7 +138,7 @@ export function Scroll({ title, clef, exercise, inKey = false, onTime, onDone, o
       }
       setIndex(Math.max(first, stepAt(time.at, beatAt(origin, now))))
       if (practice.idle(performance.now()) !== null) setPlaying(false)
-    }, 33)
+    }, LOOK_MS)
 
     let frame = 0
     let before = performance.now()

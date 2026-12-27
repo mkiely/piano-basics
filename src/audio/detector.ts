@@ -40,7 +40,12 @@ const RING_MARGIN = 1.4
 // shares of the loudest peak.
 const CHORD_PEAK = 0.006
 const CHORD_NOTE = 0.012
-const CONFIRM_CORRECT_MS = 50
+/** How often to call `process`, in milliseconds. Looking less often makes every note later, because a note is only confirmed at a look. */
+export const LOOK_MS = 16
+// Just under two looks, so that a timer running slightly early doesn't cost a third.
+const CONFIRM_CORRECT_MS = 30
+/** How much of the way the background moves towards the sound in each millisecond. */
+const DRIFT = 0.002 / 35
 const CONFIRM_WRONG_MS = 170
 
 const cents = (a: number, b: number) => 1200 * Math.log2(a / b)
@@ -59,6 +64,7 @@ export class Detector {
   private holding = false
   private settleUntil: number | null = null
   private needsBase = true
+  private lastLook = 0
   private correctSince: number | null = null
   private wrongNote: number | null = null
   private wrongSince = 0
@@ -101,6 +107,9 @@ export class Detector {
 
   process(samples: Float32Array, now: number): Reading {
     const level = loudness(samples)
+    // By time, not by look, so that looking more often doesn't change it. Capped in case the timer stalls.
+    const drift = DRIFT * Math.min(140, now - this.lastLook)
+    this.lastLook = now
     this.spec.compute(samples, this.cur)
     const reading: Reading = { level, present: [], correct: false, wrong: null }
 
@@ -108,7 +117,7 @@ export class Detector {
 
     const { cur, base } = this
     for (let k = 0; k < cur.length; k++) {
-      base[k] = cur[k] < base[k] ? cur[k] : base[k] + 0.002 * (cur[k] - base[k])
+      base[k] = cur[k] < base[k] ? cur[k] : base[k] + drift * (cur[k] - base[k])
     }
 
     const fresh = this.peaks(true)
