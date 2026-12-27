@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { groups, lessons } from '../music/lessons.ts'
 import { keyTitle } from '../music/signatures.ts'
-import { duration, GOALS, spansFor, sumSpans, towardsGoal, type Spans } from '../practice-time.ts'
+import { daysThisWeek, duration, GOALS, spansFor, sumSpans, towardsGoal, type Spans } from '../practice-time.ts'
 import { dayReport, type DayReport } from '../progress.ts'
 import { update, useData, useProfiles } from '../store.ts'
 import { plural } from '../words.ts'
@@ -31,6 +31,8 @@ export function Time({ onExit }: { onExit: () => void }) {
   const total = sumSpans(rows.map((g) => g.spans))
   const today = dayReport(data, now)
   const goal = data.weeklyGoal
+  const practisedOn = daysThisWeek(data.days, now)
+  const onDays = practisedOn > 0 ? `, on ${plural(practisedOn, 'day')}` : ''
   return (
     <main className="progress">
       <Header cut title={`Practice time${profiles.length > 1 ? `: ${profiles.find((p) => p.id === current)!.name}` : ''}`} back="Home" onExit={onExit} />
@@ -38,7 +40,7 @@ export function Time({ onExit }: { onExit: () => void }) {
         <h2>This week</h2>
         <label className="row">
           <span>Weekly goal<small>{!goal ? 'Pick how long you would like to practise each week.'
-            : total.week >= goal * 60_000 ? `Reached: ${duration(total.week)} this week.` : `${towardsGoal(total.week, goal)} so far.`}</small></span>
+            : total.week >= goal * 60_000 ? `Reached: ${duration(total.week)} this week${onDays}.` : `${towardsGoal(total.week, goal)} so far${onDays}.`}</small></span>
           <select value={goal} onChange={(e) => update({ weeklyGoal: Number(e.target.value) })}>
             {GOALS.map((g) => <option key={g} value={g}>{g ? duration(g * 60_000) : 'No goal'}</option>)}
           </select>

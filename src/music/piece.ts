@@ -88,6 +88,10 @@ export function prepare(piece: Piece, range: Range, from = 0, to = piece.bars - 
   return made
 }
 
+/** As many bars again after these, or null at the end of the piece. */
+export const barsAfter = ({ bars }: Piece, from: number, to: number) =>
+  (to + 1 < bars ? { from: to + 1, to: Math.min(bars - 1, to + 1 + to - from) } : null)
+
 /** What the player should know before playing, in full sentences. The most important first. */
 export function describeLimits(piece: Piece, { partly, offKeyboard, outOfRange, keyChanges }: Prepared): string[] {
   const { found } = piece

@@ -63,11 +63,17 @@ export function addTime({ practised, days }: { practised: Times; days: Days }, l
   return { practised: plus(practised, lesson, ms), days: Object.fromEntries(Object.entries(all).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-MOST_DAYS)) }
 }
 
+/** Weeks start on Monday. */
+const mondayOf = (d: Date) => dayOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)))
+/** On how many days this week there was any practice. */
+export const daysThisWeek = (days: Days, now: Date) =>
+  Object.entries(days).filter(([day, times]) => day >= mondayOf(now) && day <= dayOf(now) && Object.values(times).some((ms) => ms > 0)).length
+
 export interface Spans { today: number; week: number; all: number }
-/** Time in one lesson. Weeks start on Monday. */
+/** Time in one lesson. */
 export function spansFor(lesson: string, { practised, days }: { practised: Times; days: Days }, now: Date): Spans {
   const today = dayOf(now)
-  const monday = dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)))
+  const monday = mondayOf(now)
   const week = Object.entries(days).reduce((sum, [day, times]) => (day >= monday && day <= today ? sum + (times[lesson] ?? 0) : sum), 0)
   return { today: days[today]?.[lesson] ?? 0, week, all: practised[lesson] ?? 0 }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
-import { describeLimits, prepare, type Piece } from '../music/piece.ts'
+import { barsAfter, describeLimits, prepare, type Piece } from '../music/piece.ts'
 import type { Part } from '../music/musicxml.ts'
 import { keyTitle } from '../music/signatures.ts'
 import { openMusic } from '../open-music.ts'
@@ -102,16 +102,20 @@ function Loaded({ id, onExit, children }: { id: string; onExit: () => void; chil
 }
 
 const LENGTHS = [4, 8, 16]
+/** The bars last played of each piece, until the app is closed, so that choosing others starts from there. */
+const lastPlayed = new Map<string, { from: number; to: number }>()
 /** Choose which bars to play, after reading what can't be checked. */
 export const PiecePage = ({ id, onPlay, onExit }: { id: string; onPlay: (from: number, to: number) => void; onExit: () => void }) =>
   <Loaded id={id} onExit={onExit}>{(piece) => <Choose piece={piece} onPlay={onPlay} onExit={onExit} />}</Loaded>
 
 function Choose({ piece, onPlay, onExit }: { piece: SavedPiece; onPlay: (from: number, to: number) => void; onExit: () => void }) {
   const range = usePianoRange()
-  const [from, setFrom] = useState(0)
-  const [length, setLength] = useState(piece.bars > 8 ? 8 : piece.bars)
-  const [problem, setProblem] = useState('')
   const lengths = LENGTHS.filter((n) => n < piece.bars)
+  const last = lastPlayed.get(piece.id)
+  const [from, setFrom] = useState(last?.from ?? 0)
+  // Fewer bars than any choice were played only where the piece ended, so the next longer choice gives the same ones.
+  const [length, setLength] = useState(last ? lengths.find((n) => n > last.to - last.from) ?? piece.bars : piece.bars > 8 ? 8 : piece.bars)
+  const [problem, setProblem] = useState('')
   const to = Math.min(piece.bars, from + length) - 1
   const prepared = useMemo(() => prepare(piece, range, from, to), [piece, range, from, to])
   const { music } = prepared
@@ -151,15 +155,17 @@ const barsTitle = ({ firstBar }: Piece, from: number, to: number) => (from === t
 
 interface PlayProps { id: string; from: number; to: number; onTime: (ms: number) => void;
   /** The minutes that were set, if the practice timer has run out. */
-  takeTimeUp: () => number | null; onExit: () => void }
+  takeTimeUp: () => number | null; onBars: (from: number, to: number) => void; onExit: () => void }
 export const PlayPiece = (props: PlayProps) => <Loaded id={props.id} onExit={props.onExit}>{(piece) => <Play {...props} piece={piece} />}</Loaded>
 
-function Play({ piece, from, to, onTime, takeTimeUp, onExit }: PlayProps & { piece: SavedPiece }) {
+function Play({ piece, from, to, onTime, takeTimeUp, onBars, onExit }: PlayProps & { piece: SavedPiece }) {
   const range = usePianoRange()
   // Fixed while it is played.
   const [{ music }] = useState(() => prepare(piece, range, from, to))
   const [run, setRun] = useState(() => ({ id: 0, exercise: music?.exercise }))
   const [done, setDone] = useState<{ results: Outcome[]; timeUp: number | null } | null>(null)
+  useEffect(() => { if (from < piece.bars) lastPlayed.set(piece.id, { from, to: Math.min(to, piece.bars - 1) }) }, [piece, from, to])
+  const next = barsAfter(piece, from, to)
   const title = `${piece.title}, ${barsTitle(piece, from, Math.min(to, piece.bars - 1))}`
   if (!music || !run.exercise) return <main><Header cut title={piece.title} back="Back" onExit={onExit} /><p className="notice">There is nothing to play in these bars.</p></main>
   const begin = (exercise = music.exercise) => {
@@ -179,6 +185,7 @@ function Play({ piece, from, to, onTime, takeTimeUp, onExit }: PlayProps & { pie
       <div className="actions">
         {misses.length > 0 && <button className="primary" onClick={() => begin({ key: music.exercise.key, steps: results.filter((r) => !r.clean).map((r) => onItsOwn(r.step)) })}>Practise these misses</button>}
         <button className={misses.length ? undefined : 'primary'} onClick={() => begin()}>Play again</button>
+        {next && <button onClick={() => onBars(next.from, next.to)}>Play {barsTitle(piece, next.from, next.to)}</button>}
         <button onClick={onExit}>Choose other bars</button>
       </div>
     </main>
