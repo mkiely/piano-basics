@@ -59,8 +59,8 @@ Use these before writing another copy. `README.md` lists the rest.
   with one that returns a `MediaStreamAudioDestinationNode`'s stream, then play oscillators into it.
 - The mic stops whenever the page is hidden. Some automated screenshot tools hide the page for a
   moment, so a mic that looks "off" afterwards is expected.
-- After 60 seconds with nothing played or tapped, practice pauses: the clocks stop and the screen may sleep, but the mic stays
-  on so that a note can resume it. Each on-screen key press counts as a tap, so to test resuming by sound alone, stop
+- After 60 seconds with nothing played or tapped, practice pauses: the clocks stop, but the mic stays on so that
+  a note can resume it. The screen may sleep 10 minutes after that (`src/ui/useAwake.ts`), because an unheard chord looks like a pause. Each on-screen key press counts as a tap, so to test resuming by sound alone, stop
   `pointerdown` from reaching `document`.
 - Pages in background tabs don't get resize events, so the staff may not draw there.
 - Settings persist in `localStorage`, in entries starting with `piano-basics`. "Always show" keys can stay on from an
@@ -118,6 +118,8 @@ What broke during tuning, and why the code looks the way it does:
   reference notes, so showing them doesn't move the player's place.
 - A test in the learning path is `Practice` with `test` set, which hides everything that helps. Hide any new help there too. Chord names stay,
   because the lessons show them.
+- Keys that open as a hint must not move the music: `.sheet.spare` keeps it where it will be with the keys open, and their space stays
+  until the next line. The simulator always shows the keys, so check this with a fake microphone.
 - `ScrollNotes.tsx` draws a whole lesson once, then only moves and recolours it. Don't make it redraw on each beat.
 - Feedback text has a fixed height so that a longer message doesn't resize the music.
 - Check practice at 667x325, 844x340, 932x365, 1024x700, 1180x750 and 390x664, with the keys open.

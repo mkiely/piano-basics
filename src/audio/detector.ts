@@ -36,6 +36,10 @@ const HIGHEST = 90
 const MAX_HZ = 4000
 const MIN_HZ = 55
 const RING_MARGIN = 1.4
+// One note of a chord can be far quieter than the rest, from uneven touch or a room that weakens its pitch. These are
+// shares of the loudest peak.
+const CHORD_PEAK = 0.006
+const CHORD_NOTE = 0.012
 const CONFIRM_CORRECT_MS = 50
 const CONFIRM_WRONG_MS = 170
 
@@ -222,7 +226,7 @@ export class Detector {
     const to = Math.min(cur.length - 2, Math.ceil(MAX_HZ / hz))
     let loudest = 0
     for (let k = from; k < to; k++) loudest = Math.max(loudest, cur[k])
-    const threshold = Math.max(this.floor, 0.012 * loudest)
+    const threshold = Math.max(this.floor, (this.target.length > 1 ? CHORD_PEAK : 0.012) * loudest)
     const found: Peak[] = []
     for (let k = from; k < to; k++) {
       const v = cur[k]
@@ -267,9 +271,12 @@ export class Detector {
     const own = peaks.filter((p) => !others.some((n) => this.harmonicOf(p.f, n) > 0))
     const amps = this.partials(midi, own, 6)
     const strongest = max(amps)
-    if (strongest < 0.05 * max(peaks.map((p) => p.amp))) return false
+    const loudest = max(peaks.map((p) => p.amp))
+    if (strongest < (others.length ? CHORD_NOTE : 0.05) * loudest) return false
     if (midi >= 55) {
       if (amps[0] >= 0.06 * strongest) return true
+      // A room can also cancel the fundamental of one note in a chord. Its odd harmonics don't fit the same note an octave up.
+      if (others.length && Math.max(amps[2], amps[4]) >= 0.05 * loudest && amps.filter((a) => a > 0).length >= 2) return true
       // Replaying a note under the pedal can cancel its own ringing fundamental,
       // so it shows no rise there. The other harmonics still do.
       return this.ringing(midi) && amps[1] > 0 && Math.max(amps[2], amps[4]) > 0

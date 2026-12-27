@@ -10,7 +10,6 @@ import { pianoRange } from '../piano.ts'
 import { ActiveTime } from '../practice-time.ts'
 import { FLOORS, useData } from '../store.ts'
 import { getDelay, saveDelay } from '../timing-delay.ts'
-import { keepAwake } from '../wake.ts'
 import { Card } from './Card.tsx'
 import { Header } from './Header.tsx'
 import { PlayIcon, SkipIcon, StopIcon } from './icons.tsx'
@@ -23,6 +22,7 @@ import { TapNotes } from './TapNotes.tsx'
 import { TempoPanel } from './TempoPanel.tsx'
 import { useMic } from './useMic.ts'
 import { useSize } from './useSize.ts'
+import { useAwake } from './useAwake.ts'
 
 /** The rhythms to choose from. */
 export function Rhythms({ onPick, onExit }: { onPick: (k: RhythmKind) => void; onExit: () => void }) {
@@ -59,7 +59,6 @@ export function Tap({ kind, onTime, onExit }: Props) {
   const [learned, setLearned] = useState<boolean | null>(null)
   const [beat, setBeat] = useState<{ at: number; inBar: number } | null>(null)
   const [silent, setSilent] = useState(false)
-  const [needsTap, setNeedsTap] = useState(false)
   const [meter, showLevel] = useMeter()
   const latest = useRef({ data, onTime })
   latest.current = { data, onTime }
@@ -150,7 +149,7 @@ export function Tap({ kind, onTime, onExit }: Props) {
       setBeat(null)
     }
   }, [on, task, tempo, bars, kind, delay, showLevel])
-  useEffect(() => (on ? keepAwake(setNeedsTap) : undefined), [on])
+  const needsTap = useAwake(on)
 
   const [box, { width, height }] = useSize()
 
