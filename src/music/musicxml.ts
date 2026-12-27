@@ -1,5 +1,6 @@
 /** Reads MusicXML, the format notation programs exchange. Takes a parsed document, so it needs no browser APIs. */
 import type { Finding, Piece, PieceNote, PieceStep } from './piece.ts'
+import { beamed, dotted, QUARTER, type Mark, type Time, type Writing } from './sheet.ts'
 import type { KeyName } from './signatures.ts'
 import { circleOfFifths, fromMidi, note, pitchName, type Note, type StaffName } from './theory.ts'
 
@@ -56,8 +57,19 @@ export function readScore(root: Xml, fileName = ''): Score {
 
 interface Struck { at: number; end: number; note: Note; staff: string; finger?: number; bar: number }
 
-/** Times are whole numbers, so that voices with different note lengths still line up. This many fit in a quarter note. */
-const QUARTER = 10_080
+/** The names of note lengths here and in VexFlow. */
+const TYPES: Record<string, string> = { long: 'w', breve: '1/2', whole: 'w', half: 'h', quarter: 'q', eighth: '8', '16th': '16', '32nd': '32', '64th': '64', '128th': '128' }
+const LASTS: [string, number][] = [['w', 4], ['h', 2], ['q', 1], ['8', 1 / 2], ['16', 1 / 4], ['32', 1 / 8], ['64', 1 / 16]]
+/** What to write for a note whose length isn't named in the file. */
+function lengthOf(ticks: number): string {
+  const quarters = ticks / QUARTER
+  for (const by of [1, 1.5, 1.75, 2 / 3])
+    for (const [length, lasts] of LASTS) if (Math.abs(lasts * by - quarters) < 0.001) return length + dotted(by === 1.5 ? 1 : by === 1.75 ? 2 : 0)
+  return (LASTS.find(([, lasts]) => lasts <= quarters) ?? LASTS.at(-1)!)[0]
+}
+
+/** A note, chord or rest as the file writes it. Its notes are put on a staff once every clef is known. */
+interface Raw extends Omit<Mark, 'staff' | 'notes'> { staff: string; notes: { struck: Struck; finger?: number; tied?: true; tie?: true }[] }
 
 function readPart(title: string, measures: Xml[]): Piece | null {
   const struck: Struck[] = []
@@ -67,6 +79,15 @@ function readPart(title: string, measures: Xml[]): Piece | null {
   const see = (what: Finding, times = 1) => { found[what] = (found[what] ?? 0) + times }
   /** The note each pitch was last struck as, to add ties to. */
   const latest = new Map<number, Struck>()
+  /** The same for what is written, where a tied note is written again. */
+  const lastWritten = new Map<number, Raw['notes'][number]>()
+  const raws: Raw[] = []
+  const bars: Writing['bars'] = []
+  const tempos: Writing['tempos'] = []
+  let meter: Time = [4, 4]
+  /** Numbers the groups of notes joined by a beam or a tuplet. */
+  let groups = 0
+  let hasBeams = false
   let divisions = 1
   let start = 0
 
@@ -74,6 +95,36 @@ function readPart(title: string, measures: Xml[]): Piece | null {
     let now = start
     let end = start
     let chordAt = start
+    const rawsBefore = raws.length
+    /** What a note that belongs to a chord is added to. */
+    let chord: Raw | undefined
+    /** The beam and the tuplet each voice is in. */
+    const beams = new Map<string, number>()
+    const tuplets = new Map<string, { id: number; count: number }>()
+    const tempo = (quarter: number) => { if (quarter >= 10 && quarter <= 600 && tempos.at(-1)?.bar !== bar) tempos.push({ bar, quarter }) }
+    const write = (item: Xml, at: number, lasts: number): Raw => {
+      const staff = textOf(item, 'staff') || '1'
+      const line = `${staff} ${textOf(item, 'voice') || '1'}`
+      const type = TYPES[textOf(item, 'type')]
+      const beam = all(item, 'beam').find((b) => (b.getAttribute('number') ?? '1') === '1')?.textContent?.trim()
+      if (beam) hasBeams = true
+      if (beam === 'begin') beams.set(line, ++groups)
+      const joined = beam && beam !== 'forward hook' && beam !== 'backward hook' ? beams.get(line) : undefined
+      if (beam === 'end') beams.delete(line)
+      // Only the outer of two tuplets, one inside the other.
+      const ends = (kind: string) => all(item, 'notations').flatMap((n) => all(n, 'tuplet')).some((t) => t.getAttribute('type') === kind && (t.getAttribute('number') ?? '1') === '1')
+      const count = numberOf(item, 'time-modification', 'actual-notes')
+      if (ends('start') && count > 1 && count < 100) tuplets.set(line, { id: ++groups, count })
+      const tuplet = tuplets.get(line)
+      if (ends('stop')) tuplets.delete(line)
+      const raw: Raw = {
+        at, lasts, staff, line, length: type ? type + dotted(all(item, 'dot').length) : lengthOf(lasts), notes: [],
+        ...(joined && { beam: joined }), ...(tuplet && { tuplet }),
+        ...((first(item, 'rest')?.getAttribute('measure') === 'yes' || !type) && { whole: true as const }),
+      }
+      raws.push(raw)
+      return raw
+    }
     const time = (parent: Xml) => Math.round(((numberOf(parent, 'duration') || 0) * QUARTER) / divisions)
     const move = (by: number) => {
       now = Math.max(start, now + by)
@@ -93,12 +144,20 @@ function readPart(title: string, measures: Xml[]): Piece | null {
           if (sign !== 'G' && sign !== 'F') see('clef')
           clefs.push({ at: now, staff: c.getAttribute('number') ?? '1', clef: sign === 'G' ? 'treble' : sign === 'F' ? 'bass' : null })
         }
+        const beats = textOf(item, 'time', 'beats').split('+').reduce((sum, n) => sum + parseInt(n, 10), 0)
+        const unit = numberOf(item, 'time', 'beat-type')
+        if (beats >= 1 && beats <= 32 && [1, 2, 4, 8, 16, 32].includes(unit)) meter = [beats, unit]
         if (numberOf(item, 'transpose', 'chromatic')) see('transposed')
       } else if (item.tagName === 'backup') move(-time(item))
       else if (item.tagName === 'forward') move(time(item))
       else if (item.tagName === 'barline') {
         if (first(item, 'repeat') || first(item, 'ending')) see('repeats')
-      } else if (item.tagName === 'direction') {
+      } else if (item.tagName === 'sound') tempo(Number(item.getAttribute('tempo')))
+      else if (item.tagName === 'direction') {
+        const sound = Number(first(item, 'sound')?.getAttribute('tempo'))
+        const mark = all(item, 'direction-type').flatMap((d) => all(d, 'metronome'))[0]
+        const unit = LASTS.find(([length]) => length === TYPES[textOf(mark, 'beat-unit')])?.[1] ?? NaN
+        tempo(sound || numberOf(mark, 'per-minute') * unit * (first(mark, 'beat-unit-dot') ? 1.5 : 1))
         if (has(item, 'segno') || has(item, 'coda')) see('repeats')
       } else if (item.tagName === 'note') {
         // Grace notes take no time of their own.
@@ -109,7 +168,11 @@ function readPart(title: string, measures: Xml[]): Piece | null {
           chordAt = now
           move(length)
         }
-        if (first(item, 'rest')) continue
+        if (!first(item, 'chord') && !grace) chord = undefined
+        if (first(item, 'rest')) {
+          if (item.getAttribute('print-object') !== 'no' && length) write(item, at, length)
+          continue
+        }
         if (grace) see('grace')
         else if (first(item, 'cue') || item.getAttribute('print-object') === 'no') see('small')
         else if (!first(item, 'pitch')) see('unpitched')
@@ -122,24 +185,36 @@ function readPart(title: string, measures: Xml[]): Piece | null {
           if (pitch.respelled) see('spelling')
           if (first(item, 'notations', 'ornaments')) see('ornaments')
           const before = latest.get(pitch.note.midi)
+          if (!first(item, 'chord') || !chord) chord = write(item, at, length)
+          const staff = textOf(item, 'staff') || '1'
+          const finger = numberOf(item, 'notations', 'technical', 'fingering')
+          const mark: Raw['notes'][number] = { struck: { at, end: at + length, note: pitch.note, staff, bar }, ...([1, 2, 3, 4, 5].includes(finger) && { finger }) }
+          chord.notes.push(mark)
+          const from = lastWritten.get(pitch.note.midi)
+          lastWritten.set(pitch.note.midi, mark)
           if (all(item, 'tie').some((t) => t.getAttribute('type') === 'stop') && before && Math.abs(before.end - at) <= 2) {
             before.end = at + length
+            mark.tied = true
+            if (from) from.tie = true
             continue
           }
-          const finger = numberOf(item, 'notations', 'technical', 'fingering')
-          const one: Struck = { at, end: at + length, note: pitch.note, staff: textOf(item, 'staff') || '1', bar, ...([1, 2, 3, 4, 5].includes(finger) && { finger }) }
+          const one: Struck = { ...mark.struck, ...(mark.finger && { finger: mark.finger }) }
           struck.push(one)
           latest.set(pitch.note.midi, one)
         }
       }
     }
+    // Only a rest for the whole bar goes in its middle. In a short first bar it may be written as an ordinary one.
+    for (const raw of raws.slice(rawsBefore)) if (!raw.notes.length && raw.lasts === end - start && (raw.whole || raw.length === 'w')) Object.assign(raw, { whole: true, length: 'w' })
+      else delete raw.whole
+    bars.push({ at: start, lasts: end - start, time: meter })
     start = end
   })
   if (!struck.length) return null
 
   // Voices are written one after the other, so a clef change is matched to notes by its time and not by where it is in the file.
-  const staffOf = ({ at, staff, note: n }: Struck): PieceNote['staff'] =>
-    clefs.filter((c) => c.staff === staff && c.at <= at).sort((a, b) => a.at - b.at).at(-1)?.clef ?? (n.midi >= 60 ? 'treble' : 'bass')
+  const clefAt = (staff: string, at: number) => clefs.filter((c) => c.staff === staff && c.at <= at).sort((a, b) => a.at - b.at).at(-1)?.clef
+  const staffOf = ({ at, staff, note: n }: Struck): PieceNote['staff'] => clefAt(staff, at) ?? (n.midi >= 60 ? 'treble' : 'bass')
 
   struck.sort((a, b) => a.at - b.at || a.note.midi - b.note.midi || b.end - a.end)
   const steps: PieceStep[] = []
@@ -160,7 +235,16 @@ function readPart(title: string, measures: Xml[]): Piece | null {
   }
   const pickup = measures[0].getAttribute('implicit') === 'yes' || measures[0].getAttribute('number') === '0'
   if (keys[0]?.bar !== 0) keys.unshift({ bar: 0, key: 'C' })
-  return { title, bars: measures.length, firstBar: pickup ? 0 : 1, keys, steps, found }
+  const marks = raws.flatMap(({ notes, staff, ...mark }): Mark[] => {
+    if (!notes.length) return [{ ...mark, staff: clefAt(staff, mark.at) ?? (staff === '1' ? 'treble' : 'bass'), notes: [] }]
+    // A chord may be spread over both staves.
+    return (['treble', 'bass'] as const).flatMap((kind) => {
+      const here = notes.filter((n) => staffOf(n.struck) === kind)
+      return here.length ? [{ ...mark, staff: kind, notes: here.map(({ struck: s, ...n }) => ({ name: ascii(s.note), ...n })) }] : []
+    })
+  })
+  const written: Writing = { bars, marks: hasBeams ? marks : beamed(marks, bars), tempos }
+  return { title, bars: measures.length, firstBar: pickup ? 0 : 1, keys, steps, found, written }
 }
 
 /** Anything the app can't spell, such as a quarter tone, becomes the nearest piano key. */

@@ -55,6 +55,7 @@ same detector the microphone uses. This is left out of production builds.
 - `detector.ts`: checks the sound against the notes the lesson expects
 - `follow.ts`: listens to lessons that scroll, with a detector for each step that is due
 - `onset.ts`: finds when notes start, whatever their pitch, for tapping rhythms
+- `speaker.ts`: the audio clock and clicks for music that isn't listened to, without the microphone
 - `clock.ts`, `beats.ts` and `click.ts`: steady beats on the audio clock, what to do as each one is heard, and the metronome's click
 
 ### Music: `src/music/`
@@ -74,6 +75,7 @@ Lessons:
 - `pace.ts` and `score.ts`: note lengths, count-in and top tempos of lessons that scroll, and the notes, rests and ties that fill each bar
 - `tapping.ts`: the rhythms to tap, how taps are marked, and how the device's delay is worked out
 - `musicxml.ts` and `piece.ts`: read the player's own music, turn some bars into an exercise, and say what is left out or not checked
+- `sheet.ts`: the same music as it is written, with its rhythm, to play without listening: voices, stems, beams, accidentals, beats and spacing
 
 Theory pages and worksheets:
 
@@ -110,7 +112,7 @@ Theory pages and worksheets:
 ### Screens: `src/ui/`
 
 - Playing: `Practice.tsx` waits for each note, `Scroll.tsx` keeps a tempo, `Tap.tsx` is for rhythms, and `Naming.tsx` is for buttons and
-  never opens the microphone. `Test.tsx` runs a level's test
+  never opens the microphone. `Along.tsx` plays the player's own music at a tempo without listening. `Test.tsx` runs a level's test
 - After playing: `Results.tsx`, `ScrollResults.tsx`, and `Progress.tsx` with its `Chart.tsx`
 - Choosing: `Home.tsx`, `Group.tsx`, `Path.tsx` and `Pieces.tsx`
 - Theory: `Theory.tsx` has the basic pages, `TheoryKeys.tsx` key signatures and scales, `TheoryHarmony.tsx` the others about keys and
@@ -119,7 +121,7 @@ Theory pages and worksheets:
 - The player: `Settings.tsx`, `ReferencePicker.tsx`, `Profiles.tsx`, `Welcome.tsx`, `BackupControls.tsx`, and `Time.tsx` for the weekly
   goal and totals
 - Drawing music: `Staff.tsx` with VexFlow, at the positions in `staff-layout.ts`. `useLines.ts` fits a lesson to the screen one line at a
-  time. `ScrollNotes.tsx` and `TapNotes.tsx` draw notes that scroll and rhythms to tap, and `Music.tsx`, `Rhythm.tsx`, `KeyPictures.tsx`
+  time. `ScrollNotes.tsx` and `TapNotes.tsx` draw notes that scroll and rhythms to tap, `PieceNotes.tsx` the player's own music one bar at a time, and `Music.tsx`, `Rhythm.tsx`, `KeyPictures.tsx`
   and `KeyDiagram.tsx` the theory pages, with `HandShape.tsx` for a hand on them
 - Shared parts: `Header.tsx`, `LessonParts.tsx` (the top, notices and keys of a lesson), `ResultParts.tsx`, `Card.tsx`, `Choice.tsx`,
   `Panel.tsx`, `Meter.tsx` and `ReferencesButton.tsx`, with `useSize.ts` and `useMusicFonts.ts`

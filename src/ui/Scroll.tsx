@@ -9,6 +9,7 @@ import { countInFor, fastest, onlyChords, placeInBar, stepAt, timing } from '../
 import { allReferences } from '../music/references.ts'
 import { ActiveTime } from '../practice-time.ts'
 import { FLOORS, update, useData } from '../store.ts'
+import { glide } from './glide.ts'
 import { KeysIcon, PauseIcon, PlayIcon, RestartIcon } from './icons.tsx'
 import { LessonKeys, LessonTop, Notices } from './LessonParts.tsx'
 import { Meter, useMeter } from './Meter.tsx'
@@ -140,22 +141,7 @@ export function Scroll({ title, clef, exercise, inKey = false, onTime, onDone, o
       if (practice.idle(performance.now()) !== null) setPlaying(false)
     }, LOOK_MS)
 
-    let frame = 0
-    let before = performance.now()
-    let settled = false
-    const draw = (now: number) => {
-      frame = requestAnimationFrame(draw)
-      const passed = (now - before) / 1000
-      before = now
-      if (!origin) return
-      const real = beatAt(origin, heardNow())
-      // The audio clock moves in small jumps on some devices, so follow the screen's and lean towards it.
-      const smooth = shown.current + passed / period
-      shown.current = !settled || Math.abs(real - smooth) > 0.25 ? real : smooth + (real - smooth) * 0.1
-      settled = true
-      place.current()
-    }
-    frame = requestAnimationFrame(draw)
+    const stopGliding = glide(() => origin && beatAt(origin, heardNow()), period, shown, () => place.current())
 
     const stopCounting = countPractice(practice, {
       spend, active: () => practice.active(performance.now()),
@@ -167,7 +153,7 @@ export function Scroll({ title, clef, exercise, inKey = false, onTime, onDone, o
     return () => {
       stopBeats()
       clearInterval(listening)
-      cancelAnimationFrame(frame)
+      stopGliding()
       stopCounting()
       setBeat(null)
     }

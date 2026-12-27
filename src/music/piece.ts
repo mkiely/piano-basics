@@ -2,6 +2,7 @@
 import type { Range } from '../piano.ts'
 import { MASKED, type Clef, type Exercise, type Step } from './lessons.ts'
 import { plural } from '../words.ts'
+import type { Writing } from './sheet.ts'
 import type { KeyName } from './signatures.ts'
 import { note, type StaffName } from './theory.ts'
 
@@ -32,6 +33,8 @@ export interface Piece {
   steps: PieceStep[]
   /** How often each was found. */
   found: Partial<Record<Finding, number>>
+  /** The rhythm as it is written. Music opened before the app kept it has none. */
+  written?: Writing
 }
 
 /** The notes the detector is tested on: C2 to C6. */
@@ -100,7 +103,7 @@ export function describeLimits(piece: Piece, { partly, offKeyboard, outOfRange, 
     partly && `In ${plural(partly, 'place')}, only the lower notes are checked. The microphone can't tell an octave, and a few other wide gaps, from the lower note alone. Play every note you see anyway.`,
     offKeyboard && `${plural(offKeyboard, 'note')} ${isAre(offKeyboard)} left out because your piano doesn't have ${offKeyboard === 1 ? 'that key' : 'those keys'}.`,
     outOfRange && `${plural(outOfRange, 'note')} below C2 or above C6 ${isAre(outOfRange)} left out, because the app can't hear ${outOfRange === 1 ? 'it' : 'them'} reliably.`,
-    'Rhythm isn\'t shown or checked. The music waits for each note, so keep the piece beside you for note lengths, speed and loudness.',
+    `Rhythm isn't shown or checked. The music waits for each note, so keep the piece beside you for note lengths, speed and loudness${piece.written ? ', or play it without listening to see the rhythm' : ''}.`,
     keyChanges && 'The key changes in these bars. The first key signature stays, and later notes have their own sharps, flats and naturals.',
     found.repeats && "Repeats aren't followed. Every bar is here once, in the order it is written, including both endings.",
     found.grace && `${plural(found.grace, 'grace note')} ${isAre(found.grace)} left out.`,

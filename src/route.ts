@@ -8,7 +8,7 @@ import { isSheet } from './music/worksheets.ts'
  * The part of the address after `#`. Lessons are `#/<lesson>`, with `#/<lesson>/repeats` for its
  * repeated mistakes, `#/<lesson>/scroll` to play it at a tempo and `#/progress/<lesson>` for its charts, and groups `#/group/<group>`. Theory is `#/theory/<topic>`,
  * `#/path` is the learning path, with `#/path/<level>`, `#/path/<level>/test`, `#/path/<level>/print/<sheet>` for pages to print with that worksheet, and `#/path/<level>/<lesson>` for a lesson played as part of it,
- * `#/pieces` lists the music the player brought in, with `#/pieces/<id>` for each and `#/pieces/<id>/<from>-<to>` to play some of its bars, counted from 0,
+ * `#/pieces` lists the music the player brought in, with `#/pieces/<id>` for each and `#/pieces/<id>/<from>-<to>` to play some of its bars, counted from 0, or `#/pieces/<id>/<from>-<to>/along` to play them without listening,
  * `#/rhythm` lists the rhythms to tap, with `#/rhythm/<kind>` for each, and `#/time` is the practice timer and totals.
  */
 type Route =
@@ -18,7 +18,7 @@ type Route =
   | { page: 'group'; group: Group }
   | { page: 'theory'; topic?: Topic }
   | { page: 'rhythm'; kind?: RhythmKind }
-  | { page: 'pieces'; piece?: string; bars?: { from: number; to: number } }
+  | { page: 'pieces'; piece?: string; bars?: { from: number; to: number }; along?: true }
   | { page: 'path'; level?: Level }
   | { page: 'test'; level: Level }
   | { page: 'packet'; level: Level; sheet: number }
@@ -32,8 +32,8 @@ export function parseRoute(hash: string): Route {
   if (path === 'time') return { page: 'time' }
   if (path === 'theory') return { page: 'theory' }
   // Whether there is such a piece takes a moment to find out, so its page says when there isn't.
-  const [found, piece, from, to] = path.match(/^pieces(?:\/([a-z0-9]+)(?:\/(\d{1,5})-(\d{1,5}))?)?$/) ?? []
-  if (found) return { page: 'pieces', ...(piece && { piece }), ...(from && Number(from) <= Number(to) && { bars: { from: Number(from), to: Number(to) } }) }
+  const [found, piece, from, to, along] = path.match(/^pieces(?:\/([a-z0-9]+)(?:\/(\d{1,5})-(\d{1,5})(\/along)?)?)?$/) ?? []
+  if (found) return { page: 'pieces', ...(piece && { piece }), ...(from && Number(from) <= Number(to) && { bars: { from: Number(from), to: Number(to) }, ...(along && { along: true as const }) }) }
   if (path === 'rhythm') return { page: 'rhythm' }
   const kind = rhythmKinds.find((k) => path === `rhythm/${k.id}`)
   if (kind) return { page: 'rhythm', kind }
