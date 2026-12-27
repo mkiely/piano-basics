@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Clef, Exercise, Step } from '../music/lessons.ts'
 import { allReferences, type References } from '../music/references.ts'
 import { leadIn, REFERENCE_WIDTH, type Mark } from './Staff.tsx'
-import { barsAround, staffLayout } from './staff-layout.ts'
+import { barsAround, staffLayout, type Words } from './staff-layout.ts'
 import { useSize } from './useSize.ts'
 
 interface Lesson { clef: Clef; exercise: Exercise;
@@ -16,17 +16,19 @@ interface Lesson { clef: Clef; exercise: Exercise;
   references?: References
   /** Whether anything is written above the notes. */
   hasText: boolean
+  /** What is written in words above the staff. */
+  words?: Words
   /** Staff units for each step. */
   column: number
   /** Never split this many steps between two lines. */
   together?: number }
 
 /** Shows a lesson one line of music at a time, as large as the space in `box` allows. */
-export function useLines({ clef, exercise: { steps, key }, index, results, careful, references, hasText, column, together = 1 }: Lesson) {
+export function useLines({ clef, exercise: { steps, key }, index, results, careful, references, hasText, words, column, together = 1 }: Lesson) {
   const [box, { width, height }] = useSize()
   const labels = useMemo(() => (references ? allReferences(clef, key, references) : []), [clef, key, references])
-  const plain = useMemo(() => staffLayout(clef, steps, hasText).height, [clef, steps, hasText])
-  const layout = useMemo(() => staffLayout(clef, steps, hasText, labels), [clef, steps, hasText, labels])
+  const plain = useMemo(() => staffLayout(clef, steps, hasText, [], words).height, [clef, steps, hasText, words])
+  const layout = useMemo(() => staffLayout(clef, steps, hasText, labels, words), [clef, steps, hasText, labels, words])
   const { perPage, scale } = fit(width, height, {
     plain, units: layout.height, lead: leadIn(key) + (clef === 'grand' ? 28 : 12), extra: references ? REFERENCE_WIDTH : 0, column, total: steps.length, together,
   })

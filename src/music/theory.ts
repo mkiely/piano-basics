@@ -66,6 +66,13 @@ export function chord(root: Note, quality: Quality, inversion = 0): { notes: Not
   return { notes, label }
 }
 
+const IN_WORDS: Record<string, string> = { '': 'major', m: 'minor', dim: 'diminished', 7: 'seventh' }
+/** A label from `chord` in words, such as ["G major", "over B"] for G/B. Undefined for other labels, such as "3rd". */
+export function chordInWords(label: string): string[] | undefined {
+  const [, root, suffix, lowest] = /^([A-G][♯♭]?)(m|dim|7)?(?:\/([A-G][♯♭]?))?$/.exec(label) ?? []
+  return root ? [`${root} ${IN_WORDS[suffix ?? '']}`, ...(lowest ? [`over ${lowest}`] : [])] : undefined
+}
+
 const SCALES = {
   major: [0, 2, 4, 5, 7, 9, 11, 12],
   naturalMinor: [0, 2, 3, 5, 7, 8, 10, 12],

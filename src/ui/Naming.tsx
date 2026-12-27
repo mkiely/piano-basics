@@ -17,6 +17,8 @@ import { useAwake } from './useAwake.ts'
 interface Props { title: string; clef: Clef;
   /** Single notes only. */
   exercise: Exercise
+  /** The lesson is in the exercise's key, so it can be named. */
+  inKey?: boolean
   /** Which steps the player keeps getting wrong at the piano. */
   careful?: boolean[]
   /** Called often, with the practice time since the last call. */
@@ -27,7 +29,7 @@ interface Props { title: string; clef: Clef;
 const ENOUGH_TRIES = 3
 
 /** Sight reading away from the piano: each note is named on a button, so the microphone is never opened. */
-export function Naming({ title, clef, exercise, careful, onTime, onDone, onExit }: Props) {
+export function Naming({ title, clef, exercise, inKey = false, careful, onTime, onDone, onExit }: Props) {
   const { steps, key } = exercise
   const data = useData()
   const [index, setIndex] = useState(0)
@@ -45,7 +47,9 @@ export function Naming({ title, clef, exercise, careful, onTime, onDone, onExit 
   const hinting = revealed || wrongs.length >= ENOUGH_TRIES
   const choices = useMemo(() => choicesFor(key), [key])
 
-  const { box, labels, staff } = useLines({ clef, exercise, index, results, careful, references: data.showReferences ? data.references : undefined, hasText: false, column: 44 })
+  const nameKey = data.spellOut && inKey
+  const words = useMemo(() => ({ key: nameKey }), [nameKey])
+  const { box, labels, staff } = useLines({ clef, exercise, index, results, careful, references: data.showReferences ? data.references : undefined, hasText: false, words, column: 44 })
   // Also when the labels are turned on and off again within the step.
   const helped = useRef(false)
   const given = !!step && givenAway(step, labels)
@@ -126,7 +130,7 @@ export function Naming({ title, clef, exercise, careful, onTime, onDone, onExit 
       <LessonTop title={title} onExit={onExit} done={index} count={index + 1} total={steps.length} />
 
       <div className="sheet" ref={box}>
-        {staff && <Staff {...staff} wrong={hinting ? null : wrong} />}
+        {staff && <Staff {...staff} wrong={hinting ? null : wrong} nameKey={nameKey} />}
       </div>
 
       <div className="answers" role="group" aria-label="Note names">

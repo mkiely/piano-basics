@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { canScroll, groups, type Context, type Exercise, type Group as GroupInfo, type Lesson } from './music/lessons.ts'
+import { canScroll, groups, hasKey, type Context, type Exercise, type Group as GroupInfo, type Lesson } from './music/lessons.ts'
 import { describeStanding, pathKey, pathRuns, standing, type Level } from './music/path.ts'
 import { keyTitle } from './music/signatures.ts'
 import { MOST_SHEETS } from './music/worksheets.ts'
@@ -131,7 +131,7 @@ function ScrollSession({ player, lesson, first, onExit }: { player: string; less
   const [done, setDone] = useState<{ heard: boolean[]; timeUp: number | null } | null>(null)
   const title = titleOf(lesson, run.exercise)
   if (!done)
-    return <Scroll key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} onTime={(ms) => spendTime(player, lesson, ms)} onExit={onExit}
+    return <Scroll key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} inKey={hasKey(lesson)} onTime={(ms) => spendTime(player, lesson, ms)} onExit={onExit}
       onDone={(heard) => setDone({ heard, timeUp: takeTimeUp(player) })} />
   return <ScrollResults title={title} steps={run.exercise.steps} {...done} onExit={onExit}
     onAgain={() => {
@@ -175,10 +175,10 @@ function Session({ player, lesson, first, repeats, onPath, onExit, onProgress }:
     setTimeUp(takeTimeUp(player))
   }
   if (!results && lesson.away)
-    return <Naming key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} careful={careful} onTime={spend} onExit={onExit} onDone={(r) => finish(r, false)} />
+    return <Naming key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} inKey={hasKey(lesson)} careful={careful} onTime={spend} onExit={onExit} onDone={(r) => finish(r, false)} />
   if (!results)
     return (
-      <Practice key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} careful={careful} byEar={lesson.byEar} readAhead={run.readAhead} onTime={spend} onExit={onExit} onDone={finish} />
+      <Practice key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} inKey={hasKey(lesson)} careful={careful} byEar={lesson.byEar} readAhead={run.readAhead} onTime={spend} onExit={onExit} onDone={finish} />
     )
   return (
     <Results title={title} lesson={lesson} music={run.exercise.key} results={results} guided={guided} review={run.review} readAhead={run.readAhead} timeUp={timeUp}
