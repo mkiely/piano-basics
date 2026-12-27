@@ -62,14 +62,15 @@ export function App() {
   if (route.page === 'rhythm') {
     const { kind } = route
     return kind
-      ? <Tap key={`${current} ${kind.id}`} kind={kind} onTime={(ms) => spendTime(current, { id: 'rhythm' }, ms)} onExit={() => go('rhythm')} />
+      ? <Tap key={`${current} ${kind.id}`} kind={kind} onTime={(ms) => spendTime(current, { id: 'rhythm' }, ms)} takeTimeUp={() => takeTimeUp(current)} onExit={() => go('rhythm')} />
       : <Rhythms onPick={(k) => go(`rhythm/${k.id}`)} onExit={() => go('')} />
   }
   if (route.page === 'pieces') {
     const { piece, bars } = route
     if (!piece) return <Pieces onPick={(id) => go(`pieces/${id}`)} onExit={() => go('')} />
     return bars
-      ? <PlayPiece key={`${current} ${piece} ${bars.from} ${bars.to}`} id={piece} {...bars} onTime={(ms) => spendTime(current, { id: 'pieces' }, ms)} takeTimeUp={() => takeTimeUp(current)} onExit={() => go(`pieces/${piece}`)} />
+      ? <PlayPiece key={`${current} ${piece} ${bars.from} ${bars.to}`} id={piece} {...bars} onTime={(ms) => spendTime(current, { id: 'pieces' }, ms)} takeTimeUp={() => takeTimeUp(current)}
+          onBars={(from, to) => go(`pieces/${piece}/${from}-${to}`)} onExit={() => go(`pieces/${piece}`)} />
       : <PiecePage key={piece} id={piece} onPlay={(from, to) => go(`pieces/${piece}/${from}-${to}`)} onExit={() => go('pieces')} />
   }
   if (route.page === 'group') return <LessonGroup group={route.group} />

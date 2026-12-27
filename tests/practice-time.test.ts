@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { ActiveTime, addTime, clockTime, dayOf, duration, IDLE_MS, MOST_DAYS, spansFor, towardsGoal, type Days, type Times } from '../src/practice-time.ts'
+import { ActiveTime, addTime, clockTime, dayOf, daysThisWeek, duration, IDLE_MS, MOST_DAYS, spansFor, towardsGoal, type Days, type Times } from '../src/practice-time.ts'
 import { fakeStorage } from './storage.ts'
 
 const MIN = 60_000
@@ -64,6 +64,11 @@ describe('totals', () => {
     expect(spansFor('bass', t, now)).toEqual({ today: MIN, week: 2 * MIN, all: 4 * MIN })
     expect(spansFor('bass', on([2025, 11, 28], [2025, 11, 29], [2026, 0, 1]), new Date(2026, 0, 4, 22))).toEqual({ today: 0, week: 2 * MIN, all: 3 * MIN })
     expect(spansFor('treble', t, now)).toEqual({ today: 0, week: 0, all: 0 })
+  })
+  test('say on how many days there was practice this week', () => {
+    const at = (...days: [number, number, number][]) => days.reduce((t, [y, m, d]) => addTime(t, 'bass', MIN, new Date(y, m, d, 9)), none).days
+    expect(daysThisWeek(at([2026, 0, 4], [2026, 0, 5], [2026, 0, 5], [2026, 0, 7], [2026, 0, 8]), now)).toBe(2)
+    expect(daysThisWeek({}, now)).toBe(0)
   })
   test('keep the latest days, and all the time', () => {
     let t = none

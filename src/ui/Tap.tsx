@@ -18,6 +18,7 @@ import { LessonTop, Notices } from './LessonParts.tsx'
 import { Meter, useMeter } from './Meter.tsx'
 import { MetronomeFace } from './Metronome.tsx'
 import { MicGate } from './MicGate.tsx'
+import { TimeUp } from './ResultParts.tsx'
 import { TapNotes } from './TapNotes.tsx'
 import { TempoPanel } from './TempoPanel.tsx'
 import { useMic } from './useMic.ts'
@@ -44,10 +45,12 @@ const LEARN = { tempo: 60, beats: 8, bar: 4 }
 const SURE = 0.15
 const NOTHING: Judged = { marks: [], extra: 0 }
 
-interface Props { kind: RhythmKind; onTime: (ms: number) => void; onExit: () => void }
+interface Props { kind: RhythmKind; onTime: (ms: number) => void;
+  /** The minutes that were set, if the practice timer has run out. */
+  takeTimeUp: () => number | null; onExit: () => void }
 
 /** A rhythm to tap on one key, on a page that stays still. */
-export function Tap({ kind, onTime, onExit }: Props) {
+export function Tap({ kind, onTime, takeTimeUp, onExit }: Props) {
   const data = useData()
   const tempo = Math.min(data.tempo, FASTEST_TAPS)
   const [micState, startMic] = useMic()
@@ -60,13 +63,15 @@ export function Tap({ kind, onTime, onExit }: Props) {
   const [beat, setBeat] = useState<{ at: number; inBar: number } | null>(null)
   const [silent, setSilent] = useState(false)
   const [meter, showLevel] = useMeter()
-  const latest = useRef({ data, onTime })
-  latest.current = { data, onTime }
+  const [timeUp, setTimeUp] = useState<number | null>(null)
+  const latest = useRef({ data, onTime, takeTimeUp })
+  latest.current = { data, onTime, takeTimeUp }
   const on = task !== null && micState === 'on'
 
   const begin = useCallback((next: 'learn' | 'play') => {
     setLearned(null)
     setJudged(NOTHING)
+    setTimeUp(null)
     setTask(next)
   }, [])
   // Marks from a run that was stopped would look like a result.
@@ -155,6 +160,8 @@ export function Tap({ kind, onTime, onExit }: Props) {
 
   const total = useMemo(() => strikes(bars).length, [bars])
   const done = !on && judged.marks.length > 0
+  // The time of the run is saved by then, because it ends before this starts.
+  useEffect(() => { if (done) setTimeUp(latest.current.takeTimeUp()) }, [done])
   const face = on && beat ? { count: beat.at, inBar: beat.inBar, accent: data.accent && beat.inBar === 0 } : null
   const message = !on
     ? done ? describeJudged(judged)
@@ -171,6 +178,8 @@ export function Tap({ kind, onTime, onExit }: Props) {
     <main className="practice">
       <LessonTop title={kind.name} back="Rhythms" onExit={onExit} done={judged.marks.filter(Boolean).length} total={total} label="Rhythm progress" />
       <Notices on={on} silent={silent} needsTap={needsTap} />
+
+      {!on && <TimeUp minutes={timeUp} />}
 
       <div className="sheet" ref={box}>
         {width > 0 && height > 0 && <TapNotes bars={bars} beatsPerBar={kind.beatsPerBar} marks={judged.marks} width={width} height={height} />}

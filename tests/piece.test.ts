@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { checked } from '../src/music/lessons.ts'
-import { describeLimits, prepare, type Piece } from '../src/music/piece.ts'
+import { barsAfter, describeLimits, prepare, type Piece } from '../src/music/piece.ts'
 
 const FULL = { low: 21, high: 108 }
 const piece = (...steps: string[]): Piece => ({
@@ -37,4 +37,8 @@ test('some bars start in the key they are in', () => {
   const p = { ...piece('C4', 'D4', 'E4', 'F4'), keys: [{ bar: 0, key: 'C' as const }, { bar: 2, key: 'G' as const }] }
   expect(prepare(p, FULL, 2, 3)).toMatchObject({ keyChanges: false, music: { clef: 'treble', exercise: { key: 'G', steps: [{ bar: 3 }, { bar: 4 }] } } })
   expect(prepare(p, FULL, 1, 2)).toMatchObject({ keyChanges: true, music: { exercise: { key: 'C' } } })
+})
+test('the next bars are as many again, up to the end', () => {
+  const p = piece('C4', 'D4', 'E4', 'F4', 'G4')
+  expect([barsAfter(p, 0, 1), barsAfter(p, 2, 3), barsAfter(p, 3, 4), barsAfter(p, 0, 4)]).toEqual([{ from: 2, to: 3 }, { from: 4, to: 4 }, null, null])
 })
