@@ -28,5 +28,6 @@ export default defineConfig({
       },
     }),
   ],
-  test: { css: true, testTimeout: 30_000, include: ['tests/**/*.test.ts'] },
+  // The detector tests take a few seconds here, but have passed 30 on a slow GitHub machine.
+  test: { css: true, testTimeout: 90_000, include: ['tests/**/*.test.ts'] },
 })
