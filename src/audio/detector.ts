@@ -15,6 +15,12 @@ import { Spectrum } from './fft.ts'
 
 interface Peak { f: number; amp: number }
 
+/**
+ * The quietest peak treated as sound (full scale = 1), for each sensitivity in the settings. Low, because soft playing can reach
+ * a microphone without auto gain very faintly. Room noise is kept out by comparing each peak with the sound around it.
+ */
+export const FLOORS = { low: 0.0008, normal: 0.0001, high: 0.00003 }
+
 export interface DetectorOptions {
   tuningCents?: number
   /** Quietest peak amplitude treated as sound (full scale = 1). */
@@ -80,7 +86,7 @@ export class Detector {
     this.short = new Spectrum(this.size / 2)
     this.spec = this.short
     this.tuning = options.tuningCents ?? 0
-    this.floor = options.floor ?? 0.0008
+    this.floor = options.floor ?? FLOORS.normal
     this.setTarget([])
   }
 
