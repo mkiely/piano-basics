@@ -17,7 +17,7 @@ A web app that teaches music reading by listening to a real piano through the mi
 ## Commands
 
 - `npm run dev`; `.claude/launch.json` runs it on port 5183.
-- `npm test`: about 30 s. Files run in parallel, so split slow tests into separate files.
+- `npm test`: about 15 s. Files run in parallel and keep every core busy, so make slow tests cheaper before splitting them into more files.
 - `npm run build`: includes the type-check. It can run at the same time as the tests.
 
 ## Branches
