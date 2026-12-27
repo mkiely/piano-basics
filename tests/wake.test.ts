@@ -68,6 +68,27 @@ test('takes the lock again when the page comes back', async () => {
   await send('visibilitychange')
   expect(held).toBe(1)
 })
+test('keeps trying by itself, without asking for a tap again', async () => {
+  vi.useFakeTimers()
+  const tap = vi.fn()
+  const stop = keepAwake(tap)
+  await vi.advanceTimersByTimeAsync(0)
+  lose()
+  expect(tap).toHaveBeenLastCalledWith(true)
+  await vi.advanceTimersByTimeAsync(10_000)
+  expect(held).toBe(1)
+  expect(tap).toHaveBeenLastCalledWith(false)
+  allowed = false
+  lose()
+  tap.mockClear()
+  await vi.advanceTimersByTimeAsync(30_000)
+  expect(tap).not.toHaveBeenCalled()
+  stop()
+  const asked = request.mock.calls.length
+  await vi.advanceTimersByTimeAsync(30_000)
+  expect(request.mock.calls.length).toBe(asked)
+  vi.useRealTimers()
+})
 test('a lock that arrives after stopping is let go', async () => {
   keepAwake(() => {})()
   await settle()

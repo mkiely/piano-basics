@@ -9,7 +9,6 @@ import { countInFor, fastest, onlyChords, placeInBar, stepAt, timing } from '../
 import { allReferences } from '../music/references.ts'
 import { ActiveTime } from '../practice-time.ts'
 import { FLOORS, update, useData } from '../store.ts'
-import { keepAwake } from '../wake.ts'
 import { KeysIcon, PauseIcon, PlayIcon, RestartIcon } from './icons.tsx'
 import { LessonKeys, LessonTop, Notices } from './LessonParts.tsx'
 import { Meter, useMeter } from './Meter.tsx'
@@ -22,6 +21,7 @@ import { staffLayout } from './staff-layout.ts'
 import { TempoPanel } from './TempoPanel.tsx'
 import { useMic } from './useMic.ts'
 import { useSize } from './useSize.ts'
+import { useAwake } from './useAwake.ts'
 
 interface Props {
   title: string
@@ -65,7 +65,6 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
   /** The latest beat, counted from the first note, and whether it only leads in to the music. */
   const [beat, setBeat] = useState<{ at: number; countIn: boolean } | null>(null)
   const [silent, setSilent] = useState(false)
-  const [needsTap, setNeedsTap] = useState(false)
   const strip = useRef<HTMLDivElement>(null)
   const [meter, showLevel] = useMeter()
   const latest = useRef({ data, onTime, onDone })
@@ -178,7 +177,7 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
     const t = setTimeout(() => latest.current.onDone(results.current.map(Boolean)), 700)
     return () => clearTimeout(t)
   }, [finished])
-  useEffect(() => (on ? keepAwake(setNeedsTap) : undefined), [on])
+  const needsTap = useAwake(on)
 
   // ---- Drawing
   const [box, { width, height }] = useSize()

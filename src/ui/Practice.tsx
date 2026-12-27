@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Detector } from '../audio/detector.ts'
-import { mic } from '../audio/mic.ts'
+import { mic, simulated } from '../audio/mic.ts'
 import { askFor, isUnheard, phraseStart } from '../by-ear.ts'
 import { countPractice } from '../count-practice.ts'
 import { alsoSounding, checked, describe, PHRASE, type Clef, type Exercise, type Step } from '../music/lessons.ts'
 import { givenAway } from '../music/references.ts'
-import { usesFlats } from '../music/signatures.ts'
+import { signature, usesFlats, type KeyName } from '../music/signatures.ts'
 import { fromMidi, fullName, pitchName, position, type Note } from '../music/theory.ts'
 import { ActiveTime } from '../practice-time.ts'
 import { canReadNext, isHidden } from '../read-ahead.ts'
 import { StepClock, type Outcome } from '../progress.ts'
 import { FLOORS, update, useData } from '../store.ts'
-import { keepAwake } from '../wake.ts'
 import { plural } from '../words.ts'
 import { Extras } from './Extras.tsx'
 import { EyeIcon, KeysIcon, SkipIcon, SpeakerIcon } from './icons.tsx'
@@ -21,6 +20,7 @@ import { MicGate } from './MicGate.tsx'
 import { Staff } from './Staff.tsx'
 import { useLines } from './useLines.ts'
 import { useMic } from './useMic.ts'
+import { useAwake } from './useAwake.ts'
 
 interface Props { title: string; clef: Clef; exercise: Exercise;
   /** Which steps the player keeps getting wrong. */
@@ -185,11 +185,10 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, by
     return () => clearTimeout(t)
   }, [index, steps, results])
 
-  // From the moment the mic is asked for, while the tap that asked still counts. When nobody is playing, the screen may go
-  // to sleep. The mic stays on until then, so that a note can start things again.
+  // From the moment the mic is asked for, while the tap that asked still counts. While paused the mic stays on, so that
+  // a note can start things again.
   const inUse = (micState === 'starting' || micState === 'on') && !idle
-  const [needsTap, setNeedsTap] = useState(false)
-  useEffect(() => (inUse ? keepAwake(setNeedsTap) : undefined), [inUse])
+  const needsTap = useAwake(inUse)
 
   const { box, width, labels, start, end, visible, staff } = useLines({
     clef, exercise, index, results, careful, references: data.showReferences ? data.references : undefined, hasText: data.showNames || steps.some((s) => s.label || s.bar !== undefined),
@@ -199,6 +198,11 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, by
 
   const hinting = !test && (revealed || mistakes >= 3)
   const showKeys = hinting || data.keysOpen
+  // Keys that opened as a hint leave their space empty until the next line, or the music would jump as soon as the right note is played.
+  const [hintedLine, setHintedLine] = useState<number | null>(null)
+  useEffect(() => { if (hinting) setHintedLine(start) }, [hinting, start])
+  const keysDrawn = micState === 'on' && (showKeys || simulated)
+  const gap = !keysDrawn && hintedLine === start
   // A label on the note itself names it, as the keys do.
   const given = !!step && givenAway(step, labels)
   // Also when they are opened and closed again within the step.
@@ -246,16 +250,17 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, by
       <LessonTop title={title} onExit={onExit} done={(test?.before ?? 0) + index} count={(test?.before ?? 0) + Math.min(index + 1, steps.length)} total={test?.total ?? steps.length} />
       <Notices on={micState === 'on'} silent={silent} needsTap={needsTap} />
 
-      <div className="sheet" ref={box}>
+      <div className={test || keysDrawn || gap ? 'sheet' : 'sheet spare'} ref={box}>
         {staff && <Staff {...staff} hidden={hiding} present={present} wrong={wrong} names={data.showNames} labels />}
       </div>
 
       {micState === 'on' && <LessonKeys steps={steps} step={step} open={showKeys} width={width} ring={2.5} />}
+      {gap && <div className="keys" aria-hidden />}
 
       {micState === 'on' ? (
         <>
           <p className="feedback" role="status" data-tone={wrong ? 'bad' : undefined}>
-            {!step ? 'Done' : idle ? 'Paused. Play a note or tap to carry on.' : sounding ? `${test && byEar && !index ? `${test.intro} ` : ''}Listen…` : hidden ? `Play the note you just read.${nextInView.current ? ' Look at the next one.' : ''}` : `${careful?.[index] && !wrong && !hinting && !present.length && !step.hold ? 'Take care. ' : ''}${test && !byEar && !index && !wrong && !present.length ? `${test.intro} ` : ''}${byEar && !wrong && !hinting ? askFor(index, steps.length, fullName(steps[phraseStart(index)].notes[0])) : message(step, wrong, present, hinting)}`}
+            {!step ? 'Done' : idle ? 'Paused. Play a note or tap to carry on.' : sounding ? `${test && byEar && !index ? `${test.intro} ` : ''}Listen…` : hidden ? `Play the note you just read.${nextInView.current ? ' Look at the next one.' : ''}` : `${careful?.[index] && !wrong && !hinting && !present.length && !step.hold ? 'Take care. ' : ''}${test && !byEar && !index && !wrong && !present.length ? `${test.intro} ` : ''}${byEar && !wrong && !hinting ? askFor(index, steps.length, fullName(steps[phraseStart(index)].notes[0])) : message(step, wrong, present, hinting, test ? undefined : key)}`}
           </p>
           <div className="actions">
             {!test && (
@@ -276,7 +281,7 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, by
   )
 }
 
-function message(step: Step, wrong: Note | null, present: number[], hinting: boolean): string {
+function message(step: Step, wrong: Note | null, present: number[], hinting: boolean, key?: KeyName): string {
   const { notes } = step
   if (hinting) return `Play ${notes.map(fullName).join(', ')}`
   if (notes.length > 1) {
@@ -291,7 +296,11 @@ function message(step: Step, wrong: Note | null, present: number[], hinting: boo
   const away = position(notes[0]) - position(wrong)
   const way = away > 0 ? 'higher' : 'lower'
   const count = Math.abs(away)
-  if (away === 0) return `That was ${fullName(wrong)}. Check the sharps and flats.`
+  if (away === 0) {
+    const { letter, alter } = notes[0]
+    const inKey = key && alter && signature[key][letter] === alter
+    return `That was ${fullName(wrong)}. ${inKey ? `The key signature makes every ${pitchName({ ...notes[0], alter: 0 })} ${alter > 0 ? 'sharp' : 'flat'}.` : 'Check the sharps and flats.'}`
+  }
   if (pitchName(notes[0]) === pitchName(wrong)) return `That was ${fullName(wrong)}: right letter, but it should be ${count === 7 ? 'an octave' : `${count / 7} octaves`} ${way}.`
   return `That was ${fullName(wrong)}. Go ${plural(count, 'step')} ${way}.`
 }

@@ -47,6 +47,38 @@ export function render(strikes: Strike[], seconds: number, room: Room = {}): Flo
   return out
 }
 
+/**
+ * A chord as an ordinary piano sounds in an ordinary room: uneven touch, strings slightly out of tune with each other, and a room that
+ * strengthens some overtones and weakens others. `spread` is how uneven the overtones are, in tenths of a bel.
+ */
+export function roughChord(notes: number[], seed: number, spread = 8, lowCut = 300): Float32Array {
+  const r = rng(seed)
+  const out = new Float32Array(RATE * 1.6)
+  const uneven = (by: number) => 10 ** (((r() + r() + r() - 1.5) * by) / 10)
+  notes.forEach((midi, i) => {
+    const start = Math.floor(RATE * (0.3 + i * 0.02 * r()))
+    const gain = 0.05 * uneven(6)
+    const f0 = 440 * 2 ** ((midi - 69 + (r() - 0.5) * 0.12) / 12)
+    const inharmonicity = 0.0002 * 2 ** ((midi - 48) / 18)
+    for (let h = 1; h <= 14; h++) {
+      const f = f0 * h * Math.sqrt(1 + inharmonicity * h * h)
+      if (f > 9000) break
+      const amp = (gain * uneven(spread) * h ** -1.1) / Math.sqrt(1 + (lowCut / f) ** 4) / 3
+      const [fast, slow] = [(2.5 + f / 400) / RATE, (0.4 + f / 2500) / RATE]
+      for (const cents of [0, (r() - 0.5) * 3, (r() - 0.5) * 3]) {
+        const w = (2 * Math.PI * f * 2 ** (cents / 1200)) / RATE
+        const phase = r() * 0.8
+        for (let k = start; k < out.length; k++) {
+          const t = k - start
+          out[k] += amp * Math.min(1, t / 200) * (0.75 * Math.exp(-fast * t) + 0.25 * Math.exp(-slow * t)) * Math.sin(w * t + phase)
+        }
+      }
+    }
+  })
+  for (let k = 0; k < out.length; k++) out[k] += 0.0005 * (r() * 2 - 1)
+  return out
+}
+
 interface Result { step: number; acceptedAt: number[]; wrong: { step: number; midi: number; at: number }[] }
 
 /** Feed audio through the detector the way a lesson does, moving on after each correct step. */

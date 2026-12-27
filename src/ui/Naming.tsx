@@ -7,12 +7,12 @@ import { fullName, isBlack, pitchName, type Note } from '../music/theory.ts'
 import { ActiveTime } from '../practice-time.ts'
 import { StepClock, type Outcome } from '../progress.ts'
 import { useData } from '../store.ts'
-import { keepAwake } from '../wake.ts'
 import { EyeIcon, SkipIcon } from './icons.tsx'
 import { LessonTop } from './LessonParts.tsx'
 import { ReferencesButton } from './ReferencesButton.tsx'
 import { Staff } from './Staff.tsx'
 import { useLines } from './useLines.ts'
+import { useAwake } from './useAwake.ts'
 
 interface Props { title: string; clef: Clef;
   /** Single notes only. */
@@ -108,7 +108,7 @@ export function Naming({ title, clef, exercise, careful, onTime, onDone, onExit 
     }
   }, [reading, spend])
   // Answering is tapping, so there is no need to ask for a tap.
-  useEffect(() => (reading && !idle ? keepAwake(() => {}) : undefined), [reading, idle])
+  useAwake(reading && !idle)
 
   useEffect(() => {
     if (index < steps.length) return

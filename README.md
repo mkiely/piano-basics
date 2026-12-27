@@ -102,7 +102,7 @@ Theory pages and worksheets:
 - `route.ts`: the app's addresses, and which pages an update may reload
 - `piano.ts`: keyboard sizes and the range of keys the player has
 - `theme.ts`: applies the theme; the colours are in `styles.css`
-- `wake.ts`: keeps the screen on during a lesson
+- `wake.ts`: keeps the screen on during a lesson, through `ui/useAwake.ts`
 - `update.ts`: updates the installed app, but never during a lesson
 - `words.ts`: singular and plural wording
 
