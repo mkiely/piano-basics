@@ -63,6 +63,8 @@ export function Practice({ title, clef, exercise, inKey = false, careful, readAh
   const [wrong, setWrong] = useState<Note | null>(null)
   const [mistakes, setMistakes] = useState(0)
   const [revealed, setRevealed] = useState(false)
+  // The hint was closed again. Apart from `revealed`, because the step still had help.
+  const [dismissed, setDismissed] = useState(false)
   // The current step could be read before its turn, and hasn't been shown again since.
   const [ahead, setAhead] = useState(false)
   const [sounding, setSounding] = useState(false)
@@ -105,6 +107,7 @@ export function Practice({ title, clef, exercise, inKey = false, careful, readAh
     setWrong(null)
     setMistakes(0)
     setRevealed(false)
+    setDismissed(false)
   }, [])
 
   const clean = mistakes === 0 && !revealed
@@ -206,7 +209,7 @@ export function Practice({ title, clef, exercise, inKey = false, careful, readAh
   })
   nextInView.current = canReadNext(index, start, end)
 
-  const hinting = !test && (revealed || mistakes >= 3)
+  const hinting = !test && !dismissed && (revealed || mistakes >= 3)
   const showKeys = hinting || data.keysOpen
   // Keys that opened as a hint leave their space empty until the next line, or the music would jump as soon as the right note is played.
   const [hintedLine, setHintedLine] = useState<number | null>(null)
@@ -230,6 +233,15 @@ export function Practice({ title, clef, exercise, inKey = false, careful, readAh
 
   const hearWord = byEar ? 'Hear again' : 'Hear it'
   const showWord = step && step.notes.length > 1 ? 'Show keys' : 'Show key'
+  const toggleHint = () => {
+    if (!hinting) setRevealed(true)
+    setDismissed(hinting)
+  }
+  const toggleAlways = () => {
+    // Turning it off closes the keys, even if a hint had opened them too.
+    if (data.keysOpen && hinting) setDismissed(true)
+    update({ keysOpen: !data.keysOpen })
+  }
   // A new phrase is played by itself, and again after a break, since it may have been forgotten.
   const phrase = byEar && micState === 'on' && step ? phraseStart(index) : null
   const [replays, setReplays] = useState(0)
@@ -275,8 +287,8 @@ export function Practice({ title, clef, exercise, inKey = false, careful, readAh
           <div className="actions">
             {!test && (
               <>
-                <button className="tool" aria-label={showWord} title={`${showWord} for this step`} onClick={() => setRevealed(true)} disabled={showKeys || !step}><EyeIcon /><span>{showWord}</span></button>
-                <button className="tool" aria-pressed={data.keysOpen} aria-label="Always show" title="Always show the keys" onClick={() => update({ keysOpen: !data.keysOpen })}><KeysIcon /><span>Always show</span></button>
+                <button className="tool" aria-pressed={hinting} aria-label={showWord} title={hinting ? 'Hide the keys' : `${showWord} for this step`} onClick={toggleHint} disabled={data.keysOpen || !step}><EyeIcon /><span>{showWord}</span></button>
+                <button className="tool" aria-pressed={data.keysOpen} aria-label="Always show" title="Always show the keys" onClick={toggleAlways}><KeysIcon /><span>Always show</span></button>
               </>
             )}
             {/* Played by ear, hearing it is the question and not a hint. */}
