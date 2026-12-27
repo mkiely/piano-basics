@@ -248,6 +248,9 @@ progress::-moz-progress-bar { background: var(--felt); }
 .now-line { position: absolute; top: 0; bottom: 0; width: 3px; transform: translateX(-50%); border-radius: 2px; background: var(--felt); }
 .scroll-window { position: absolute; top: 0; right: 0; bottom: 0; overflow: hidden; }
 .scroll-notes { width: max-content; will-change: transform; }
+/* Each bar is a drawing of its own. A tie may reach out of it. */
+.piece-notes > div { position: absolute; top: 0; }
+.piece-notes svg { overflow: visible; }
 .tap-notes { justify-self: center; }
 .tap-notes [data-tap] > text:last-child { text-anchor: middle; }
 .scroll-notes svg, .tap-notes svg { display: block; }

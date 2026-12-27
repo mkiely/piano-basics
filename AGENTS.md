@@ -97,7 +97,7 @@ What broke during tuning, and why the code looks the way it does:
 - The metronome click lies entirely above `MAX_HZ`, so the detector can't hear it. Raising `MAX_HZ` or
   lowering the click breaks that.
 - Music the player brings in has the octaves that lessons avoid. `prepare` in `piece.ts` lists the upper notes in `unchecked`, and `alsoSounding`
-  passes them to the detector as held notes, so that they are never called mistakes. Never draw a note below C2: played, it hides the others.
+  passes them to the detector as held notes, so that they are never called mistakes. Never draw a note below C2 in a lesson that listens: played, it hides the others.
 - A full chord right after another can be missed when a ringing note covers the overtones of a middle one. Playing it again works
   (`tests/heard-pieces.test.ts`).
 
@@ -125,6 +125,11 @@ What broke during tuning, and why the code looks the way it does:
   because the lessons show them.
 - Keys that open as a hint must not move the music: `.sheet.spare` keeps it where it will be with the keys open, and their space stays
   until the next line. The simulator always shows the keys, so check this with a fake microphone.
+- Playing without listening (`Along.tsx`) must never open the microphone. `speaker.ts` tells Safari the sound is for playback, so that the
+  silent switch doesn't mute the click, and must set it back to `auto` when it stops, or the microphone may not open.
+- `PieceNotes.tsx` draws only the bars near the line, because a whole piece is too big to draw at once. So nothing in it may need a bar
+  that isn't drawn yet: ties are drawn by hand from the first note.
+- Pieces opened before 2026-12-26 have no `written` rhythm. Opening the same file again adds it to the saved piece.
 - `ScrollNotes.tsx` draws a whole lesson once, then only moves and recolours it. Don't make it redraw on each beat.
 - Feedback text has a fixed height so that a longer message doesn't resize the music.
 - Check practice at 667x325, 844x340, 932x365, 1024x700, 1180x750 and 390x664, with the keys open.

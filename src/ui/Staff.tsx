@@ -42,7 +42,7 @@ interface Props {
   label?: string
 }
 
-const ACC: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 0: 'n', 1: '#', 2: '##' }
+export const ACC: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 0: 'n', 1: '#', 2: '##' }
 
 // Drawn as CSS variables, so the music follows the theme without being redrawn.
 const colours = { ink: 'var(--ink)', line: 'var(--staff-line)', good: 'var(--good)', bad: 'var(--bad)', tint: 'var(--tint)', felt: 'var(--felt)', soft: 'var(--soft)' }

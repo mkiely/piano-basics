@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { barsAfter, describeLimits, prepare, type Piece } from '../music/piece.ts'
+import { sheetOf } from '../music/sheet.ts'
 import type { Part } from '../music/musicxml.ts'
 import { keyTitle } from '../music/signatures.ts'
 import { openMusic } from '../open-music.ts'
@@ -8,6 +9,7 @@ import { addPiece, deletePiece, getPiece, listPieces, type SavedPiece } from '..
 import { missed, onItsOwn, type Outcome } from '../progress.ts'
 import { keepStorage, useData } from '../store.ts'
 import { plural } from '../words.ts'
+import { Along } from './Along.tsx'
 import { Card } from './Card.tsx'
 import { ButtonChoice, Choice } from './Choice.tsx'
 import { Header } from './Header.tsx'
@@ -105,10 +107,12 @@ const LENGTHS = [4, 8, 16]
 /** The bars last played of each piece, until the app is closed, so that choosing others starts from there. */
 const lastPlayed = new Map<string, { from: number; to: number }>()
 /** Choose which bars to play, after reading what can't be checked. */
-export const PiecePage = ({ id, onPlay, onExit }: { id: string; onPlay: (from: number, to: number) => void; onExit: () => void }) =>
-  <Loaded id={id} onExit={onExit}>{(piece) => <Choose piece={piece} onPlay={onPlay} onExit={onExit} />}</Loaded>
+interface PageProps { onPlay: (from: number, to: number) => void;
+  /** Play without listening. */
+  onAlong: (from: number, to: number) => void; onExit: () => void }
+export const PiecePage = ({ id, ...props }: PageProps & { id: string }) => <Loaded id={id} onExit={props.onExit}>{(piece) => <Choose piece={piece} {...props} />}</Loaded>
 
-function Choose({ piece, onPlay, onExit }: { piece: SavedPiece; onPlay: (from: number, to: number) => void; onExit: () => void }) {
+function Choose({ piece, onPlay, onAlong, onExit }: PageProps & { piece: SavedPiece }) {
   const range = usePianoRange()
   const lengths = LENGTHS.filter((n) => n < piece.bars)
   const last = lastPlayed.get(piece.id)
@@ -119,6 +123,7 @@ function Choose({ piece, onPlay, onExit }: { piece: SavedPiece; onPlay: (from: n
   const to = Math.min(piece.bars, from + length) - 1
   const prepared = useMemo(() => prepare(piece, range, from, to), [piece, range, from, to])
   const { music } = prepared
+  const sheet = useMemo(() => sheetOf(piece, range, from, to), [piece, range, from, to])
   const remove = async () => {
     if (!confirm(`Delete ${piece.title} from this device? The file you opened isn't touched.`)) return
     try {
@@ -140,6 +145,7 @@ function Choose({ piece, onPlay, onExit }: { piece: SavedPiece; onPlay: (from: n
       </div>
       <div className="actions start">
         <button className="primary" onClick={() => onPlay(from, to)} disabled={!music}>Play {barsTitle(piece, from, to)}</button>
+        <button onClick={() => onAlong(from, to)} disabled={!sheet}>Play without listening</button>
         <button onClick={() => void remove()}>Delete</button>
       </div>
       {problem && <p className="notice" role="alert">{problem}</p>}
@@ -148,15 +154,54 @@ function Choose({ piece, onPlay, onExit }: { piece: SavedPiece; onPlay: (from: n
         {!music && <p>There is nothing to play in these bars.</p>}
         <ul className="limits">{describeLimits(piece, prepared).map((l) => <li key={l}>{l}</li>)}</ul>
       </section>
+      <section>
+        <h2>Playing without listening</h2>
+        {piece.written
+          ? <p>The music moves at the tempo you set, with its rhythm, and the microphone stays off. So you can play with headphones, but nothing is checked. Every note your piano has is shown. Slurs, pedal marks, loudness and changes of speed aren't.</p>
+          : <p>You opened this music before the app kept its rhythm. Open the same file again to play it this way.</p>}
+      </section>
     </main>
   )
 }
 const barsTitle = ({ firstBar }: Piece, from: number, to: number) => (from === to ? `bar ${from + firstBar}` : `bars ${from + firstBar} to ${to + firstBar}`)
 
-interface PlayProps { id: string; from: number; to: number; onTime: (ms: number) => void;
+interface PlayProps { id: string; from: number; to: number;
+  /** Without listening. */
+  along?: boolean; onTime: (ms: number) => void;
   /** The minutes that were set, if the practice timer has run out. */
   takeTimeUp: () => number | null; onBars: (from: number, to: number) => void; onExit: () => void }
-export const PlayPiece = (props: PlayProps) => <Loaded id={props.id} onExit={props.onExit}>{(piece) => <Play {...props} piece={piece} />}</Loaded>
+export const PlayPiece = (props: PlayProps) => <Loaded id={props.id} onExit={props.onExit}>{(piece) => (props.along ? <PlayAlong {...props} piece={piece} /> : <Play {...props} piece={piece} />)}</Loaded>
+
+const NothingToPlay = ({ piece, onExit }: { piece: Piece; onExit: () => void }) =>
+  <main><Header cut title={piece.title} back="Back" onExit={onExit} /><p className="notice">There is nothing to play in these bars.</p></main>
+/** Remembers these bars for the next visit. Gives their title, and the bars after them. */
+function useBars(piece: SavedPiece, from: number, to: number) {
+  useEffect(() => { if (from < piece.bars) lastPlayed.set(piece.id, { from, to: Math.min(to, piece.bars - 1) }) }, [piece, from, to])
+  return { next: barsAfter(piece, from, to), title: `${piece.title}, ${barsTitle(piece, from, Math.min(to, piece.bars - 1))}` }
+}
+
+function PlayAlong({ piece, from, to, onTime, takeTimeUp, onBars, onExit }: PlayProps & { piece: SavedPiece }) {
+  const range = usePianoRange()
+  // Fixed while it is played.
+  const [sheet] = useState(() => sheetOf(piece, range, from, to))
+  const [run, setRun] = useState(0)
+  const [done, setDone] = useState<{ timeUp: number | null } | null>(null)
+  const { next, title } = useBars(piece, from, to)
+  if (!sheet) return <NothingToPlay piece={piece} onExit={onExit} />
+  if (!done) return <Along key={run} title={title} sheet={sheet} onTime={onTime} onExit={onExit} onDone={() => setDone({ timeUp: takeTimeUp() })} />
+  return (
+    <main className="results">
+      <Header cut title={title} />
+      <TimeUp minutes={done.timeUp} />
+      <p className="note">You reached the end. Nothing was checked, but the time counts as practice.</p>
+      <div className="actions">
+        <button className="primary" onClick={() => { setDone(null); setRun(run + 1) }}>Play again</button>
+        {next && <button onClick={() => onBars(next.from, next.to)}>Play {barsTitle(piece, next.from, next.to)}</button>}
+        <button onClick={onExit}>Choose other bars</button>
+      </div>
+    </main>
+  )
+}
 
 function Play({ piece, from, to, onTime, takeTimeUp, onBars, onExit }: PlayProps & { piece: SavedPiece }) {
   const range = usePianoRange()
@@ -164,10 +209,8 @@ function Play({ piece, from, to, onTime, takeTimeUp, onBars, onExit }: PlayProps
   const [{ music }] = useState(() => prepare(piece, range, from, to))
   const [run, setRun] = useState(() => ({ id: 0, exercise: music?.exercise }))
   const [done, setDone] = useState<{ results: Outcome[]; timeUp: number | null } | null>(null)
-  useEffect(() => { if (from < piece.bars) lastPlayed.set(piece.id, { from, to: Math.min(to, piece.bars - 1) }) }, [piece, from, to])
-  const next = barsAfter(piece, from, to)
-  const title = `${piece.title}, ${barsTitle(piece, from, Math.min(to, piece.bars - 1))}`
-  if (!music || !run.exercise) return <main><Header cut title={piece.title} back="Back" onExit={onExit} /><p className="notice">There is nothing to play in these bars.</p></main>
+  const { next, title } = useBars(piece, from, to)
+  if (!music || !run.exercise) return <NothingToPlay piece={piece} onExit={onExit} />
   const begin = (exercise = music.exercise) => {
     setDone(null)
     setRun(({ id }) => ({ id: id + 1, exercise }))

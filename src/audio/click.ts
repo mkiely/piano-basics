@@ -13,3 +13,14 @@ export function clickSamples(sampleRate: number, accented: boolean): Float32Arra
   }
   return out
 }
+/** Sounds a click at `time` on the clock of `ctx`, through the speaker and into `also`. */
+export function playClick(ctx: AudioContext, time: number, accented: boolean, also?: AudioNode | null) {
+  const samples = clickSamples(ctx.sampleRate, accented)
+  const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate)
+  buffer.copyToChannel(samples, 0)
+  const source = ctx.createBufferSource()
+  source.buffer = buffer
+  source.connect(ctx.destination)
+  if (also) source.connect(also)
+  source.start(time)
+}

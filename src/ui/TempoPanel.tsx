@@ -3,10 +3,10 @@ import { MAX_BEATS, TEMPO } from '../data.ts'
 import { update, useData } from '../store.ts'
 import { Panel } from './Panel.tsx'
 
-interface Props { id: string; title: string; max?: number; /** The music decides the beats in a bar. */ fixedBar?: boolean; onOpen?: () => void; /** The buttons at the bottom. */ children?: ReactNode }
+interface Props { id: string; title: string; max?: number; /** The music decides the beats in a bar. */ fixedBar?: boolean; onOpen?: () => void; /** What to say at the bottom, instead of about listening. */ note?: string; /** The buttons at the bottom. */ children?: ReactNode }
 
 /** The tempo and the click, for the metronome and for music that scrolls. */
-export function TempoPanel({ id, title, max = TEMPO.max, fixedBar, onOpen, children }: Props) {
+export function TempoPanel({ id, title, max = TEMPO.max, fixedBar, onOpen, note, children }: Props) {
   const { tempo: saved, beatsPerBar, accent, clickSound } = useData()
   const tempo = Math.min(saved, max)
   const setTempo = (next: number) => update({ tempo: Math.max(TEMPO.min, Math.min(max, next)) })
@@ -33,7 +33,7 @@ export function TempoPanel({ id, title, max = TEMPO.max, fixedBar, onOpen, child
         <label><input type="checkbox" checked={clickSound} onChange={(e) => update({ clickSound: e.target.checked })} />Click sound</label>
       </div>
       <footer>
-        <p>If the clicks get in the way of your playing being heard, use headphones or turn the click sound off.</p>
+        <p>{note ?? 'If the clicks get in the way of your playing being heard, use headphones or turn the click sound off.'}</p>
         {children}
       </footer>
     </Panel>

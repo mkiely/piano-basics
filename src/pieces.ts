@@ -41,6 +41,13 @@ export const getPiece = (id: string) => run<SavedPiece | undefined>('readonly', 
 export const deletePiece = (id: string) => run('readwrite', (s) => s.delete(id))
 export async function addPiece(piece: Piece, part?: string): Promise<SavedPiece> {
   const added = Date.now()
+  // The same music from before the app kept its rhythm gets it now, instead of being listed twice.
+  const old = (await listPieces()).find((p) => !p.written && p.title === piece.title && p.part === part && JSON.stringify(p.steps) === JSON.stringify(piece.steps))
+  if (old) {
+    const updated: SavedPiece = { ...old, ...piece }
+    await run('readwrite', (s) => s.put(updated))
+    return updated
+  }
   const saved: SavedPiece = { ...piece, id: added.toString(36) + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0'), added, ...(part && { part }) }
   await run('readwrite', (s) => s.add(saved))
   return saved

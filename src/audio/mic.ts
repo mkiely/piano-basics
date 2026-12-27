@@ -1,5 +1,5 @@
 import { frequency } from '../music/theory.ts'
-import { clickSamples } from './click.ts'
+import { playClick } from './click.ts'
 import { readNewest } from './newest.ts'
 
 export const simulated = import.meta.env.DEV && new URLSearchParams(location.search).has('sim')
@@ -123,16 +123,7 @@ class Mic {
 
   /** Sound a metronome click at `time` on the audio clock. */
   click(time: number, accented: boolean) {
-    const { ctx, analyser } = this
-    if (!ctx) return
-    const samples = clickSamples(ctx.sampleRate, accented)
-    const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate)
-    buffer.copyToChannel(samples, 0)
-    const source = ctx.createBufferSource()
-    source.buffer = buffer
-    source.connect(ctx.destination)
-    if (simulated && analyser) source.connect(analyser)
-    source.start(time)
+    if (this.ctx) playClick(this.ctx, time, accented, simulated ? this.analyser : null)
   }
 
   /** Play notes through the speaker. In simulation they go to the detector as well. */
