@@ -1,6 +1,8 @@
 import { Detector, LOOK_MS, type DetectorOptions } from '../src/audio/detector.ts'
 
 export const RATE = 48000
+/** How long a released note takes to fade, in samples. */
+const RELEASE = 0.06 * RATE
 export interface Strike { at: number; midi: number; gain?: number; release?: number }
 export interface Room { noise?: number; lowCut?: number; detune?: number; seed?: number }
 
@@ -31,12 +33,27 @@ export function render(strikes: Strike[], seconds: number, room: Room = {}): Flo
       const decay = (0.5 + (f / 1000) * 0.9) / RATE
       const w = (2 * Math.PI * f) / RATE
       const phase = random() * 6.283
-      for (let i = start; i < out.length; i++) {
-        const t = i - start
-        const damp = i > releaseAt ? Math.exp(-(i - releaseAt) / (0.06 * RATE)) : 1
-        if (damp < 1e-4) break
-        out[i] += amp * Math.min(1, t / 200) * Math.exp(-decay * t) * damp * Math.sin(w * t + phase)
+      // Each sample is the one before, turned and faded a little. That is many times faster than a sine and exponentials for each.
+      let [sin, cos] = [amp * Math.sin(phase), amp * Math.cos(phase)]
+      const run = (from: number, to: number, fade: number) => {
+        const [turnSin, turnCos] = [fade * Math.sin(w), fade * Math.cos(w)]
+        for (let i = from; i < to; i++) {
+          const t = i - start
+          out[i] += t < 200 ? (sin * t) / 200 : sin
+          const next = sin * turnCos + cos * turnSin
+          cos = cos * turnCos - sin * turnSin
+          sin = next
+        }
       }
+      const fade = Math.exp(-decay)
+      const damped = Math.min(out.length, Math.max(start, Math.floor(releaseAt) + 1))
+      run(start, damped, fade)
+      if (damped === out.length) continue
+      const already = Math.exp(-(damped - releaseAt) / RELEASE)
+      sin *= already
+      cos *= already
+      // Until it is down to a ten-thousandth.
+      run(damped, Math.min(out.length, Math.floor(releaseAt + RELEASE * Math.log(1e4)) + 1), fade * Math.exp(-1 / RELEASE))
     }
     for (let i = start; i < Math.min(out.length, start + 1500); i++) {
       out[i] += 0.02 * (s.gain ?? 1) * (random() - 0.5) * Math.exp(-(i - start) / 400)
@@ -68,9 +85,17 @@ export function roughChord(notes: number[], seed: number, spread = 8, lowCut = 3
       for (const cents of [0, (r() - 0.5) * 3, (r() - 0.5) * 3]) {
         const w = (2 * Math.PI * f * 2 ** (cents / 1200)) / RATE
         const phase = r() * 0.8
+        // Worked out from the sample before, as in `render`.
+        const [turnSin, turnCos, fadeFast, fadeSlow] = [Math.sin(w), Math.cos(w), Math.exp(-fast), Math.exp(-slow)]
+        let [sin, cos, first, second] = [Math.sin(phase), Math.cos(phase), 0.75 * amp, 0.25 * amp]
         for (let k = start; k < out.length; k++) {
           const t = k - start
-          out[k] += amp * Math.min(1, t / 200) * (0.75 * Math.exp(-fast * t) + 0.25 * Math.exp(-slow * t)) * Math.sin(w * t + phase)
+          out[k] += (t < 200 ? t / 200 : 1) * (first + second) * sin
+          const next = sin * turnCos + cos * turnSin
+          cos = cos * turnCos - sin * turnSin
+          sin = next
+          first *= fadeFast
+          second *= fadeSlow
         }
       }
     }

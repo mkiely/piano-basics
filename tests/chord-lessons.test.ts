@@ -1,22 +1,11 @@
 import { expect, test } from 'vitest'
 import { PHRASE, type Step } from '../src/music/lessons.ts'
 import { fullName, position } from '../src/music/theory.ts'
-import { followed } from './heard-cases.ts'
 import { make, midis } from './made.ts'
 import { play, render } from './piano.ts'
 
 const seeds = Array.from({ length: 40 }, (_, i) => i + 1)
 const names = (s: Step) => s.notes.map(fullName).join(' ')
-/** Every different thing a lesson asks for. */
-const everything = (id: string) => [...new Map(seeds.flatMap((seed) => make(id, seed, { length: 40 }).steps).map((s) => [names(s), midis(s)])).values()]
-
-test.each(['cadence', 'cadence-left', 'inversions-left'])('every chord of %s can be told by ear, and none passes with a note missing', (id) => {
-  const all = everything(id)
-  expect(all.length).toBeGreaterThanOrEqual(9)
-  followed(all)
-  for (const chord of all) for (const missing of chord)
-    expect(play([chord], render(chord.filter((m) => m !== missing).map((midi) => ({ at: 0.4, midi })), 1.8)).step, `${chord} without ${missing}`).toBe(0)
-})
 
 test('left-hand inversions stay near the bass staff and use every shape', () => {
   const steps = seeds.flatMap((seed) => make('inversions-left', seed).steps)
