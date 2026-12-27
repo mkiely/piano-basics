@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react'
-import { Accidental, Dot, ModifierContext, Renderer, Stave, StaveConnector, StaveNote, TickContext, type RenderContext } from 'vexflow/bravura'
+import { Accidental, BarlineType, Dot, ModifierContext, Renderer, Stave, StaveConnector, StaveNote, TickContext, type RenderContext } from 'vexflow/bravura'
 import type { Clef, Step } from '../music/lessons.ts'
 import { references as labelsFor, type References } from '../music/references.ts'
 import { signature, type KeyName } from '../music/signatures.ts'
@@ -18,6 +18,10 @@ interface Props {
   careful?: boolean[]
   /** Steps whose notes and names to leave out. They still take their space, and their accidentals still last. */
   hidden?: boolean[]
+  /** Only in music with bars: the steps of the first bar that were on the line before. Their accidentals still count. */
+  earlier?: Step[]
+  /** Only in music with bars: whether one ends where the line does. */
+  endsBar?: boolean
   /** Notes of the current step already heard. */
   present?: number[]
   wrong?: Note | null
@@ -45,7 +49,7 @@ export const leadIn = (music: KeyName) => 62 + Object.keys(signature[music]).len
 export const REFERENCE_WIDTH = 20
 export const TIME_WIDTH = 24
 
-export function Staff({ clef, music, steps, marks, careful, hidden: hiding, present = [], wrong, names, labels, references, scale = 1, layout, time, width: given, label }: Props) {
+export function Staff({ clef, music, steps, marks, careful, hidden: hiding, earlier, endsBar, present = [], wrong, names, labels, references, scale = 1, layout, time, width: given, label }: Props) {
   const [host, measured] = useSize(given !== undefined)
   const width = given ?? measured.width
   const fonts = useMusicFonts()
@@ -70,6 +74,7 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, pres
       s.addClef(kind)
       if (Object.keys(signature[music]).length) s.addKeySignature(music)
       if (time) s.addTimeSignature(time)
+      if (endsBar === false) s.setEndBarType(BarlineType.NONE)
       s.setStyle({ strokeStyle: colours.line, fillStyle: colours.ink })
       s.setContext(ctx)
       staves[kind] = s
@@ -91,7 +96,7 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, pres
     }
     Object.values(staves).forEach((s) => s.draw())
     if (staves.treble && staves.bass)
-      for (const type of ['brace', 'singleLeft'] as const)
+      for (const type of ['brace', 'singleLeft', ...(endsBar ? ['singleRight' as const] : [])] as const)
         new StaveConnector(staves.treble, staves.bass).setType(type).setContext(ctx).draw()
 
     if (references)
@@ -102,10 +107,14 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, pres
             drawReference(ctx, pitchName(n), lead - 14, y, ledgerLines(kind, position(n)).map((l) => y + (position(n) - l) * 5))
           }
 
-    // Accidentals last until the end of the line, as in a measure.
-    const active = new Map<number, number>()
+    // Accidentals last until the bar line, or in lessons, which have no bars, until the end of the line.
+    const active = new Map(earlier?.flatMap((s) => s.notes.map((n) => [position(n), n.alter] as const)))
     const shown = (n: Note) => active.get(position(n)) ?? signature[music][n.letter] ?? 0
+    /** Where the notes of the step before end. */
+    let before = 0
     steps.forEach((step, i) => {
+      if (step.bar !== undefined) active.clear()
+      let [from, to] = [xAt(i), xAt(i)]
       const mark = marks?.[i] ?? 'todo'
       const hidden = hiding?.[i]
       const colour = (n: Note) => {
@@ -122,11 +131,23 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, pres
           active.set(position(n), n.alter)
           return need
         })
-        if (hidden) continue
         // Beside a held note, the moving hand's note looks like the ones that follow it.
         const moving = step.hold && !step.hold.includes(notes[0])
-        drawNote(ctx, stave, kind, notes, step.notes.length > 1 && !moving ? 'w' : 'q', xAt(i), marksNeeded, notes.map(colour), colours.ink)
+        const vex = placeNote(ctx, stave, kind, notes, step.notes.length > 1 && !moving ? 'w' : 'q', xAt(i), marksNeeded, notes.map(colour), colours.ink)
+        const { modLeftPx, leftDisplacedHeadPx, notePx, rightDisplacedHeadPx } = vex.getMetrics()
+        const head = vex.getNoteHeadBeginX()
+        from = Math.min(from, head - modLeftPx - leftDisplacedHeadPx)
+        to = Math.max(to, head + notePx + rightDisplacedHeadPx)
+        if (!hidden) vex.draw()
       }
+      // In the middle of the gap, which accidentals make narrower.
+      if (step.bar !== undefined && i > 0) {
+        ctx.save()
+        ctx.setFillStyle(colours.ink)
+        ctx.fillRect((before + from) / 2 - 0.5, top, 1, clef === 'grand' ? GRAND_STEP + 40 : 40)
+        ctx.restore()
+      }
+      before = to
       if (mark === 'current' && wrong) {
         const kind = clef === 'grand' ? (wrong.midi >= 60 ? 'treble' : 'bass') : clef
         // Leave it off when it would fall outside the drawing or into the other staff.
@@ -152,7 +173,7 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, pres
       const text = hidden ? undefined : names ? step.notes.map(fullName).join(' ') : labels ? step.label ?? (step.bar === undefined ? undefined : `bar ${step.bar}`) : undefined
       if (text) centredText(ctx, text, xAt(i), 13, names && step.notes.length > 2 ? 9 : 12, mark === 'missed' ? colours.soft : colours.ink)
     })
-  }, [width, fonts, clef, music, steps, marks, careful, hiding, present, wrong, names, labels, references, scale, top, height, time])
+  }, [width, fonts, clef, music, steps, marks, careful, hiding, earlier, endsBar, present, wrong, names, labels, references, scale, top, height, time])
 
   return <div ref={host} className="staff" role="img" aria-label={label ?? 'Music staff'} style={{ height: height * scale }} />
 }

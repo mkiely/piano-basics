@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Clef, Exercise, Step } from '../music/lessons.ts'
 import { allReferences, type References } from '../music/references.ts'
 import { leadIn, REFERENCE_WIDTH, type Mark } from './Staff.tsx'
-import { staffLayout } from './staff-layout.ts'
+import { barsAround, staffLayout } from './staff-layout.ts'
 import { useSize } from './useSize.ts'
 
 interface Lesson { clef: Clef; exercise: Exercise;
@@ -43,6 +43,7 @@ export function useLines({ clef, exercise: { steps, key }, index, results, caref
     while (slice.length < perPage) slice.push({ notes: [] })
     return slice
   }, [steps, start, perPage])
+  const bars = useMemo(() => barsAround(steps, start, start + perPage), [steps, start, perPage])
   const marks = useMemo(
     () => visible.map((_, i): Mark => {
       const at = start + i
@@ -54,7 +55,7 @@ export function useLines({ clef, exercise: { steps, key }, index, results, caref
   return {
     box, width, labels, start, end: Math.min(start + perPage, steps.length), visible,
     /** For `Staff`. Null until the space is known. */
-    staff: width > 0 && height > 0 ? { clef, music: key, steps: visible, marks, careful: cares, layout, width, references, scale, label: `Music staff, item ${Math.min(index + 1, steps.length)} of ${steps.length}` } : null,
+    staff: width > 0 && height > 0 ? { clef, music: key, steps: visible, marks, careful: cares, ...bars, layout, width, references, scale, label: `Music staff, item ${Math.min(index + 1, steps.length)} of ${steps.length}` } : null,
   }
 }
 
