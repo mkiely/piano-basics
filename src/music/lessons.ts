@@ -284,6 +284,15 @@ const stepOrSkip = (id: string, name: string, blurb: string, clef: Clef, all: No
 
 // An upper note that sits on a harmonic of the lower one can't be told apart from it by ear.
 export const MASKED = new Set([12, 19, 24, 28, 31, 34, 36])
+/** How well two notes sound together, by the half steps between them without whole octaves: thirds and sixths best. */
+const BLEND: Record<number, number> = { 3: 5, 4: 5, 7: 3, 8: 5, 9: 5 }
+const blend = (a: Note, b: Note) => BLEND[Math.abs(a.midi - b.midi) % 12] ?? 0
+/**
+ * A place in `pool` to strike together with `other`: never a clash, and always a pair that can be told apart.
+ * Any five white keys in a row have a third or a sixth to every white key, so there is always one.
+ */
+const blending = (ctx: Context, pool: Note[], other: Note) =>
+  pickByShare(ctx.random, pool.flatMap((n, at) => (blend(n, other) && !MASKED.has(Math.abs(n.midi - other.midi)) ? [{ at, share: blend(n, other) }] : []))).at
 const together: Lesson = {
   id: 'together', group: 'coordination', name: 'Hands together', blurb: 'One note in each hand, on both staves', clef: 'grand',
   generate: (ctx) => {
@@ -294,7 +303,7 @@ const together: Lesson = {
       key: 'C',
       steps: fill(chordCount(ctx), () => {
         const low = pick(ctx.random, left)
-        return { notes: [low, pick(ctx.random, right.filter((n) => !MASKED.has(n.midi - low.midi)))] }
+        return { notes: [low, right[blending(ctx, right, low)]] }
       }),
     }
   },
@@ -312,8 +321,9 @@ const scaleLesson = (id: string, name: string, blurb: string, clef: Clef, key: K
   },
 })
 
-/** Move a step or a skip away from place `at`, staying in the pool. */
-const wander = (ctx: Context, pool: Note[], at: number) => at + pick(ctx.random, [-2, -1, -1, 1, 1, 2].filter((m) => pool[at + m]))
+/** Move a step or a skip away from place `at`, staying in the pool. `suits` must allow at least one of the notes in reach. */
+const wander = (ctx: Context, pool: Note[], at: number, suits: (n: Note) => boolean = () => true) =>
+  at + pick(ctx.random, [-2, -1, -1, 1, 1, 2].filter((m) => pool[at + m] && suits(pool[at + m])))
 
 // Five keys under each hand, neither hand moving.
 const LEFT_FIVE = whiteKeys('C3', 'G3')
@@ -432,11 +442,12 @@ const chordMelody: Lesson = {
     while (steps.length < ctx.length) {
       const { notes: hold, label } = (last = pick(ctx.random, shapes.filter((s) => s !== last)))
       steps.push(fingered({ notes: hold, label, hold }, 'left'))
-      // Start on a note of the chord, so the two hands sound right together.
-      let at = pick(ctx.random, RIGHT_FIVE.flatMap((n, i) => (hold.some((h) => h.letter === n.letter) ? [i] : [])))
+      // Start and end on notes of the chord, so the two hands sound right together. The note between may clash in passing.
+      const inChord = (n: Note) => hold.some((h) => h.letter === n.letter)
+      let at = pick(ctx.random, RIGHT_FIVE.flatMap((n, i) => (inChord(n) ? [i] : [])))
       for (let i = 1; i < HELD_STEPS; i++) {
+        if (i > 1) at = wander(ctx, RIGHT_FIVE, at, i === HELD_STEPS - 1 ? inChord : undefined)
         steps.push({ notes: [RIGHT_FIVE[at]], hold, fingers: [fiveFingers(at, 'right')] })
-        at = wander(ctx, RIGHT_FIVE, at)
       }
     }
     return { key: 'C', steps }
@@ -454,13 +465,14 @@ const holding: Lesson = {
       const place = Math.floor(ctx.random() * still.length)
       const held = still[place]
       const hold = [held]
-      // The two are struck together, so the detector has to be able to tell them apart.
-      let at = pick(ctx.random, moving.flatMap((n, i) => (MASKED.has(Math.abs(n.midi - held.midi)) ? [] : [i])))
+      let at = blending(ctx, moving, held)
       const struck = [{ note: held, finger: fiveFingers(place, handOf(still)) }, { note: moving[at], finger: fiveFingers(at, handOf(moving)) }]
         .sort((a, b) => a.note.midi - b.note.midi)
       steps.push({ notes: struck.map((s) => s.note), hold, fingers: struck.map((s) => s.finger) })
+      // Notes may clash with the held one in passing, but the last one settles.
+      const settled = (n: Note) => n.letter === held.letter || blend(n, held) > 0
       for (let i = 1; i < HELD_STEPS; i++) {
-        at = wander(ctx, moving, at)
+        at = wander(ctx, moving, at, i === HELD_STEPS - 1 ? settled : undefined)
         steps.push({ notes: [moving[at]], hold, fingers: [fiveFingers(at, handOf(moving))] })
       }
     }
@@ -574,8 +586,6 @@ const sightGrand: Lesson = {
   },
 }
 
-/** How well two notes sound together, by the half steps between them without whole octaves: thirds and sixths best. */
-const BLEND: Record<number, number> = { 3: 5, 4: 5, 7: 3, 8: 5, 9: 5 }
 const sightTogether: Lesson = {
   id: 'sight-together', group: 'sight', name: 'Hands together in a key', blurb: 'A note in each hand at the same time, mostly steps', clef: 'grand', keyed: true,
   generate: (ctx) => {
