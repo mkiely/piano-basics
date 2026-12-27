@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest'
 import { lessons, type Step } from '../src/music/lessons.ts'
 import { chord, note } from '../src/music/theory.ts'
 import {
-  accuracyTrend, describeRepeat, describeTrends, howFar, missed, mistakeKey, practiseRepeats, recordMistakes, recordStreaks, repeated, slowest, smooth, speedTrend,
-  MOST_STREAK, StepClock, summarize, type Mistakes, type Outcome, type Run, type Streaks,
+  accuracyTrend, describeRepeat, describeTrends, howFar, inTime, missed, mistakeKey, practiseRepeats, recordMistakes, recordStreaks, repeated, slowest, smooth, speedTrend,
+  MOST_STREAK, StepClock, summarize, typicalLate, type Mistakes, type Outcome, type Run, type Streaks,
 } from '../src/progress.ts'
 import { timeTicks } from '../src/ui/Progress.tsx'
 import { context } from './made.ts'
@@ -61,6 +61,43 @@ test('sums up a run with the median, so one long pause does not spoil it', () =>
   expect(slowest(run)).toEqual([{ from: step('F4'), to: step('G4'), ms: 90_000 }])
   expect(slowest([...run, right(step('F4')), right(step('G4'), { ms: 80_000 })]).length).toBe(1)
   expect(summarize([right(step('C4'), { ms: null })], 7).ms).toBeNull()
+})
+describe('playing in time', () => {
+  /** Single notes, the first without a time. */
+  const at = (tempo: number, ...times: (number | null)[]) =>
+    [null, ...times].map((ms, i) => right(step(['C4', 'D4', 'E4', 'F4', 'G4'][i % 5]), { ms, tempo }))
+  test.each([40, 72, 120, 200])('quarter notes at the speed of quarter notes all count at %i', (tempo) => {
+    const beat = 60_000 / tempo
+    const run = at(tempo, beat, beat + 100, beat - 100, beat)
+    expect(inTime(run)).toEqual({ kept: 4, of: 4, tempo })
+    expect([slowest(run), typicalLate(run)]).toEqual([[], null])
+  })
+  test('late changes are listed, the latest first', () => {
+    const run = at(60, 1000, 3000, 1200, 2000)
+    expect(inTime(run)).toEqual({ kept: 2, of: 4, tempo: 60 })
+    expect(slowest(run)).toEqual([{ from: step('D4'), to: step('E4'), ms: 3000, late: 2000 }, { from: step('F4'), to: step('G4'), ms: 2000, late: 1000 }])
+    expect(typicalLate(run)).toBe(2500)
+  })
+  test('everything late is listed even when it is all equally slow', () => expect(slowest(at(120, 2000, 2000, 2000)).length).toBe(3))
+  test('a chord is a whole note, but not when a melody goes on over it', () => {
+    const c: Step = chord(note('C3'), 'major')
+    const chords = [c, step('G4'), step('A4')].map((s, i) => right(s, { ms: i ? 3900 : null, tempo: 60 }))
+    expect(inTime(chords)).toEqual({ kept: 1, of: 2, tempo: 60 })
+    expect(inTime([right({ ...c, hold: c.notes }, { ms: null, tempo: 60 }), right(step('G4'), { ms: 3900, tempo: 60 })])).toMatchObject({ kept: 0, of: 1 })
+  })
+  test('misses and skips are not in time, and the step after a skip is left out', () => {
+    const run = at(60, 900, 900, null, null, 900)
+    run[2] = { ...run[2], clean: false }
+    run[3] = { ...run[3], clean: false, skipped: true }
+    expect(inTime(run)).toEqual({ kept: 2, of: 4, tempo: 60 })
+  })
+  test('needs a tempo, and is only saved for a run at one', () => {
+    expect(inTime([right(step('C4')), right(step('D4'))])).toBeNull()
+    const mixed = [...at(60, 1000), ...at(90, 600).slice(1)]
+    expect(inTime(mixed)).toEqual({ kept: 2, of: 2, tempo: null })
+    expect(summarize(mixed, 1).inTime).toBeUndefined()
+    expect(summarize(at(60, 1000), 1).inTime).toEqual({ kept: 1, of: 1, tempo: 60 })
+  })
 })
 test('says what was played instead, but not which note of a chord was misread', () => {
   const g: Step = chord(note('G3'), 'major', 1)
@@ -156,6 +193,13 @@ describe('trends', () => {
     expect(speedTrend([...better].reverse())!.direction).toBe('worse')
     expect(speedTrend(runs([1, 1, 1, 1, 1, 1], [3000, 3000, null, 2000, 2000, 2000]))).toBeNull()
     expect(describeTrends(runs(Array(8).fill(15), Array(8).fill(3000)))).toEqual({ accuracy: 'About as accurate as your first runs', speed: 'About as fast as your first runs' })
+  })
+  test('in time at a slower tempo is not called slower', () => {
+    const at = (tempo: number, kept: number, ms: number): Run => ({ at: 0, steps: 20, clean: 20, ms, inTime: { kept, of: 20, tempo } })
+    const fast = Array.from({ length: 6 }, () => at(120, 20, 500))
+    expect(describeTrends([...fast, ...fast.map(() => at(60, 20, 1000))])).toEqual({ accuracy: 'About as accurate as your first runs', time: 'In time about as often as your first runs at 60', speed: undefined })
+    expect(describeTrends([...fast, at(60, 4, 2000), at(60, 4, 2000), at(60, 4, 2000)]).time).toBeUndefined()
+    expect(describeTrends([5, 5, 5, 8, 9, 9].map((kept) => at(60, kept, 2000)))).toMatchObject({ time: 'More often in time than your first runs at 60', speed: 'About as fast as your first runs' })
   })
   test('the line follows the typical value and keeps gaps', () => {
     expect(smooth([1, 9, 2, null, 3], 3)).toEqual([1, 5, 2, null, 2.5])

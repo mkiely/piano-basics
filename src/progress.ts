@@ -1,6 +1,7 @@
 /** What a run says about the player: speed, mistakes, and how both change over time. No browser APIs here. */
 import { pick } from './music/chance.ts'
 import { fits, same, type Clef, type Context, type Exercise, type Lesson, type Step } from './music/lessons.ts'
+import { beatsWritten } from './music/pace.ts'
 import { dayOf, type Days } from './practice-time.ts'
 import { plural } from './words.ts'
 import { SIGHT_KEYS, signature, type KeyName } from './music/signatures.ts'
@@ -18,6 +19,8 @@ export interface Outcome {
   /** The keys were showing, the notes were played aloud, or a label on the staff named them, so a right answer doesn't prove they were read. */
   helped: boolean
   skipped: boolean
+  /** Beats per minute when it was played. Missing where no tempo applies: by ear, on buttons, in tests, and in imported music, whose lengths aren't shown. */
+  tempo?: number
 }
 
 export const median = (values: number[]): number | null => {
@@ -73,13 +76,46 @@ export const seconds = (ms: number) => `${ms < 9950 ? (ms / 1000).toFixed(1) : M
 export const unitOf = (steps: Step[]) =>
   steps.every((s) => s.notes.length === 1) ? 'note' : steps.every((s) => s.notes.length > 2) ? 'chord' : 'step'
 
-/** The changes that took much longer than usual, slowest first. */
-export function slowest(outcomes: Outcome[], most = 3): { from: Step; to: Step; ms: number }[] {
+/**
+ * How much longer than written a change may take, in milliseconds, but never more than half a beat. The detector alone makes steady playing
+ * look up to 150 late, and nobody plays perfectly evenly.
+ */
+const ALLOWANCE = 250
+/** How late each step came, in milliseconds, for its tempo and the length of the step before. Null if that can't be said. */
+const lateness = (outcomes: Outcome[]) => outcomes.map(({ ms, tempo }, i) => {
+  if (!i || ms === null || !tempo) return null
+  const beat = 60_000 / tempo
+  const late = Math.round(ms - beatsWritten(outcomes[i - 1].step) * beat)
+  return late > Math.min(ALLOWANCE, beat / 2) ? late : 0
+})
+
+/** How many steps came right first time and no later than written. */
+export interface InTime { kept: number; of: number; tempo: number }
+/** `tempo` is null if it changed during the run. Being quick is fine, since the lesson waits. */
+export function inTime(outcomes: Outcome[]): (Omit<InTime, 'tempo'> & { tempo: number | null }) | null {
+  const late = lateness(outcomes)
+  const judged = outcomes.filter((o, i) => late[i] !== null || (i && o.tempo && o.skipped))
+  if (!judged.length) return null
+  const [tempo, ...others] = new Set(judged.map((o) => o.tempo!))
+  return { kept: outcomes.filter((o, i) => late[i] === 0 && o.clean).length, of: judged.length, tempo: others.length ? null : tempo }
+}
+/** The typical time of the changes that came late, or null if none did. */
+export function typicalLate(outcomes: Outcome[]): number | null {
+  const late = lateness(outcomes)
+  return typicalTime(outcomes.filter((_, i) => late[i]))
+}
+
+/** The changes to work on, worst first: the ones that came late, or without a tempo the ones that took much longer than usual. */
+export function slowest(outcomes: Outcome[], most = 5): { from: Step; to: Step; ms: number; late?: number }[] {
   const typical = typicalTime(outcomes)
   if (typical === null) return []
+  const late = lateness(outcomes)
   const seen = new Set<string>()
-  return outcomes.flatMap((o, i) => (o.ms !== null && o.ms >= typical * 1.5 ? [{ from: outcomes[i - 1].step, to: o.step, ms: o.ms }] : []))
-    .sort((a, b) => b.ms - a.ms)
+  return outcomes.flatMap((o, i) => {
+    if (o.ms === null || (o.tempo ? !late[i] : o.ms < typical * 1.5)) return []
+    return [{ from: outcomes[i - 1].step, to: o.step, ms: o.ms, ...(late[i] && { late: late[i] }) }]
+  })
+    .sort((a, b) => (b.late ?? b.ms) - (a.late ?? a.ms))
     .filter(({ from, to }) => {
       const change = `${stepName(from)} ${stepName(to)}`
       return !seen.has(change) && seen.add(change)
@@ -123,13 +159,24 @@ export interface Run {
   ms: number | null
   /** For lessons with a choice of key. */
   key?: KeyName
+  /** Missing from runs before this was scored, and those in which the tempo changed. */
+  inTime?: InTime
 }
 export const MOST_RUNS = 200
 export const summarize = (outcomes: Outcome[], at: number, key?: KeyName): Run => {
   const ms = typicalTime(outcomes)
-  return { at, steps: outcomes.length, clean: outcomes.filter((o) => o.clean).length, ms: ms === null ? null : Math.round(ms), ...(key && { key }) }
+  const time = inTime(outcomes)
+  return { at, steps: outcomes.length, clean: outcomes.filter((o) => o.clean).length, ms: ms === null ? null : Math.round(ms), ...(key && { key }), ...(time?.tempo && { inTime: { ...time, tempo: time.tempo } }) }
 }
 export const percent = (run: Run) => Math.round((100 * run.clean) / run.steps)
+export const percentInTime = ({ kept, of }: InTime) => Math.round((100 * kept) / of)
+/** The runs at the latest run's tempo, since a faster one is harder. */
+export function atLatestTempo(runs: Run[]): (Run & { inTime: InTime })[] {
+  const tempo = runs.at(-1)?.inTime?.tempo
+  return runs.filter((r): r is Run & { inTime: InTime } => r.inTime !== undefined && r.inTime.tempo === tempo)
+}
+/** Most changes came in time, so how long they took is the tempo's doing and says nothing about the player. */
+export const keptUp = (time?: Omit<InTime, 'tempo'> | null) => !!time && time.kept * 2 >= time.of
 
 /** Runs needed before saying anything about a trend: three to compare at each end. */
 export const TREND_RUNS = 6
@@ -142,18 +189,22 @@ function trend(values: number[], judge: (from: number, to: number) => Direction)
   const [from, to] = [median(values.slice(0, some))!, median(values.slice(-some))!]
   return { direction: judge(from, to), from, to }
 }
-export const accuracyTrend = (runs: Run[]) =>
-  trend(runs.map(percent), (from, to) => (to - from >= 5 ? 'better' : from - to >= 5 ? 'worse' : 'same'))
+const byPercent = (from: number, to: number) => (to - from >= 5 ? 'better' : from - to >= 5 ? 'worse' : 'same')
+export const accuracyTrend = (runs: Run[]) => trend(runs.map(percent), byPercent)
 export const speedTrend = (runs: Run[]) =>
   trend(runs.flatMap((r) => r.ms ?? []), (from, to) => (to <= from * 0.9 ? 'better' : to >= from * 1.1 ? 'worse' : 'same'))
 
 /** Trends in plain words. Empty until there are enough runs. */
-export function describeTrends(runs: Run[]): { accuracy?: string; speed?: string } {
-  const [accuracy, speed] = [accuracyTrend(runs), speedTrend(runs)]
+export function describeTrends(runs: Run[]): { accuracy?: string; time?: string; speed?: string } {
+  const same = atLatestTempo(runs)
+  const time = trend(same.map((r) => percentInTime(r.inTime)), byPercent)
+  // Playing in time at a slower tempo than before is not getting slower.
+  const [accuracy, speed] = [accuracyTrend(runs), keptUp(runs.at(-1)?.inTime) ? null : speedTrend(runs)]
   // Only the latest runs are kept, so the oldest one may no longer be the first.
   const then = runs.length < MOST_RUNS ? 'your first runs' : 'your earlier runs'
   return {
     accuracy: accuracy ? `${{ better: 'More accurate than', same: 'About as accurate as', worse: 'Less accurate than' }[accuracy.direction]} ${then}` : undefined,
+    time: time ? `${{ better: 'More often in time than', same: 'In time about as often as', worse: 'Less often in time than' }[time.direction]} ${then} at ${same[0].inTime.tempo}` : undefined,
     speed: speed ? `${{ better: 'Faster than', same: 'About as fast as', worse: 'Slower than' }[speed.direction]} ${then}` : undefined,
   }
 }

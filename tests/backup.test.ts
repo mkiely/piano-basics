@@ -8,7 +8,7 @@ const data: Data = {
   theme: 'paper', length: 40, showNames: true, spellOut: false, showReferences: true, references: { treble: ['D4', 'B4'], bass: [] }, markRepeats: false, keysOpen: true, showFingers: true, sightKey: 'Bb', readAhead: true, scrolling: true, rhythm: 'eighths', weeklyGoal: 90, tuningCents: -12, sensitivity: 'high',
   keys: 37, lowest: 48, metronomeOn: true, tempo: 90, beatsPerBar: 3, accent: false, clickSound: false,
   lessons: { 'five-finger': { best: 85, runs: 3 } }, misses: { 60: 1.5, 64: 0.54 },
-  history: { 'five-finger': [{ at: 1767600000000, steps: 20, clean: 17, ms: 2100 }, { at: 1767610000000, steps: 20, clean: 0, ms: null, key: 'F#m' }] },
+  history: { 'five-finger': [{ at: 1767600000000, steps: 20, clean: 17, ms: 2100, inTime: { kept: 12, of: 19, tempo: 72 } }, { at: 1767610000000, steps: 20, clean: 0, ms: null, key: 'F#m' }] },
   mistakes: {
     'treble:G4': { missed: 3, runs: 2, streak: 1, lessons: ['five-finger'], played: { E4: { times: 3, runs: 2 } } },
     'treble:B3 D4 G4': { label: 'G/B', missed: 1, runs: 1, streak: 0, lessons: ['inversions'], played: {} },
@@ -48,7 +48,7 @@ test('backups from before charts existed keep their scores', async () => {
 })
 
 test('a backup with full history for every lesson still fits', async () => {
-  const runs = Array.from({ length: MOST_RUNS }, (_, i) => ({ at: 1767600000000 + i, steps: 40, clean: 38, ms: 12345 }))
+  const runs = Array.from({ length: MOST_RUNS }, (_, i) => ({ at: 1767600000000 + i, steps: 40, clean: 38, ms: 12345, inTime: { kept: 38, of: 39, tempo: 120 } }))
   const full = { device, profiles: [{ ...anna, data: { ...personal, history: Object.fromEntries(lessons.map((l) => [l.id, runs])) } }] }
   expect(await readBackup(buildBackup(full, now))).toMatchObject({ ok: true, ...full })
 })

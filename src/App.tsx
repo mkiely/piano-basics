@@ -179,7 +179,7 @@ function Session({ player, lesson, first, repeats, onPath, onExit, onProgress }:
     return <Naming key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} inKey={hasKey(lesson)} careful={careful} onTime={spend} onExit={onExit} onDone={(r) => finish(r, false)} />
   if (!results)
     return (
-      <Practice key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} inKey={hasKey(lesson)} careful={careful} byEar={lesson.byEar} readAhead={run.readAhead} onTime={spend} onExit={onExit} onDone={finish} />
+      <Practice key={run.id} title={title} clef={lesson.clef} exercise={run.exercise} inKey={hasKey(lesson)} careful={careful} byEar={lesson.byEar} timed={!lesson.byEar} readAhead={run.readAhead} onTime={spend} onExit={onExit} onDone={finish} />
     )
   return (
     <Results title={title} lesson={lesson} music={run.exercise.key} results={results} guided={guided} review={run.review} readAhead={run.readAhead} timeUp={timeUp}

@@ -34,8 +34,9 @@ export function Results({ title, lesson, music, results, guided, review, readAhe
   // A note missed by ear means nothing without the phrase it was in.
   const canRetry = misses.length > 0 && !lesson.byEar
   const slow = lesson.byEar ? [] : slowest(results)
+  const timed = slow.some((s) => s.late)
   const repeats = repeated(data.mistakes, lesson.id)
-  const { accuracy, speed } = describeTrends((data.history[lesson.id] ?? []).filter((r) => !lesson.keyed || r.key === music))
+  const trends = describeTrends((data.history[lesson.id] ?? []).filter((r) => !lesson.keyed || r.key === music))
   const signature = signatureMisses(results, music)
   const [labelled, setLabelled] = useState('')
   const label = labelled ? null : suggestReference(repeats, data.showReferences, data.references)
@@ -53,7 +54,7 @@ export function Results({ title, lesson, music, results, guided, review, readAhe
       {readAhead ? <p className="note">Notes were hidden so that you read ahead, so this doesn't count towards your best score or progress charts.</p>
         : guided ? <p className="note">The keys were showing, so this doesn't count towards your best score or progress charts.</p>
         : review ? <p className="note">Extra practice doesn't count towards your best score or progress charts.</p>
-        : (accuracy || speed) && <p className="note">Lately{lesson.keyed && ` in ${keyTitle(music)}`}: {[accuracy, speed].filter((t) => t !== undefined).map((t, i) => (i ? t[0].toLowerCase() + t.slice(1) : t)).join('; ')}.</p>}
+        : Object.values(trends).some(Boolean) && <p className="note">Lately{lesson.keyed && ` in ${keyTitle(music)}`}: {[trends.accuracy, trends.time, trends.speed].filter((t) => t !== undefined).map((t, i) => (i ? t[0].toLowerCase() + t.slice(1) : t)).join('; ')}.</p>}
       {standing && <p className="standing">On the learning path: {standing[0].toLowerCase() + standing.slice(1)}</p>}
       <ToReview misses={misses}>{signature.map((s) => <p key={s.name}>{describeSignatureMiss(s)}</p>)}</ToReview>
       {repeats.length > 0 && (
@@ -96,8 +97,9 @@ export function Results({ title, lesson, music, results, guided, review, readAhe
       <p className="offer" role="status">{answered}</p>
       {slow.length > 0 && (
         <section>
-          <h2>Slowest changes</h2>
-          <ul className="missed">{slow.map((s, i) => <li key={i}><strong>{stepName(s.from)} → {stepName(s.to)}</strong> {seconds(s.ms)}</li>)}</ul>
+          <h2>{timed ? 'Changes to work on' : 'Slowest changes'}</h2>
+          {timed && <p>These came later than the notes are written. The metronome in the lesson sets the tempo.</p>}
+          <ul className="missed">{slow.map((s, i) => <li key={i}><strong>{stepName(s.from)} → {stepName(s.to)}</strong> {seconds(s.ms)}{s.late && `, ${seconds(s.late)} late`}</li>)}</ul>
         </section>
       )}
       <div className="actions">

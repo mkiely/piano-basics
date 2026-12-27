@@ -85,7 +85,8 @@ Theory pages and worksheets:
 
 ### Progress and saving: `src/`
 
-- `progress.ts`: what a run shows: step times, how far off wrong notes were, repeated mistakes and trends
+- `progress.ts`: what a run shows: how much of it was in time, late changes, step times, how far off wrong notes were,
+  repeated mistakes and trends
 - `practice-time.ts`, `count-practice.ts` and `timer.ts`: time really spent playing, counting it during a lesson, and the time a player
   set out to practise
 - `data.ts`: what is saved, its version, and how it is checked when loaded
