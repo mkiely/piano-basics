@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Detector } from '../audio/detector.ts'
+import { Detector, LOOK_MS } from '../audio/detector.ts'
 import { mic, simulated } from '../audio/mic.ts'
 import { askFor, isUnheard, phraseStart } from '../by-ear.ts'
 import { countPractice } from '../count-practice.ts'
@@ -179,7 +179,7 @@ export function Practice({ title, clef, exercise, inKey = false, careful, readAh
         last = r.present.join()
         setPresent(r.present)
       }
-    }, 33)
+    }, LOOK_MS)
     return () => {
       clearInterval(timer)
       watch.pause(performance.now())
