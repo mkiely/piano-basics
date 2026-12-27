@@ -1,6 +1,6 @@
 /** Where things go on the staves, in staff units. No browser APIs here. */
 import type { Clef, Step } from '../music/lessons.ts'
-import { position, type Note, type StaffName } from '../music/theory.ts'
+import { chordInWords, position, type Note, type StaffName } from '../music/theory.ts'
 
 export interface StaffLayout { top: number; height: number }
 
@@ -15,17 +15,31 @@ export function ledgerLines(staff: StaffName, at: number): number[] {
   return lines
 }
 const STAFF_HEIGHT = 40
+/** Room above the staff for a treble clef with the key's name over it. */
+const KEY_ROOM = 28
 /** From the top line of the treble staff to the top line of the bass staff. */
 export const GRAND_STEP = 98
 
+/** From the first line of text above the notes to the second. */
+export const SECOND_LINE = 12
+/** What is written in words above the staff. */
+export interface Words {
+  /** Some chords need a second line of text. */
+  second?: boolean
+  /** The key is named above the clef. */
+  key?: boolean
+}
+/** Whether any chord needs a second line when it is written in words. */
+export const needsSecondLine = (steps: Step[]) => steps.some((s) => s.label && (chordInWords(s.label)?.length ?? 0) > 1)
+
 /** Smallest height that fits every note in the exercise, and every label, in staff units. */
-export function staffLayout(clef: Clef, steps: Step[], text: boolean, labels: Note[] = []): StaffLayout {
+export function staffLayout(clef: Clef, steps: Step[], text: boolean, labels: Note[] = [], words: Words = {}): StaffLayout {
   const all = steps.flatMap((s) => s.notes.map(position))
   const upper = OUTER[clef === 'bass' ? 'bass' : 'treble']
   const lower = OUTER[clef === 'treble' ? 'treble' : 'bass']
   const tags = labels.map(position)
   // Labels stand to the left of the text, so they can share its height.
-  const top = Math.max(Math.max(22, (Math.max(...all) - upper.top) * 5 + 12) + (text ? 18 : 0), (Math.max(...tags) - upper.top) * 5 + 8)
+  const top = Math.max(Math.max(words.key ? KEY_ROOM : 22, (Math.max(...all) - upper.top) * 5 + 12) + (text ? 18 : 0) + (text && words.second ? SECOND_LINE : 0), (Math.max(...tags) - upper.top) * 5 + 8)
   const bottom = Math.max(24, (lower.bottom - Math.min(...all)) * 5 + 12, (lower.bottom - Math.min(...tags)) * 5 + 8)
   return { top, height: top + (clef === 'grand' ? GRAND_STEP : 0) + STAFF_HEIGHT + bottom }
 }

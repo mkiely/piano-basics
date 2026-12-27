@@ -116,6 +116,7 @@ What broke during tuning, and why the code looks the way it does:
   Home Screen apps before iOS 18.4 ignore the lock, which code can't fix.
 - `fit()` in `useLines.ts` sizes the music. Notes per line deliberately ignore the keyboard strip and the
   reference notes, so showing them doesn't move the player's place.
+- Many lessons are drawn with the empty signature of C without being in C major, such as random chords. Name a key only where `hasKey` says so.
 - A test in the learning path is `Practice` with `test` set, which hides everything that helps. Hide any new help there too. Chord names stay,
   because the lessons show them.
 - Keys that open as a hint must not move the music: `.sheet.spare` keeps it where it will be with the keys open, and their space stays

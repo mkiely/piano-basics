@@ -4,13 +4,15 @@ import type { Clef, Step } from '../music/lessons.ts'
 import type { Timing } from '../music/pace.ts'
 import { lengthFor, score, type Written } from '../music/score.ts'
 import { signature, type KeyName } from '../music/signatures.ts'
-import { fullName, position } from '../music/theory.ts'
-import { centredText, placeNote } from './Staff.tsx'
+import { chordInWords, fullName, position } from '../music/theory.ts'
+import { centredText, chordText, placeNote, sizeWithin, WORDS } from './Staff.tsx'
 import { GRAND_STEP, type StaffLayout } from './staff-layout.ts'
 import { useMusicFonts } from './useMusicFonts.ts'
 
 /** Room before the first note for its accidental, in staff units. */
 export const BEFORE = 40
+/** Widest name of a chord, which is at least 74 units from the next. */
+const WIDEST = 70
 /** An accidental is repeated for a note seen again after this many steps, since the first may have scrolled away. */
 const REMEMBER = 6
 
@@ -23,6 +25,8 @@ interface Props {
   /** Whether each step was heard. Undefined until it is known. */
   marks: (boolean | undefined)[]
   names: boolean
+  /** Write the labels of chords in words. */
+  spellOut: boolean
   layout: StaffLayout
   scale: number
   time: Timing
@@ -33,7 +37,7 @@ interface Props {
 }
 
 /** All the notes of a lesson and bar lines in one long line, without the staff. Drawn once and then only moved, since drawing is slow. */
-export function ScrollNotes({ strip, clef, music, steps, marks, names, layout, scale, time, perBeat, before }: Props) {
+export function ScrollNotes({ strip, clef, music, steps, marks, names, spellOut, layout, scale, time, perBeat, before }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const fonts = useMusicFonts()
 
@@ -78,6 +82,8 @@ export function ScrollNotes({ strip, clef, music, steps, marks, names, layout, s
       vex.draw()
     }
 
+    const chordWords = spellOut && !names ? steps.flatMap((s) => (s.label && chordInWords(s.label)) || []) : []
+    const wordSize = chordWords.length ? sizeWithin(ctx, chordWords, WORDS, WIDEST) : WORDS
     /** The first of two eighth notes in the same beat, waiting for the second. */
     let first: { written: Written; vex: StaveNote; group: SVGGElement } | undefined
     steps.forEach((step, i) => {
@@ -107,7 +113,9 @@ export function ScrollNotes({ strip, clef, music, steps, marks, names, layout, s
         tied.set(w.staff, vex)
       }
       const text = names ? step.notes.map(fullName).join(' ') : step.label
-      if (text) centredText(ctx, text, x, 13, names && step.notes.length > 2 ? 9 : 12, INK)
+      const words = spellOut && !names && text ? chordInWords(text) : undefined
+      if (words) chordText(ctx, words, x, wordSize, INK)
+      else if (text) centredText(ctx, text, x, 13, names && step.notes.length > 2 ? 9 : 12, INK)
       ctx.closeGroup()
     })
 
@@ -115,7 +123,7 @@ export function ScrollNotes({ strip, clef, music, steps, marks, names, layout, s
       const next = written.find((o) => o.staff === w.staff && o.at === w.at + 0.5)
       return !!next && next.step !== undefined && next.beats === 0.5 && beamable(w, next)
     }
-  }, [fonts, clef, music, steps, names, scale, time, perBeat, before, top, height, width])
+  }, [fonts, clef, music, steps, names, spellOut, scale, time, perBeat, before, top, height, width])
 
   // Colours change without drawing again.
   useLayoutEffect(() => {
@@ -124,7 +132,7 @@ export function ScrollNotes({ strip, clef, music, steps, marks, names, layout, s
       if (heard === undefined) delete g.dataset.mark
       else g.dataset.mark = heard ? 'heard' : 'missed'
     })
-  }, [marks, fonts, clef, music, steps, names, scale, time, perBeat, before, top, height, width])
+  }, [marks, fonts, clef, music, steps, names, spellOut, scale, time, perBeat, before, top, height, width])
 
   return <div ref={strip} className="scroll-notes" aria-hidden="true"><div ref={host} /></div>
 }

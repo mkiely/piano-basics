@@ -121,6 +121,10 @@ export function Settings({ onExit }: { onExit: () => void }) {
           <input type="checkbox" checked={data.showNames} onChange={(e) => update({ showNames: e.target.checked })} />
         </label>
         <label className="row">
+          <span>Spell out chords and keys<small>Writes C minor instead of Cm above a chord, and names the key above the clef. Tests don't name the key.</small></span>
+          <input type="checkbox" checked={data.spellOut} onChange={(e) => update({ spellOut: e.target.checked })} />
+        </label>
+        <label className="row">
           <span>Show reference notes<small>Labels a few lines and spaces on the staff, so you can count steps to the other notes.</small></span>
           <input type="checkbox" checked={data.showReferences} onChange={(e) => update({ showReferences: e.target.checked })} />
         </label>

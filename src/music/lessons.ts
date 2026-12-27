@@ -2,7 +2,7 @@ import type { Range } from '../piano.ts'
 import { pick, pickByShare } from './chance.ts'
 import { chordFingers, fiveFinger as fiveFingers, scaleFingers, type Hand } from './fingering.ts'
 import { notesIn, SIGHT_KEYS, signature, tonicLetter, type KeyName } from './signatures.ts'
-import { chord, fullName, midiOf, note, ORDINAL, position, scale, transpose, whiteKeys, type Note, type Quality, type ScaleKind, type StaffName } from './theory.ts'
+import { chord, chordInWords, fullName, midiOf, note, ORDINAL, position, scale, transpose, whiteKeys, type Note, type Quality, type ScaleKind, type StaffName } from './theory.ts'
 
 /* Every exercise is generated from music theory rules. No songs are stored anywhere. */
 
@@ -60,6 +60,8 @@ export interface Lesson {
   clef: Clef
   /** The player chooses the key, so its runs are compared only with others in the same key. */
   keyed?: true
+  /** Written in a key that the lesson picks. In lessons with neither this nor `keyed`, an empty signature doesn't mean C major. */
+  inKey?: true
   /** Played aloud in phrases of `PHRASE` notes, to be played back. Only the first note of each is on the staff. */
   byEar?: true
   /** Answered on buttons, without a piano, so it isn't part of the learning path and the player's keyboard doesn't matter. */
@@ -119,7 +121,7 @@ const TRIADS: [number, Quality][] = [[0, 'major'], [1, 'minor'], [3, 'major'], [
 
 const progression: Lesson = {
   id: 'progressions', group: 'chords', name: 'Chords in a key',
-  blurb: 'Common chords in C, G or F, moving as little as possible', clef: 'treble',
+  blurb: 'Common chords in C, G or F, moving as little as possible', clef: 'treble', inKey: true,
   generate: (ctx) => {
     const keys = (['C', 'G', 'F'] as const).map((key) => {
       const degrees = scale(note(`${key}3`), 'major')
@@ -229,7 +231,7 @@ function aroundHome(ctx: Context, count: number): number[] {
 }
 
 const cadence = (id: string, name: string, hand: Hand): Lesson => ({
-  id, group: 'chords', name, blurb: `The chords I, IV and V7, and home again, ${hand} hand`, clef: hand === 'left' ? 'bass' : 'treble',
+  id, group: 'chords', name, blurb: `The chords I, IV and V7, and home again, ${hand} hand`, clef: hand === 'left' ? 'bass' : 'treble', inKey: true,
   generate: (ctx) => {
     const places = homeChords(ctx, hand)
     if (!places.length) return null
@@ -240,7 +242,7 @@ const cadence = (id: string, name: string, hand: Hand): Lesson => ({
 
 const accompaniment: Lesson = {
   id: 'accompaniment', group: 'chords', name: 'Accompaniment patterns',
-  blurb: 'I, IV and V7 one note at a time, left hand, as under a tune', clef: 'bass',
+  blurb: 'I, IV and V7 one note at a time, left hand, as under a tune', clef: 'bass', inKey: true,
   generate: (ctx) => {
     const places = homeChords(ctx, 'left')
     if (!places.length) return null
@@ -301,7 +303,7 @@ const together: Lesson = {
 }
 
 const scaleLesson = (id: string, name: string, blurb: string, clef: Clef, key: KeyName, tonics: string[], kind: ScaleKind = 'major'): Lesson => ({
-  id, group: 'scales', name, blurb, clef,
+  id, group: 'scales', name, blurb, clef, inKey: true,
   generate: (ctx) => {
     // The first place that the keyboard has room for.
     const up = tonics.map((tonic) => scale(note(tonic), kind)).find((notes) => fits(ctx, notes))
@@ -698,7 +700,10 @@ export const lessons: Lesson[] = [
   holding,
 ]
 
-export const describe = (step: Step) => step.label ?? step.notes.map(fullName).join(' + ')
+/** Whether its exercises are in the key they give, so that it can be named. */
+export const hasKey = ({ keyed, inKey }: Lesson) => !!(keyed || inKey)
+
+export const describe = (step: Step, inWords = false) => (inWords && step.label && chordInWords(step.label)?.join(' ')) || step.label || step.notes.map(fullName).join(' + ')
 
 /** An example that is the same every time, for previews. Null when the lesson needs more keys than the range has. */
 export function sample(lesson: Lesson, range: Range, key?: KeyName): Exercise | null {

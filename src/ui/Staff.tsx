@@ -2,9 +2,9 @@ import { useLayoutEffect } from 'react'
 import { Accidental, BarlineType, Dot, ModifierContext, Renderer, Stave, StaveConnector, StaveNote, TickContext, type RenderContext } from 'vexflow/bravura'
 import type { Clef, Step } from '../music/lessons.ts'
 import { references as labelsFor, type References } from '../music/references.ts'
-import { signature, type KeyName } from '../music/signatures.ts'
-import { fullName, pitchName, position, vexKey, type Note, type StaffName } from '../music/theory.ts'
-import { GRAND_STEP, ledgerLines, OUTER, type StaffLayout } from './staff-layout.ts'
+import { keyTitle, signature, type KeyName } from '../music/signatures.ts'
+import { chordInWords, fullName, pitchName, position, vexKey, type Note, type StaffName } from '../music/theory.ts'
+import { GRAND_STEP, ledgerLines, OUTER, SECOND_LINE, type StaffLayout } from './staff-layout.ts'
 import { useMusicFonts } from './useMusicFonts.ts'
 import { useSize } from './useSize.ts'
 
@@ -27,6 +27,10 @@ interface Props {
   wrong?: Note | null
   names?: boolean
   labels?: boolean
+  /** Write the labels of chords in words. */
+  spellOut?: boolean
+  /** Name the key above the clef. The layout needs room for it. */
+  nameKey?: boolean
   /** Label these lines and spaces after the clef. Takes `REFERENCE_WIDTH` more before the first note. */
   references?: References
   scale?: number
@@ -49,7 +53,7 @@ export const leadIn = (music: KeyName) => 62 + Object.keys(signature[music]).len
 export const REFERENCE_WIDTH = 20
 export const TIME_WIDTH = 24
 
-export function Staff({ clef, music, steps, marks, careful, hidden: hiding, earlier, endsBar, present = [], wrong, names, labels, references, scale = 1, layout, time, width: given, label }: Props) {
+export function Staff({ clef, music, steps, marks, careful, hidden: hiding, earlier, endsBar, present = [], wrong, names, labels, spellOut, nameKey, references, scale = 1, layout, time, width: given, label }: Props) {
   const [host, measured] = useSize(given !== undefined)
   const width = given ?? measured.width
   const fonts = useMusicFonts()
@@ -99,6 +103,8 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, earl
       for (const type of ['brace', 'singleLeft', ...(endsBar ? ['singleRight' as const] : [])] as const)
         new StaveConnector(staves.treble, staves.bass).setType(type).setContext(ctx).draw()
 
+    if (nameKey) leftText(ctx, `Key: ${keyTitle(music)}`, inset, top - 18, 9, lead - inset - 4 - (references ? REFERENCE_WIDTH : 0))
+
     if (references)
       for (const kind of ['treble', 'bass'] as const)
         if (staves[kind])
@@ -106,6 +112,11 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, earl
             const y = top + (kind === 'bass' && clef === 'grand' ? GRAND_STEP : 0) + ((OUTER[kind].top) - position(n)) * 5
             drawReference(ctx, pitchName(n), lead - 14, y, ledgerLines(kind, position(n)).map((l) => y + (position(n) - l) * 5))
           }
+
+    // One size for every chord's name, small enough for each to stay in its column where chords are side by side.
+    const chordWords = spellOut && !names ? steps.map((s) => (s.label && chordInWords(s.label)) || []) : []
+    const crowded = chordWords.some((words, i) => words.length && chordWords[i + 1]?.length)
+    const wordSize = crowded ? sizeWithin(ctx, chordWords.flat(), WORDS, column - 6) : WORDS
 
     // Accidentals last until the bar line, or in lessons, which have no bars, until the end of the line.
     const active = new Map(earlier?.flatMap((s) => s.notes.map((n) => [position(n), n.alter] as const)))
@@ -170,10 +181,13 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, earl
         ctx.fill()
         ctx.restore()
       }
+      const colourOfText = mark === 'missed' ? colours.soft : colours.ink
       const text = hidden ? undefined : names ? step.notes.map(fullName).join(' ') : labels ? step.label ?? (step.bar === undefined ? undefined : `bar ${step.bar}`) : undefined
-      if (text) centredText(ctx, text, xAt(i), 13, names && step.notes.length > 2 ? 9 : 12, mark === 'missed' ? colours.soft : colours.ink)
+      const words = spellOut && !names && text ? chordInWords(text) : undefined
+      if (words) chordText(ctx, words, xAt(i), wordSize, colourOfText)
+      else if (text) centredText(ctx, text, xAt(i), 13, names && step.notes.length > 2 ? 9 : 12, colourOfText)
     })
-  }, [width, fonts, clef, music, steps, marks, careful, hiding, earlier, endsBar, present, wrong, names, labels, references, scale, top, height, time])
+  }, [width, fonts, clef, music, steps, marks, careful, hiding, earlier, endsBar, present, wrong, names, labels, spellOut, nameKey, references, scale, top, height, time])
 
   return <div ref={host} className="staff" role="img" aria-label={label ?? 'Music staff'} style={{ height: height * scale }} />
 }
@@ -184,6 +198,30 @@ export function centredText(ctx: RenderContext, text: string, x: number, y: numb
   ctx.setFont('system-ui, sans-serif', size, 'bold')
   ctx.setFillStyle(colour)
   ctx.fillText(text, x - ctx.measureText(text).width / 2, y)
+  ctx.restore()
+}
+
+/** The largest size of a chord's name in words. */
+export const WORDS = 10
+/** The largest size, up to `size`, at which none of the texts is wider than `most`. */
+export function sizeWithin(ctx: RenderContext, texts: string[], size: number, most: number) {
+  ctx.save()
+  ctx.setFont('system-ui, sans-serif', size, 'bold')
+  const width = Math.max(...texts.map((text) => ctx.measureText(text).width))
+  ctx.restore()
+  return width > most ? (size * most) / width : size
+}
+
+/** A chord in words, with its lowest note on a second line if that isn't the root. */
+export function chordText(ctx: RenderContext, words: string[], x: number, size: number, colour: string) {
+  words.forEach((line, i) => centredText(ctx, line, x, 13 + i * SECOND_LINE, size, colour))
+}
+
+function leftText(ctx: RenderContext, text: string, x: number, y: number, size: number, most: number) {
+  ctx.save()
+  ctx.setFont('system-ui, sans-serif', sizeWithin(ctx, [text], size, most), 'bold')
+  ctx.setFillStyle(colours.ink)
+  ctx.fillText(text, x, y)
   ctx.restore()
 }
 

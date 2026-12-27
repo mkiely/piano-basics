@@ -18,11 +18,14 @@ import { LessonKeys, LessonTop, Notices } from './LessonParts.tsx'
 import { Meter, useMeter } from './Meter.tsx'
 import { MicGate } from './MicGate.tsx'
 import { Staff } from './Staff.tsx'
+import { needsSecondLine } from './staff-layout.ts'
 import { useLines } from './useLines.ts'
 import { useMic } from './useMic.ts'
 import { useAwake } from './useAwake.ts'
 
 interface Props { title: string; clef: Clef; exercise: Exercise;
+  /** The lesson is in the exercise's key, so it can be named. */
+  inKey?: boolean
   /** Which steps the player keeps getting wrong. */
   careful?: boolean[]
   /** Hide each note when its turn comes. */
@@ -47,7 +50,7 @@ const NONE: number[] = []
 const BREATH = 600
 const SPACING = 700
 
-export function Practice({ title, clef, exercise, careful, readAhead = false, byEar = false, test, onTime, onDone, onExit }: Props) {
+export function Practice({ title, clef, exercise, inKey = false, careful, readAhead = false, byEar = false, test, onTime, onDone, onExit }: Props) {
   const { steps, key } = exercise
   const saved = useData()
   const data = useMemo(() => (test ? { ...saved, keysOpen: false, showNames: false, showReferences: false } : saved), [saved, !test])
@@ -190,8 +193,11 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, by
   const inUse = (micState === 'starting' || micState === 'on') && !idle
   const needsTap = useAwake(inUse)
 
+  // In a test the signature has to be read. Chords stay in words, because their names stay too.
+  const nameKey = data.spellOut && inKey && !test
+  const words = useMemo(() => ({ key: nameKey, second: data.spellOut && !data.showNames && needsSecondLine(steps) }), [nameKey, data.spellOut, data.showNames, steps])
   const { box, width, labels, start, end, visible, staff } = useLines({
-    clef, exercise, index, results, careful, references: data.showReferences ? data.references : undefined, hasText: data.showNames || steps.some((s) => s.label || s.bar !== undefined),
+    clef, exercise, index, results, careful, references: data.showReferences ? data.references : undefined, hasText: data.showNames || steps.some((s) => s.label || s.bar !== undefined), words,
     column: steps[0].notes.length === 1 && !steps[0].staves ? 44 : data.showNames ? 64 : 52, together: byEar ? PHRASE : 1,
   })
   nextInView.current = canReadNext(index, start, end)
@@ -251,7 +257,7 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, by
       <Notices on={micState === 'on'} silent={silent} needsTap={needsTap} />
 
       <div className={test || keysDrawn || gap ? 'sheet' : 'sheet spare'} ref={box}>
-        {staff && <Staff {...staff} hidden={hiding} present={present} wrong={wrong} names={data.showNames} labels />}
+        {staff && <Staff {...staff} hidden={hiding} present={present} wrong={wrong} names={data.showNames} labels spellOut={data.spellOut} nameKey={nameKey} />}
       </div>
 
       {micState === 'on' && <LessonKeys steps={steps} step={step} open={showKeys} width={width} ring={2.5} />}
@@ -260,7 +266,7 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, by
       {micState === 'on' ? (
         <>
           <p className="feedback" role="status" data-tone={wrong ? 'bad' : undefined}>
-            {!step ? 'Done' : idle ? 'Paused. Play a note or tap to carry on.' : sounding ? `${test && byEar && !index ? `${test.intro} ` : ''}Listen…` : hidden ? `Play the note you just read.${nextInView.current ? ' Look at the next one.' : ''}` : `${careful?.[index] && !wrong && !hinting && !present.length && !step.hold ? 'Take care. ' : ''}${test && !byEar && !index && !wrong && !present.length ? `${test.intro} ` : ''}${byEar && !wrong && !hinting ? askFor(index, steps.length, fullName(steps[phraseStart(index)].notes[0])) : message(step, wrong, present, hinting, test ? undefined : key)}`}
+            {!step ? 'Done' : idle ? 'Paused. Play a note or tap to carry on.' : sounding ? `${test && byEar && !index ? `${test.intro} ` : ''}Listen…` : hidden ? `Play the note you just read.${nextInView.current ? ' Look at the next one.' : ''}` : `${careful?.[index] && !wrong && !hinting && !present.length && !step.hold ? 'Take care. ' : ''}${test && !byEar && !index && !wrong && !present.length ? `${test.intro} ` : ''}${byEar && !wrong && !hinting ? askFor(index, steps.length, fullName(steps[phraseStart(index)].notes[0])) : message(step, wrong, present, hinting, data.spellOut, test ? undefined : key)}`}
           </p>
           <div className="actions">
             {!test && (
@@ -281,7 +287,7 @@ export function Practice({ title, clef, exercise, careful, readAhead = false, by
   )
 }
 
-function message(step: Step, wrong: Note | null, present: number[], hinting: boolean, key?: KeyName): string {
+function message(step: Step, wrong: Note | null, present: number[], hinting: boolean, spellOut: boolean, key?: KeyName): string {
   const { notes } = step
   if (hinting) return `Play ${notes.map(fullName).join(', ')}`
   if (notes.length > 1) {
@@ -289,7 +295,7 @@ function message(step: Step, wrong: Note | null, present: number[], hinting: boo
     const sure = checked(step).length
     if (present.length) return `${present.length} of ${sure} heard. Hold them and add the rest.`
     if (sure < notes.length) return notes.length === 2 ? 'Play both notes. Only the lower one is checked.' : `Play all ${notes.length} notes. Only ${sure === 1 ? 'the lowest is' : `${sure} are`} checked.`
-    return step.label && notes.length > 2 ? `Play ${describe(step)}, all ${notes.length} notes together` : 'Play both notes together'
+    return step.label && notes.length > 2 ? `Play ${describe(step, spellOut)}, all ${notes.length} notes together` : 'Play both notes together'
   }
   if (!wrong && step.hold && step.staves) return 'Keep the longer notes down, play the highlighted note'
   if (!wrong) return step.hold ? `Hold the ${step.hold[0].midi < 60 ? 'left' : 'right'} hand, play the highlighted note` : 'Play the highlighted note'

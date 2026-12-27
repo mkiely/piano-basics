@@ -18,6 +18,8 @@ export interface Data {
   theme: Theme
   length: number
   showNames: boolean
+  /** Write chords and keys in words, such as "C minor" for Cm. */
+  spellOut: boolean
   /** Label a few lines and spaces on the staff, to count the other notes from. */
   showReferences: boolean
   /** Which ones, for each staff. */
@@ -77,7 +79,7 @@ export const VERSION = 7
 /** What "Clear progress" goes back to. */
 export const noProgress = { lessons: {}, misses: {}, history: {}, mistakes: {}, streaks: {}, practised: {}, days: {}, tests: {} }
 export const defaults: Data = {
-  theme: 'device', length: 20, showNames: false, showReferences: false, references: USUAL, markRepeats: true, keysOpen: false, showFingers: false, sightKey: 'any', readAhead: false, scrolling: false, rhythm: 'even', weeklyGoal: 0, tuningCents: 0, sensitivity: 'normal',
+  theme: 'device', length: 20, showNames: false, spellOut: true, showReferences: false, references: USUAL, markRepeats: true, keysOpen: false, showFingers: false, sightKey: 'any', readAhead: false, scrolling: false, rhythm: 'even', weeklyGoal: 0, tuningCents: 0, sensitivity: 'normal',
   keys: 88, lowest: 21, metronomeOn: false, tempo: 72, beatsPerBar: 4, accent: true, clickSound: true, ...noProgress,
 }
 
@@ -92,6 +94,7 @@ const settings: { [K in Exclude<keyof Data, Collection>]: (v: unknown) => boolea
   theme: (v) => typeof v === 'string' && Object.hasOwn(THEMES, v),
   length: (v) => v === 10 || v === 20 || v === 40,
   showNames: isBoolean,
+  spellOut: isBoolean,
   showReferences: isBoolean,
   references: isReferences,
   markRepeats: isBoolean,

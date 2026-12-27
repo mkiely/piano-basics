@@ -17,7 +17,7 @@ import { MicGate } from './MicGate.tsx'
 import { ReferencesButton } from './ReferencesButton.tsx'
 import { BEFORE, ScrollNotes } from './ScrollNotes.tsx'
 import { leadIn, REFERENCE_WIDTH, Staff, TIME_WIDTH } from './Staff.tsx'
-import { staffLayout } from './staff-layout.ts'
+import { needsSecondLine, SECOND_LINE, staffLayout } from './staff-layout.ts'
 import { TempoPanel } from './TempoPanel.tsx'
 import { useMic } from './useMic.ts'
 import { useSize } from './useSize.ts'
@@ -27,6 +27,8 @@ interface Props {
   title: string
   clef: Clef
   exercise: Exercise
+  /** The lesson is in the exercise's key, so it can be named. */
+  inKey?: boolean
   /** Called often, with the practice time since the last call. */
   onTime: (ms: number) => void
   /** Whether each step was heard. */
@@ -50,7 +52,7 @@ interface Origin { time: number; beat: number; period: number }
 const beatAt = (o: Origin, time: number) => o.beat + (time - o.time) / o.period
 
 /** A lesson that keeps going at a set tempo, whether or not the notes are played. Each note is due when its middle crosses the line. */
-export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props) {
+export function Scroll({ title, clef, exercise, inKey = false, onTime, onDone, onExit }: Props) {
   const { steps, key } = exercise
   const data = useData()
   const { beatsPerBar, rhythm } = data
@@ -184,7 +186,9 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
   const hasText = data.showNames || steps.some((s) => s.label)
   const references = data.showReferences ? data.references : undefined
   const labels = useMemo(() => (references ? allReferences(clef, key, references) : []), [clef, key, references])
-  const layout = useMemo(() => staffLayout(clef, steps, hasText, labels), [clef, steps, hasText, labels])
+  const nameKey = data.spellOut && inKey
+  const second = data.spellOut && !data.showNames && needsSecondLine(steps)
+  const layout = useMemo(() => staffLayout(clef, steps, hasText, labels, { key: nameKey, second }), [clef, steps, hasText, labels, nameKey, second])
   const gap = steps.some((s) => s.notes.length > 1) || data.showNames ? GAP.wide : GAP.note
   // The same for every bar, so that the music moves at one speed.
   const eighths = time.beats.includes(0.5)
@@ -229,13 +233,13 @@ export function Scroll({ title, clef, exercise, onTime, onDone, onExit }: Props)
       <div className="sheet" ref={box}>
         {width > 0 && height > 0 && (
           <div className="scroll" style={{ height: layout.height * scale }}>
-            <div className="now-line" style={{ left: line * scale, top: hasText ? NAMES * scale : 0 }} />
+            <div className="now-line" style={{ left: line * scale, top: hasText ? (NAMES + (second ? SECOND_LINE : 0)) * scale : 0 }} />
             {/* A little too wide, so that its last bar line is out of sight. */}
-            <Staff clef={clef} music={key} steps={NONE} layout={layout} width={Math.ceil(width + 8 * scale)} references={references} scale={scale}
+            <Staff clef={clef} music={key} steps={NONE} layout={layout} width={Math.ceil(width + 8 * scale)} references={references} scale={scale} nameKey={nameKey}
               time={time.drawBars ? `${beatsPerBar}/4` : undefined}
               label={`Music staff, ${steps.length} steps that scroll to the left`} />
             <div className="scroll-window" style={{ left: lead * scale }}>
-              <ScrollNotes strip={strip} clef={clef} music={key} steps={steps} marks={marks} names={data.showNames} layout={layout} scale={scale} time={time} perBeat={perBeat} before={before} />
+              <ScrollNotes strip={strip} clef={clef} music={key} steps={steps} marks={marks} names={data.showNames} spellOut={data.spellOut} layout={layout} scale={scale} time={time} perBeat={perBeat} before={before} />
             </div>
           </div>
         )}
