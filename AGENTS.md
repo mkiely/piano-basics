@@ -9,8 +9,10 @@ A web app that teaches music reading by listening to a real piano through the mi
 - No built-in songs, to avoid copyright problems. Exercises are generated from theory rules. Players may open their own MusicXML files,
   which stay on the device.
 - Audio is analysed on the device and never recorded or sent.
-- Main targets are phones and tablets in **landscape**. A playing session must never need
-  scrolling. Menus and settings may scroll.
+- Main targets are modern phones and tablets in **landscape**, and laptops and desktops. A playing session must never need
+  scrolling there. Menus and settings may scroll.
+- Don't bend over backwards for the smallest phones, such as 667x325. Never make the design worse on the main targets, or add much
+  code, just to suit them.
 - Notation is drawn by VexFlow.
 - Pushing `main` publishes the app through GitHub Pages (`.github/workflows/deploy.yml`).
 
@@ -136,8 +138,8 @@ What broke during tuning, and why the code looks the way it does:
 - Pieces opened before 2026-12-26 have no `written` rhythm. Opening the same file again adds it to the saved piece.
 - `ScrollNotes.tsx` draws a whole lesson once, then only moves and recolours it. Don't make it redraw on each beat.
 - Feedback text has a fixed height so that a longer message doesn't resize the music.
-- Check practice at 667x325, 844x340, 932x365, 1024x700, 1180x750 and 390x664, with the keys open.
-  Both staves with the keys open at 667x325 is the tightest case.
+- Check practice at 844x340, 932x365, 1024x700, 1180x750, 1440x800 and 390x664, with the keys open.
+  Both staves with the keys open at 844x340 is the tightest case.
 - The timer's panel sits inside every header, and the metronome's inside the lesson's row. So style lesson buttons with `.tool`, or the
   rules reach the panels too.
 - A lesson has one row of controls, one button high, that never wraps. Before adding a button, check the row at every size above with the

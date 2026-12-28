@@ -9,17 +9,19 @@ interface Props { clef: Clef; music?: KeyName; steps: Step[];
   width: number
   /** Names above the notes. `labels` shows each step's own label instead. */
   names?: boolean; labels?: boolean
+  /** Draw each note as a tag with its letter. */
+  tags?: boolean
   /** Leave the staff empty, with the same space as with the notes. */
   empty?: boolean
   /** Says in words what is drawn. */
   label: string }
 
 /** A short piece of music for reading and printing. Drawn `width` staff units wide, then scaled by CSS, so it prints the same whatever the screen. */
-export function Music({ clef, music = 'C', steps, width, names, labels, empty, label }: Props) {
+export function Music({ clef, music = 'C', steps, width, names, labels, tags, empty, label }: Props) {
   const layout = staffLayout(clef, steps, !!(names || labels))
   return (
     <div className="named-notes" style={{ width: `calc(${width} * var(--unit))`, aspectRatio: `${width} / ${layout.height}` }}>
-      <Staff clef={clef} music={music} steps={empty ? NOTHING : steps} names={names} labels={labels} layout={layout} width={width} label={label} />
+      <Staff clef={clef} music={music} steps={empty ? NOTHING : steps} names={names} labels={labels} tags={tags} layout={layout} width={width} label={label} />
     </div>
   )
 }

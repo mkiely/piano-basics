@@ -17,7 +17,7 @@ export const USUAL: References = { treble: ['C4', 'G4', 'C5', 'G5'], bass: ['F2'
 
 /** More would be an answer key. */
 export const MOST = 4
-/** Fewer steps apart than this, two labels would overlap. */
+/** Fewer steps apart than this, two labels would crowd each other. */
 const APART = 3
 /** A label further away than this is no help in counting. */
 const REACH = 3

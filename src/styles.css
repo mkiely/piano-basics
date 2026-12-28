@@ -105,6 +105,7 @@ th, td { border-bottom: 1px solid var(--rule); text-align: left; }
 @media screen {
   main:is(.piece, .progress, .theory, .settings, .results) > :not(.bar) { margin-inline: auto; }
   main:is(.piece, .progress, .theory) > :not(.bar, .notice) { max-width: 44rem; }
+  main.theory > .broad { max-width: 60rem; }
   main:is(.settings, .results) > :not(.bar, .notice) { max-width: 38rem; }
 }
 
@@ -543,6 +544,9 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
 /* The staff and VexFlow set sizes in pixels on the elements. Here the wrapper's width decides instead. */
 .named-notes { --unit: 1.4px; max-width: 100%; }
 .named-notes .staff, .named-notes svg { width: 100% !important; height: auto !important; }
+/* Any smaller and the letters are hard to read, so a narrow phone scrolls sideways. */
+.every-note { overflow-x: auto; }
+.every-note .named-notes { --unit: 1.7px; min-width: 39rem; margin: 0 auto; }
 .staves figure, .two-up > *, .keys-row figure { min-width: 0; margin: 0; }
 .staves figcaption, .two-up figcaption, .keys-row figcaption { color: var(--muted); font-size: 0.875rem; }
 
@@ -636,6 +640,8 @@ button[aria-pressed='true'] { background: var(--tint); border-color: var(--felt)
   .staves { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem 1rem; }
   .named-notes { --unit: 0.185mm; }
   .time .named-notes { --unit: 0.22mm; }
+  .every-note { overflow: visible; }
+  .every-note .named-notes { --unit: 0.32mm; min-width: 0; }
   .theory .alphabet li { font-size: 2.75rem; }
   .theory section + .sheet-each, .circle + .sheet-each { margin-top: 0; break-before: page; }
   .hands { width: 7cm; margin: 0.25rem auto; }
