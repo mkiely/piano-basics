@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { canScroll, groups, hasKey, type Context, type Exercise, type Group as GroupInfo, type Lesson } from './music/lessons.ts'
+import { canReadAhead, canScroll, groups, hasKey, type Context, type Exercise, type Group as GroupInfo, type Lesson } from './music/lessons.ts'
 import { describeStanding, pathKey, pathRuns, standing, type Level } from './music/path.ts'
 import { keyTitle } from './music/signatures.ts'
 import { MOST_SHEETS } from './music/worksheets.ts'
@@ -148,7 +148,7 @@ interface SessionProps { player: string; lesson: Lesson; first: Exercise; repeat
 
 function Session({ player, lesson, first, repeats, onPath, onExit, onProgress }: SessionProps) {
   // Fixed when a run begins, so changing the setting can't affect how it is scored. The learning path judges readiness, so it stays as usual.
-  const readsAhead = (review: boolean) => !!lesson.keyed && !lesson.away && !review && !onPath && getData().readAhead
+  const readsAhead = (review: boolean) => canReadAhead(lesson) && !review && !onPath && getData().readAhead
   const [run, setRun] = useState(() => ({ id: 0, review: repeats, readAhead: readsAhead(repeats), exercise: first }))
   const [results, setResults] = useState<Outcome[] | null>(null)
   const [guided, setGuided] = useState(false)

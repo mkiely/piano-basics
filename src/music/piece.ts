@@ -1,6 +1,6 @@
 /** Music the player brought in, and how it becomes an exercise. No browser APIs here. */
 import type { Range } from '../piano.ts'
-import { MASKED, type Clef, type Exercise, type Step } from './lessons.ts'
+import { maskedIn, type Clef, type Exercise, type Step } from './lessons.ts'
 import { plural } from '../words.ts'
 import type { Writing } from './sheet.ts'
 import type { KeyName } from './signatures.ts'
@@ -69,7 +69,7 @@ export function prepare(piece: Piece, range: Range, from = 0, to = piece.bars - 
     })
     if (!kept.length) return []
     const notes = kept.map((k) => k.note)
-    const unchecked = notes.filter((n) => notes.some((low) => MASKED.has(n.midi - low.midi)))
+    const unchecked = maskedIn(notes)
     if (unchecked.length) made.partly++
     const hold = s.hold?.map(note).filter((n) => onKeyboard(n.midi) && heard(n.midi))
     const newBar = s.bar !== bar

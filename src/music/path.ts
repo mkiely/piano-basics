@@ -25,14 +25,16 @@ export const levels: Level[] = [
   level(4, 'Sharps, flats and keys', 'Black keys, and what a key signature does', ['accidentals', 'five-finger-keys', 'sight-five', 'sight-five-left'], ['half-steps', 'key-signatures']),
   level(5, 'First chords and scale', 'Triads for each hand, C major, and major or minor by ear', ['major', 'minor', 'left-triads', 'broken', 'broken-left', 'major-minor-ear', 'c-major', 'c-major-left'], ['chords', 'scales']),
   level(6, 'Moving around', 'Chords in other shapes, and three more scales', ['inversions', 'inversions-left', 'chord-switching', 'chord-melody', 'g-major', 'g-major-left', 'f-major', 'f-major-left', 'd-major', 'd-major-left', 'sight-octave', 'sight-octave-left'], ['circle-of-fifths', 'fingerings']),
-  level(7, 'Hands together', 'Two hands at once, and minor scales', ['together', 'holding', 'a-natural-minor', 'a-minor', 'e-minor', 'd-minor', 'sight-grand'], ['minor-keys', 'symbols']),
-  level(8, 'Harmony and range', 'Chords that lead home, sevenths, ledger lines, and reading with both hands', ['ledger', 'progressions', 'cadence', 'cadence-left', 'accompaniment', 'sevenths', 'intervals', 'sight-together'], ['roman-numerals', 'review']),
+  level(7, 'Hands together', 'Two hands at once, and minor scales', ['together', 'holding', 'a-natural-minor', 'a-minor', 'e-minor', 'd-minor', 'scale-apart', 'scale-together', 'sight-grand'], ['minor-keys', 'symbols']),
+  level(8, 'Harmony and range', 'Chords that lead home, sevenths, ledger lines, and reading with both hands', ['ledger', 'progressions', 'cadence', 'cadence-left', 'accompaniment', 'chords-fifths', 'chords-octaves', 'scale-tenths', 'sevenths', 'intervals', 'sight-together'], ['roman-numerals', 'review']),
 ]
 export const lessonOf = (id: string) => lessons.find((l) => l.id === id)!
 
 /** The path picks the key for sight reading. Always the same easy one would prove little, so C major is left out. */
 export const PATH_KEYS: KeyName[] = ['G', 'F', 'D', 'Am', 'Dm']
-const keysFor = (lesson: Lesson, range: Range): (KeyName | undefined)[] => (lesson.keyed ? PATH_KEYS : [undefined]).filter((key) => sample(lesson, range, key))
+/** Drills use all of their few keys. */
+export const pathKeysOf = (lesson: Lesson) => lesson.keys ?? PATH_KEYS
+const keysFor = (lesson: Lesson, range: Range): (KeyName | undefined)[] => (lesson.keyed ? pathKeysOf(lesson) : [undefined]).filter((key) => sample(lesson, range, key))
 /** Lessons that need more keys than the piano has are left out of the path. */
 export const fitsPath = (lesson: Lesson, range: Range) => keysFor(lesson, range).length > 0
 export function pathKey(lesson: Lesson, range: Range, random: () => number): KeyName | undefined {
@@ -112,7 +114,7 @@ export function makeTest({ id, lessons: own }: Level, range: Range, random: () =
   const reviews = Array.from({ length: Math.min(REVIEWS, earlier.length) }, () => earlier.splice(Math.floor(random() * earlier.length), 1)[0])
   return [...fitting(own), ...reviews].flatMap((lesson) => {
     // Weights are for practice: a test full of someone's worst notes wouldn't be fair. Sight reading has to end where its line does.
-    const context: Context = { random, range, weight: () => 0, length: lesson.keyed ? SECTION : ENOUGH, key: pathKey(lesson, range, random) }
+    const context: Context = { random, range, weight: () => 0, length: lesson.keyed && !lesson.keys ? SECTION : ENOUGH, key: pathKey(lesson, range, random) }
     const exercise = lesson.generate(context)
     return exercise ? [{ lesson, exercise: { ...exercise, steps: exercise.steps.slice(0, SECTION) } }] : []
   })
@@ -138,8 +140,8 @@ export const afterTest = (old: TestResult | undefined, { passed, percent, weak }
 
 interface Saved { history: Record<string, Run[]>; tests: Tests }
 /** Runs in keys the path doesn't use are left out: C major would be easier. */
-export const pathRuns = ({ history }: Pick<Saved, 'history'>, { id, keyed }: Lesson) =>
-  (history[id] ?? []).filter((r) => !keyed || (r.key !== undefined && PATH_KEYS.includes(r.key)))
+export const pathRuns = ({ history }: Pick<Saved, 'history'>, lesson: Lesson) =>
+  (history[lesson.id] ?? []).filter((r) => !lesson.keyed || (r.key !== undefined && pathKeysOf(lesson).includes(r.key)))
 
 /** The first level still to pass, or null when the path is finished. Passing a level's test also settles the ones before it. */
 export function currentLevel({ tests }: Pick<Saved, 'tests'>, range: Range): Level | null {

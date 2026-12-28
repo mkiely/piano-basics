@@ -4,7 +4,7 @@ import { FLOORS, LOOK_MS, loudness } from '../audio/detector.ts'
 import { Follower } from '../audio/follow.ts'
 import { mic } from '../audio/mic.ts'
 import { countPractice } from '../count-practice.ts'
-import type { Clef, Exercise } from '../music/lessons.ts'
+import { alsoSounding, checked, type Clef, type Exercise } from '../music/lessons.ts'
 import { countInFor, fastest, onlyChords, placeInBar, stepAt, timing } from '../music/pace.ts'
 import { allReferences } from '../music/references.ts'
 import { ActiveTime } from '../practice-time.ts'
@@ -38,8 +38,8 @@ interface Props {
 }
 
 const NONE: never[] = []
-/** Staff units from one step to the next, at least. Eighth notes only have to clear an accidental and a bar line. */
-const GAP = { note: 56, wide: 74, eighth: 46 }
+/** Staff units from one step to the next, at least. Eighth notes only have to clear an accidental and a bar line, and five names in a row need the most. */
+const GAP = { note: 56, wide: 74, names: 118, eighth: 46 }
 /** Staff units from the clef and signature to the line where notes are due. Played notes stay in view for this long. */
 const BEHIND = 74
 /** Height of the names above the staff, which the line stays clear of. */
@@ -118,8 +118,8 @@ export function Scroll({ title, clef, exercise, inKey = false, onTime, onDone, o
 
     const buffer = new Float32Array(follower.size)
     const due = (i: number) => ({
-      notes: steps[i].notes.map((n) => n.midi),
-      hold: steps[i].hold?.map((n) => n.midi),
+      notes: checked(steps[i]).map((n) => n.midi),
+      hold: alsoSounding(steps[i]).map((n) => n.midi),
       at: origin!.time + (time.at[i] - origin!.beat) * period,
     })
     const listening = setInterval(() => {
@@ -175,7 +175,8 @@ export function Scroll({ title, clef, exercise, inKey = false, onTime, onDone, o
   const nameKey = data.spellOut && inKey
   const second = data.spellOut && !data.showNames && needsSecondLine(steps)
   const layout = useMemo(() => staffLayout(clef, steps, hasText, labels, { key: nameKey, second }), [clef, steps, hasText, labels, nameKey, second])
-  const gap = steps.some((s) => s.notes.length > 1) || data.showNames ? GAP.wide : GAP.note
+  const together = Math.max(...steps.map((s) => s.notes.length))
+  const gap = data.showNames && together > 4 ? GAP.names : together > 1 || data.showNames ? GAP.wide : GAP.note
   // The same for every bar, so that the music moves at one speed.
   const eighths = time.beats.includes(0.5)
   const perBeat = onlyChords(steps) ? gap / 2 : eighths ? Math.max(gap, GAP.eighth * 2) : gap

@@ -1,10 +1,10 @@
 /** What a run says about the player: speed, mistakes, and how both change over time. No browser APIs here. */
 import { pick } from './music/chance.ts'
-import { fits, same, type Clef, type Context, type Exercise, type Lesson, type Step } from './music/lessons.ts'
+import { fits, keysOf, maskedIn, same, type Clef, type Context, type Exercise, type Lesson, type Step } from './music/lessons.ts'
 import { beatsWritten } from './music/pace.ts'
 import { dayOf, type Days } from './practice-time.ts'
 import { plural } from './words.ts'
-import { SIGHT_KEYS, signature, type KeyName } from './music/signatures.ts'
+import { signature, type KeyName } from './music/signatures.ts'
 import { fullName, isBlack, note, pitchName, position, type Note } from './music/theory.ts'
 
 /** How one step of a run went. */
@@ -351,7 +351,8 @@ export const describeRepeat = ({ step, instead }: Repeat) =>
 function keyFor(lesson: Lesson, items: Repeat[], ctx: Context): KeyName | undefined {
   if (!lesson.keyed) return undefined
   const explained = (key: KeyName) => items.filter(({ step }) => step.notes.every((n) => n.alter === (signature[key][n.letter] ?? 0))).length
-  return [...(ctx.key ? [ctx.key] : []), ...SIGHT_KEYS].filter((key) => lesson.generate({ ...ctx, key }))
+  const keys = keysOf(lesson)
+  return [...keys.filter((key) => key === ctx.key), ...keys].filter((key) => lesson.generate({ ...ctx, key }))
     .reduce<KeyName | undefined>((best, key) => (best && explained(best) >= explained(key) ? best : key), undefined)
 }
 
@@ -364,8 +365,13 @@ export function practiseRepeats(lesson: Lesson, mistakes: Mistakes, ctx: Context
   const normal = lesson.generate({ ...ctx, key: keyFor(lesson, items, ctx) })
   if (!items.length || !normal) return null
   const others = normal.steps.map(onItsOwn)
-  // Saved mistakes don't include fingers. The lesson gives them again if it happens to ask for the same thing.
-  const fingersFor = (s: Step) => others.find((o) => same(o, s))?.fingers
+  // Saved mistakes are only notes. The lesson gives their fingers and staves again if it asks for the same thing, in any of its few keys.
+  const known = [...others, ...(lesson.keys ?? []).flatMap((key) => lesson.generate({ ...ctx, key })?.steps.map(onItsOwn) ?? [])]
+  const fingersFor = (s: Step) => known.find((o) => same(o, s))?.fingers
+  const asWritten = (s: Step): Step => {
+    const unchecked = maskedIn(s.notes)
+    return { ...s, fingers: undefined, ...(unchecked.length && { unchecked }), ...known.find((o) => same(o, s)) }
+  }
   const steps: Step[] = []
   for (let i = 0; i < Math.max(6, items.length * 2); i++) {
     const { step, instead } = items[i % items.length]
@@ -377,7 +383,7 @@ export function practiseRepeats(lesson: Lesson, mistakes: Mistakes, ctx: Context
       const between = confused && fits(ctx, confused.notes) && !same(steps.at(-1), confused) ? confused : pick(ctx.random, choices)
       if (between) steps.push(between)
     }
-    if (!same(steps.at(-1), step)) steps.push({ ...step, fingers: fingersFor(step) })
+    if (!same(steps.at(-1), step)) steps.push(asWritten(step))
   }
   return { key: normal.key, steps }
 }

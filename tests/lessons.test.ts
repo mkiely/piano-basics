@@ -45,6 +45,6 @@ describe('keyboard sizes', () => {
     for (const range of sizes.filter((r) => r.high - r.low >= 36)) expect(missing(range)).toEqual([])
   })
   test('25 keys leave out only what does not fit', () => {
-    expect(missing(pianoRange({ keys: 25, lowest: 48 }))).toEqual(['ledger', 'sevenths', 'g-major', 'f-major', 'd-major', 'a-natural-minor', 'a-minor', 'e-minor', 'd-minor'])
+    expect(missing(pianoRange({ keys: 25, lowest: 48 }))).toEqual(['ledger', 'sevenths', 'g-major', 'f-major', 'd-major', 'a-natural-minor', 'a-minor', 'e-minor', 'd-minor', 'scale-tenths', 'chords-fifths', 'chords-octaves'])
   })
 })
