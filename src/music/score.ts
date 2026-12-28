@@ -29,7 +29,7 @@ export function lengthFor(beats: number): Length {
 export function score(clef: Clef, steps: Step[], time: Timing): Written[] {
   const staves: StaffName[] = clef === 'grand' ? ['treble', 'bass'] : [clef]
   return staves.flatMap((staff) => {
-    const on = (n: Note) => clef !== 'grand' || n.midi >= 60 === (staff === 'treble')
+    const on = ({ staves }: Step) => (n: Note, i: number) => clef !== 'grand' || (staves ? staves[i] === staff : n.midi >= 60 === (staff === 'treble'))
     const written: Written[] = []
     /** How far this staff is filled. */
     let filled = 0
@@ -41,7 +41,7 @@ export function score(clef: Clef, steps: Step[], time: Timing): Written[] {
       }
     }
     steps.forEach((step, i) => {
-      const notes = step.notes.filter(on)
+      const notes = step.notes.filter(on(step))
       if (!notes.length) return
       restUntil(time.at[i])
       const isHeld = startsHold(step) && notes.some((n) => step.hold!.some((h) => h.midi === n.midi))

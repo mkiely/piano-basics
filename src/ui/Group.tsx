@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import { canScroll, lessons, sample, type Group as LessonGroup, type Lesson } from '../music/lessons.ts'
+import { canReadAhead, canScroll, keysOf, lessons, sample, type Group as LessonGroup, type Lesson } from '../music/lessons.ts'
 import { RHYTHMS, type Rhythm } from '../music/pace.ts'
-import { keyTitle, SIGHT_KEYS, signatureTitle } from '../music/signatures.ts'
+import { keyTitle, signatureTitle } from '../music/signatures.ts'
 import { fromMidi, fullName } from '../music/theory.ts'
 import type { Data } from '../data.ts'
 import { pianoRange } from '../piano.ts'
@@ -16,29 +16,30 @@ import { Preview } from './Preview.tsx'
 export function Group({ group, onPick, onProgress, onExit }: { group: LessonGroup; onPick: (l: Lesson) => void; onProgress: (l: Lesson) => void; onExit: () => void }) {
   const data = useData()
   const { low, high } = pianoRange(data)
-  const { sightKey } = data
-  const key = sightKey === 'any' ? undefined : sightKey
+  // One choice for every group, but the drills have only a few of the keys.
+  const keys = [...new Set(lessons.filter((l) => l.group === group.id && l.keyed).flatMap(keysOf))]
+  const key = keys.find((k) => k === data.sightKey)
   const items = useMemo(
     () => lessons.filter((l) => l.group === group.id).map((lesson) => ({ lesson, exercise: sample(lesson, { low, high }, key) })),
     [group, low, high, key],
   )
   const scrolls = items.some((i) => canScroll(i.lesson))
-  const keyed = items.some((i) => i.lesson.keyed)
+  const readsAhead = items.some((i) => canReadAhead(i.lesson))
   return (
     <main>
       <Header title={group.name} back="Home" onExit={onExit} />
-      {(keyed || scrolls) && <div className="choices">
-        {keyed && (
-          <Choice label="Key" value={sightKey} onChange={(v) => update({ sightKey: v as Data['sightKey'] })}>
+      {(keys.length > 0 || scrolls) && <div className="choices">
+        {keys.length > 0 && (
+          <Choice label="Key" value={key ?? 'any'} onChange={(v) => update({ sightKey: v as Data['sightKey'] })}>
             <option value="any">Surprise me</option>
-            {SIGHT_KEYS.map((k) => <option key={k} value={k}>{keyTitle(k)} ({signatureTitle(k)})</option>)}
+            {keys.map((k) => <option key={k} value={k}>{keyTitle(k)} ({signatureTitle(k)})</option>)}
           </Choice>
         )}
         {scrolls && (
           <ButtonChoice label="Notes" value={data.scrolling ? 'scroll' : 'wait'} options={[['wait', 'Wait for me'], ['scroll', 'Scroll at a tempo']]}
             onChange={(v) => update({ scrolling: v === 'scroll' })} />
         )}
-        {keyed && scrolls && !data.scrolling && (
+        {readsAhead && scrolls && !data.scrolling && (
           <label className="key-choice"><input type="checkbox" checked={data.readAhead} onChange={(e) => update({ readAhead: e.target.checked })} />Read ahead (hides the current note)</label>
         )}
         {scrolls && data.scrolling && (

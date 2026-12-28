@@ -16,7 +16,7 @@ export interface Step {
   hold?: Note[]
   /** The usual finger for each of `notes`. Only in lessons with an accepted fingering, so nothing has to be guessed. */
   fingers?: number[]
-  /** Only in music the player brought in: the staff each of `notes` was written on. Lessons go by pitch. */
+  /** The staff each of `notes` is written on, where a hand may cross middle C. Without it, notes go by pitch. */
   staves?: StaffName[]
   /** Those of `notes` that can't be confirmed by ear, so they are drawn but not checked. At least one other always is. */
   unchecked?: Note[]
@@ -60,6 +60,8 @@ export interface Lesson {
   clef: Clef
   /** The player chooses the key, so its runs are compared only with others in the same key. */
   keyed?: true
+  /** The only keys a `keyed` lesson has, instead of all those for sight reading. In any other, it picks one of these. */
+  keys?: KeyName[]
   /** Written in a key that the lesson picks. In lessons with neither this nor `keyed`, an empty signature doesn't mean C major. */
   inKey?: true
   /** Played aloud in phrases of `PHRASE` notes, to be played back. Only the first note of each is on the staff. */
@@ -286,6 +288,8 @@ const stepOrSkip = (id: string, name: string, blurb: string, clef: Clef, all: No
 
 // An upper note that sits on a harmonic of the lower one can't be told apart from it by ear.
 export const MASKED = new Set([12, 19, 24, 28, 31, 34, 36])
+/** Those of some notes struck together that can't be confirmed, because of a lower one. */
+export const maskedIn = (notes: Note[]) => notes.filter((n) => notes.some((low) => MASKED.has(n.midi - low.midi)))
 /** How well two notes sound together, by the half steps between them without whole octaves: thirds and sixths best. */
 const BLEND: Record<number, number> = { 3: 5, 4: 5, 7: 3, 8: 5, 9: 5 }
 const blend = (a: Note, b: Note) => BLEND[Math.abs(a.midi - b.midi) % 12] ?? 0
@@ -481,6 +485,73 @@ const holding: Lesson = {
     return { key: 'C', steps }
   },
 }
+
+/** The keys of the scale and chord drills for two hands. */
+const DRILL_KEYS: KeyName[] = ['C', 'F', 'Am']
+const kindOf = (key: KeyName): ScaleKind => (key.endsWith('m') ? 'naturalMinor' : 'major')
+/** What each hand strikes at once, on its own staff however high or low it goes. */
+const bothHands = (left: Note[], right: Note[], fingers: number[], label?: string): Step => {
+  const notes = [...left, ...right]
+  const unchecked = maskedIn(notes)
+  return { notes, label, fingers, staves: [...left.map(() => 'bass' as const), ...right.map(() => 'treble' as const)], ...(unchecked.length && { unchecked }) }
+}
+/** A drill in the chosen key, or in any of its keys that the keyboard has room for. */
+const drill = (id: string, name: string, blurb: string, make: (ctx: Context, key: KeyName) => Step[] | undefined): Lesson => ({
+  id, group: 'coordination', name, blurb, clef: 'grand', keyed: true, keys: DRILL_KEYS,
+  generate: (ctx) => {
+    const made = (ctx.key && DRILL_KEYS.includes(ctx.key) ? [ctx.key] : DRILL_KEYS).flatMap((key) => {
+      const steps = make(ctx, key)
+      return steps ? [{ key, steps }] : []
+    })
+    return made.length ? pick(ctx.random, made) : null
+  },
+})
+
+/** Out and back. `octaves` has places for the left hand's key note in each key, the best first. */
+const scaleDrill = (id: string, name: string, blurb: string, octaves: Record<string, number[]>, hands: (tonic: Note, kind: ScaleKind) => Step[]): Lesson =>
+  drill(id, name, blurb, (ctx, key) => {
+    const up = octaves[key].map((octave) => hands(note(key[0] + octave), kindOf(key))).find((steps) => fits(ctx, steps.flatMap((s) => s.notes)))
+    return up && [...up, ...up.slice(0, -1).reverse()]
+  })
+const octaveUp = (n: Note) => transpose(n, 7, 12)
+
+const scaleTogether = scaleDrill('scale-together', 'Scales, hands together', 'The same notes in both hands, an octave apart', { C: [3], F: [3], Am: [2, 3] }, (tonic, kind) => {
+  const [left, right] = [scaleFingers(tonic, 'left')!, scaleFingers(tonic, 'right')!]
+  return scale(tonic, kind).map((n, i) => bothHands([n], [octaveUp(n)], [left[i], right[i]]))
+})
+/** From one shared key, every pair but the last can be told apart. An octave between the hands at the start would hide more of them. */
+const scaleApart = scaleDrill('scale-apart', 'Scales, opposite directions', 'Both thumbs on one key, then out and back', { C: [4], F: [4], Am: [3, 4] }, (tonic, kind) => {
+  const down = scale(transpose(tonic, -7, -12), kind).reverse()
+  const [left, right] = [[...scaleFingers(tonic, 'left')!].reverse(), scaleFingers(tonic, 'right')!]
+  return scale(tonic, kind).map((n, i) => bothHands([down[i]], [n], [left[i], right[i]]))
+})
+const scaleTenths = scaleDrill('scale-tenths', 'Scales, a tenth apart', 'The right hand starts on the third note', { C: [3], F: [2, 3], Am: [2, 3] }, (tonic, kind) => {
+  const up = scale(tonic, kind)
+  const [left, right] = [scaleFingers(tonic, 'left')!, scaleFingers(tonic, 'right')!]
+  // Each key keeps its finger, so the right hand joins its usual pattern on the third note.
+  return up.map((n, i) => bothHands([n], [octaveUp(i + 2 < 7 ? up[i + 2] : octaveUp(up[i - 5]))], [left[i], right[(i + 2) % 7]]))
+})
+
+/**
+ * I, IV and V in the right hand, over two notes of each in the left: the root with the note `span` letters above it, where the
+ * lowest root is `lowest` or above. The right hand always has the third at the bottom, which keeps it clear of the left and is what tells the
+ * chord by ear. Minor keys have a major V, as is usual.
+ */
+const chordDrill = (id: string, name: string, blurb: string, span: number, lowest: number): Lesson =>
+  drill(id, name, blurb, (ctx, key) => {
+    const minor = key.endsWith('m')
+    const degrees = scale(note(`${key[0]}2`), kindOf(key))
+    const chords = [0, 3, 4].flatMap((degree) => {
+      const low = degrees[degree]
+      const quality = minor && degree !== 4 ? 'minor' : 'major'
+      return [transpose(low, -7, -12), low, octaveUp(low)].filter((root) => root.midi >= lowest).map((root) => {
+        const left = [root, span === 7 ? octaveUp(root) : chord(root, quality).notes[2]]
+        const right = chord(octaveUp(root), quality, 1).notes
+        return bothHands(left, right, [5, 1, ...chordFingers(right, 'right')!], chord(root, quality).label)
+      }).filter((s) => fits(ctx, s.notes)).slice(0, 1)
+    })
+    return chords.length === 3 ? aroundHome(ctx, chordCount(ctx)).map((i) => chords[i]) : undefined
+  })
 
 /** Where a hand can rest: some neighbouring notes of a key, and which of them are the first or fifth note of that key. */
 interface Place { key: KeyName; pool: Note[]; home: number[] }
@@ -706,12 +777,22 @@ export const lessons: Lesson[] = [
   alternating,
   together,
   contrary,
+  scaleTogether,
+  scaleApart,
+  scaleTenths,
   chordMelody,
   holding,
+  // Lower down, the ringing A of an F chord hides the D of a G chord every time.
+  chordDrill('chords-fifths', 'Chords over fifths', "Right-hand chords, over the chord's bottom and top notes", 4, midiOf('A2')),
+  chordDrill('chords-octaves', 'Chords over octaves', 'Right-hand chords, with an octave in the left hand', 7, midiOf('F2')),
 ]
 
 /** Whether its exercises are in the key they give, so that it can be named. */
 export const hasKey = ({ keyed, inKey }: Lesson) => !!(keyed || inKey)
+/** The keys to choose from in a `keyed` lesson. */
+export const keysOf = ({ keys }: Lesson) => keys ?? SIGHT_KEYS
+/** Whether its notes can be hidden once read. A drill is about the hands, and what comes next is no surprise. */
+export const canReadAhead = ({ keyed, away, keys }: Lesson) => !!keyed && !away && !keys
 
 export const describe = (step: Step, inWords = false) => (inWords && step.label && chordInWords(step.label)?.join(' ')) || step.label || step.notes.map(fullName).join(' + ')
 

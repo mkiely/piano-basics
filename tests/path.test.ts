@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { lessons } from '../src/music/lessons.ts'
-import { afterTest, currentLevel, fitsPath, grade, lessonOf, levels, levelState, makeTest, nextStep, PATH_KEYS, pathRuns, SECTION, standing, type Tests } from '../src/music/path.ts'
+import { afterTest, currentLevel, fitsPath, grade, lessonOf, levels, levelState, makeTest, nextStep, pathKeysOf, pathRuns, SECTION, standing, type Tests } from '../src/music/path.ts'
 import { lowestKeys, pianoRange, SIZES } from '../src/piano.ts'
 import type { Run } from '../src/progress.ts'
 import { rng } from './piano.ts'
@@ -41,7 +41,7 @@ test('tests have a full section for each lesson, on every piano', () => {
       expect(new Set(sections.map((s) => s.lesson.id)).size).toBe(sections.length)
       for (const { lesson, exercise } of sections) {
         expect(exercise.steps.length, lesson.id).toBe(SECTION)
-        if (lesson.keyed) expect(PATH_KEYS).toContain(exercise.key)
+        if (lesson.keyed) expect(pathKeysOf(lesson)).toContain(exercise.key)
         for (const n of exercise.steps.flatMap((s) => s.notes)) expect(n.midi >= range.low && n.midi <= range.high).toBe(true)
       }
     }

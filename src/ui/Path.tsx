@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { sample, type Lesson } from '../music/lessons.ts'
-import { currentLevel, describeStanding, fitsPath, lessonOf, levels, levelState, nextStep, PASS, PATH_KEYS, READY, SECTION, type Level } from '../music/path.ts'
+import { currentLevel, describeStanding, fitsPath, lessonOf, levels, levelState, nextStep, PASS, pathKeysOf, READY, SECTION, type Level } from '../music/path.ts'
 import { topics } from '../music/topics.ts'
 import { pianoRange } from '../piano.ts'
 import { savingPaused, useData } from '../store.ts'
@@ -46,7 +46,7 @@ export function LevelPage({ level, onLesson, onTest, onPrint, onExit }: LevelPro
   const last = data.tests[level.id]
   const samples = useMemo(() => new Map(level.lessons.map((id) => {
     const lesson = lessonOf(id)
-    const key = lesson.keyed ? PATH_KEYS.find((k) => sample(lesson, { low, high }, k)) : undefined
+    const key = lesson.keyed ? pathKeysOf(lesson).find((k) => sample(lesson, { low, high }, k)) : undefined
     return [id, fitsPath(lesson, { low, high }) ? sample(lesson, { low, high }, key) : null]
   })), [level, low, high])
   return (

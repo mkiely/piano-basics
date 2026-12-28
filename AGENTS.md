@@ -96,9 +96,11 @@ What broke during tuning, and why the code looks the way it does:
 - Scrolling lessons (`follow.ts`) give each step its own detector, with overlapping times, because one detector ignores sound just after
   its target changes. Tested up to the tempos in `FASTEST` in `pace.ts`, so don't raise those without tests. Eighth notes under the
   pedal start to be missed above 80. A chord with one wrong note sometimes passes.
+- The two-hand drills (`drill` in `lessons.ts`) do have octaves. `maskedIn` lists their `unchecked` notes, and each chord keeps its root and
+  third checked. Fifths in the left hand stay at A2 or above: lower, F then G was missed every time (`tests/hand-drills.test.ts`).
 - The metronome click lies entirely above `MAX_HZ`, so the detector can't hear it. Raising `MAX_HZ` or
   lowering the click breaks that.
-- Music the player brings in has the octaves that lessons avoid. `prepare` in `piece.ts` lists the upper notes in `unchecked`, and `alsoSounding`
+- Music the player brings in has the octaves that most lessons avoid. `prepare` in `piece.ts` lists the upper notes in `unchecked`, and `alsoSounding`
   passes them to the detector as held notes, so that they are never called mistakes. Never draw a note below C2 in a lesson that listens: played, it hides the others.
 - A full chord right after another can be missed when a ringing note covers the overtones of a middle one. Playing it again works
   (`tests/heard-pieces.test.ts`).

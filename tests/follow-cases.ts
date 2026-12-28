@@ -1,6 +1,6 @@
 import { LOOK_MS } from '../src/audio/detector.ts'
 import { Follower } from '../src/audio/follow.ts'
-import type { Step } from '../src/music/lessons.ts'
+import { alsoSounding, checked, type Step } from '../src/music/lessons.ts'
 import { timing, type Rhythm } from '../src/music/pace.ts'
 import { make } from './made.ts'
 import { render, RATE, rng, type Strike } from './piano.ts'
@@ -34,7 +34,7 @@ export function follow(steps: Step[], bpm: number, { offset = () => 0, played = 
   const { size } = follower
   const padded = new Float32Array(audio.length + size)
   padded.set(audio, size)
-  const due = (i: number) => ({ notes: steps[i].notes.map((n) => n.midi), hold: steps[i].hold?.map((n) => n.midi), at: dueAt(i) })
+  const due = (i: number) => ({ notes: checked(steps[i]).map((n) => n.midi), hold: alsoSounding(steps[i]).map((n) => n.midi), at: dueAt(i) })
   const heard: number[] = []
   const missed: number[] = []
   for (let end = size; end <= padded.length; end += Math.round(RATE * LOOK_MS / 1000)) {
