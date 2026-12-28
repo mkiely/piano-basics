@@ -1,6 +1,7 @@
 /** The notes drawn on the theory page about the staff. */
-import { allReferences, CHOICES, USUAL } from './references.ts'
-import { note, type Note, type StaffName } from './theory.ts'
+import { allReferences, CHOICES, STAVES, USUAL } from './references.ts'
+import type { Step } from './lessons.ts'
+import { fullName, note, pitchName, whiteKeys, type Note, type StaffName } from './theory.ts'
 
 export interface StaffExample { staff: StaffName; caption: string; notes: Note[] }
 
@@ -23,5 +24,10 @@ export const LEDGER: StaffExample[] = [
   { staff: 'treble', caption: 'Above the treble', notes: run('treble', 'A5', 'C6') },
   { staff: 'bass', caption: 'Below the bass', notes: run('bass', 'C2', 'E2') },
 ]
+/** Every white key that lessons use, lowest first. Those between the staves are on both, since either staff can carry them. */
+export const EVERY_NOTE: Step[] = whiteKeys('C2', 'C6').map((n) => {
+  const staves = STAVES.filter((staff) => CHOICES[staff].includes(fullName(n)))
+  return { notes: staves.map(() => n), staves, label: pitchName(n) !== 'C' ? undefined : fullName(n) === 'C4' ? 'Middle C' : fullName(n) }
+})
 /** The labels that lessons usually show on both staves, lowest first. */
 export const LANDMARKS = allReferences('grand', 'C', USUAL).sort((a, b) => a.midi - b.midi)

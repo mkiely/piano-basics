@@ -4,6 +4,7 @@ export const topics = [
   { id: 'alphabet', name: 'Music alphabet', blurb: 'Forwards, backwards and in skips, from each letter' },
   { id: 'keyboard-map', name: 'Keyboard map', blurb: 'Find any note from the groups of two and three black keys' },
   { id: 'staff', name: 'The staff', blurb: 'Lines, spaces, middle C and the landmark notes to count from' },
+  { id: 'every-note', name: 'Every note on the staff', blurb: 'All the lines, spaces and notes between the staves, with their letters' },
   { id: 'note-values', name: 'Note values', blurb: 'How long notes and rests last, and how to count them' },
   { id: 'time-signatures', name: 'Time signatures', blurb: 'What the two numbers mean, and how each one feels' },
   { id: 'intervals', name: 'Intervals', blurb: 'The distance between two notes, on the staff and in half steps' },

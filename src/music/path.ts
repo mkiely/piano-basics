@@ -21,7 +21,7 @@ const level = (id: number, name: string, blurb: string, lessons: string[], theor
 export const levels: Level[] = [
   level(1, 'First notes', 'Five notes for each hand, read and by ear', ['first-notes', 'first-bass', 'five-finger', 'five-finger-left', 'echo'], ['posture', 'keyboard-map', 'alphabet']),
   level(2, 'Steps and skips', 'Neighbouring notes, and hands taking turns', ['steps-skips-right', 'steps-skips-left', 'seconds-thirds', 'alternating'], ['staff', 'note-values']),
-  level(3, 'The whole staff', 'Every line and space, for both hands', ['treble', 'bass', 'grand', 'fourths-fifths', 'intervals-left', 'contrary'], ['time-signatures', 'intervals']),
+  level(3, 'The whole staff', 'Every line and space, for both hands', ['treble', 'bass', 'grand', 'fourths-fifths', 'intervals-left', 'contrary'], ['every-note', 'time-signatures', 'intervals']),
   level(4, 'Sharps, flats and keys', 'Black keys, and what a key signature does', ['accidentals', 'five-finger-keys', 'sight-five', 'sight-five-left'], ['half-steps', 'key-signatures']),
   level(5, 'First chords and scale', 'Triads for each hand, C major, and major or minor by ear', ['major', 'minor', 'left-triads', 'broken', 'broken-left', 'major-minor-ear', 'c-major', 'c-major-left'], ['chords', 'scales']),
   level(6, 'Moving around', 'Chords in other shapes, and three more scales', ['inversions', 'inversions-left', 'chord-switching', 'chord-melody', 'g-major', 'g-major-left', 'f-major', 'f-major-left', 'd-major', 'd-major-left', 'sight-octave', 'sight-octave-left'], ['circle-of-fifths', 'fingerings']),

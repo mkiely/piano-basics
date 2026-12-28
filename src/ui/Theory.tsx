@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { topics, type Topic } from '../music/topics.ts'
 import { blackGroups, keyNames, keysBetween, spokenKey } from '../music/keys.ts'
-import { LANDMARKS, LEDGER, LINES_AND_SPACES, type StaffExample } from '../music/staves.ts'
+import { EVERY_NOTE, LANDMARKS, LEDGER, LINES_AND_SPACES, type StaffExample } from '../music/staves.ts'
 import { alphabetFrom, fullName, isBlack, midiOf } from '../music/theory.ts'
 import { COUNTING, DOTS, TIMES, VALUES } from '../music/rhythm.ts'
 import { Card } from './Card.tsx'
@@ -10,7 +10,7 @@ import { Header } from './Header.tsx'
 import { KeyDiagram } from './KeyDiagram.tsx'
 import { BarExample, Symbol } from './Rhythm.tsx'
 import { NoteKeys } from './KeyPictures.tsx'
-import { NamedNotes } from './Music.tsx'
+import { Music, NamedNotes } from './Music.tsx'
 import { Chords, HalfSteps, Intervals, MinorKeys, RomanNumerals } from './TheoryHarmony.tsx'
 import { KeySignatures, Scales } from './TheoryKeys.tsx'
 import { Fingerings, Posture, Review, StaffPaper, Symbols } from './TheoryPlaying.tsx'
@@ -175,6 +175,29 @@ const TheStaff = () => (
   </>
 )
 
+const EveryNote = () => (
+  <>
+    <section>
+      <p>Going up, each line and space is the next letter. After G comes A again.</p>
+    </section>
+    <section className="broad">
+      <div className="every-note" tabIndex={0} role="group" aria-label="Every note, scrolls sideways on a small screen">
+        <Music clef="grand" steps={EVERY_NOTE} labels tags width={552}
+          label={`Every note on both staves, left to right: ${EVERY_NOTE.map((s) => fullName(s.notes[0])).join(', ')}. ${EVERY_NOTE.filter((s) => s.notes.length > 1).map((s) => fullName(s.notes[0])).join(', ')} are shown on both staves.`} />
+      </div>
+    </section>
+    <section>
+      <h2>Between the staves</h2>
+      <p>Only B3, middle C and D4 fit between the top line of the bass staff (A3) and the bottom line of the treble staff (E4). Each can be written near either staff, so they appear twice here, one above the other. Both are the same key on the piano.</p>
+      <p>The wide gap is only there to leave room for the notes. No others are missing from it.</p>
+    </section>
+    <section>
+      <h2>Outside the staves</h2>
+      <p>The letters carry on in the same order above the treble staff and below the bass staff, on ledger lines and in the spaces between them.</p>
+    </section>
+  </>
+)
+
 const Circle = () => (
   <>
     <CircleOfFifths />
@@ -266,7 +289,7 @@ const TimeSignatures = () => (
 )
 
 const CONTENT: Record<Topic['id'], () => ReactNode> = {
-  alphabet: Alphabet, 'keyboard-map': KeyboardMap, staff: TheStaff, 'circle-of-fifths': Circle, 'note-values': NoteValues, 'time-signatures': TimeSignatures,
+  alphabet: Alphabet, 'keyboard-map': KeyboardMap, staff: TheStaff, 'every-note': EveryNote, 'circle-of-fifths': Circle, 'note-values': NoteValues, 'time-signatures': TimeSignatures,
   posture: Posture, fingerings: Fingerings, symbols: Symbols, review: Review, 'staff-paper': StaffPaper,
   intervals: Intervals, 'half-steps': HalfSteps, 'key-signatures': KeySignatures, scales: Scales, chords: Chords, 'minor-keys': MinorKeys, 'roman-numerals': RomanNumerals,
 }

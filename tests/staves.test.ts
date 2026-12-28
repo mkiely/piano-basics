@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { STAVES, USUAL } from '../src/music/references.ts'
-import { LANDMARKS, LEDGER, LINES_AND_SPACES } from '../src/music/staves.ts'
+import { EVERY_NOTE, LANDMARKS, LEDGER, LINES_AND_SPACES } from '../src/music/staves.ts'
 import { fullName, note, position } from '../src/music/theory.ts'
 import { ledgerLines, OUTER } from '../src/ui/staff-layout.ts'
 
@@ -21,6 +21,14 @@ test('middle C is one ledger line from either staff, and the examples end two li
   expect(to).toEqual([OUTER.bass.top, middle - 1, middle])
   expect(above.map((p) => ledgerLines('treble', p).length)).toEqual([1, 1, 2])
   expect(below.map((p) => ledgerLines('bass', p).length)).toEqual([2, 1, 1])
+})
+test('every note is shown once on each staff that can carry it, with only B3, C4 and D4 on both', () => {
+  const at = EVERY_NOTE.map((s) => position(s.notes[0]))
+  expect(at).toEqual(at.map((_, i) => position(note('C2')) + i))
+  expect(fullName(EVERY_NOTE.at(-1)!.notes[0])).toBe('C6')
+  expect(EVERY_NOTE.filter((s) => s.staves!.length > 1).map((s) => fullName(s.notes[0]))).toEqual(['B3', 'C4', 'D4'])
+  for (const { notes, staves } of EVERY_NOTE)
+    if (staves!.length === 1) expect(staves).toEqual([position(notes[0]) < position(note('C4')) ? 'bass' : 'treble'])
 })
 // The page describes them in words, so a change to the usual labels needs new words.
 test('the landmarks are the usual labels, where the page says they are', () => {

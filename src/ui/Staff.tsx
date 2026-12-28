@@ -33,6 +33,8 @@ interface Props {
   nameKey?: boolean
   /** Label these lines and spaces after the clef. Takes `REFERENCE_WIDTH` more before the first note. */
   references?: References
+  /** Draw each note as a tag with its letter, like the reference notes. */
+  tags?: boolean
   scale?: number
   layout: StaffLayout
   /** A time signature such as 3/4. Takes `TIME_WIDTH` more before the first note. */
@@ -53,7 +55,7 @@ export const leadIn = (music: KeyName) => 62 + Object.keys(signature[music]).len
 export const REFERENCE_WIDTH = 20
 export const TIME_WIDTH = 24
 
-export function Staff({ clef, music, steps, marks, careful, hidden: hiding, earlier, endsBar, present = [], wrong, names, labels, spellOut, nameKey, references, scale = 1, layout, time, width: given, label }: Props) {
+export function Staff({ clef, music, steps, marks, careful, hidden: hiding, earlier, endsBar, present = [], wrong, names, labels, spellOut, nameKey, references, tags, scale = 1, layout, time, width: given, label }: Props) {
   const [host, measured] = useSize(given !== undefined)
   const width = given ?? measured.width
   const fonts = useMusicFonts()
@@ -105,13 +107,13 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, earl
 
     if (nameKey) leftText(ctx, `Key: ${keyTitle(music)}`, inset, top - 18, 9, lead - inset - 4 - (references ? REFERENCE_WIDTH : 0))
 
+    const drawTag = (kind: StaffName, n: Note, x: number) => {
+      const y = top + (kind === 'bass' && clef === 'grand' ? GRAND_STEP : 0) + (OUTER[kind].top - position(n)) * 5
+      drawReference(ctx, pitchName(n), x, y, ledgerLines(kind, position(n)).map((l) => y + (position(n) - l) * 5))
+    }
     if (references)
       for (const kind of ['treble', 'bass'] as const)
-        if (staves[kind])
-          for (const n of labelsFor(kind, clef, music, references)) {
-            const y = top + (kind === 'bass' && clef === 'grand' ? GRAND_STEP : 0) + ((OUTER[kind].top) - position(n)) * 5
-            drawReference(ctx, pitchName(n), lead - 14, y, ledgerLines(kind, position(n)).map((l) => y + (position(n) - l) * 5))
-          }
+        if (staves[kind]) for (const n of labelsFor(kind, clef, music, references)) drawTag(kind, n, lead - 14)
 
     // One size for every chord's name, small enough for each to stay in its column where chords are side by side.
     const chordWords = spellOut && !names ? steps.map((s) => (s.label && chordInWords(s.label)) || []) : []
@@ -137,6 +139,10 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, earl
         const stave = staves[kind]
         const notes = step.notes.filter((n, at) => clef !== 'grand' || (step.staves ? step.staves[at] === kind : n.midi >= 60 === (kind === 'treble')))
         if (!stave || !notes.length) continue
+        if (tags) {
+          for (const n of notes) drawTag(kind, n, xAt(i))
+          continue
+        }
         const marksNeeded = notes.map((n) => {
           const need = shown(n) !== n.alter || (n.alter !== 0 && signature[music][n.letter] !== n.alter)
           active.set(position(n), n.alter)
@@ -187,7 +193,7 @@ export function Staff({ clef, music, steps, marks, careful, hidden: hiding, earl
       if (words) chordText(ctx, words, xAt(i), wordSize, colourOfText)
       else if (text) centredText(ctx, text, xAt(i), 13, names && step.notes.length > 2 ? 9 : 12, colourOfText)
     })
-  }, [width, fonts, clef, music, steps, marks, careful, hiding, earlier, endsBar, present, wrong, names, labels, spellOut, nameKey, references, scale, top, height, time])
+  }, [width, fonts, clef, music, steps, marks, careful, hiding, earlier, endsBar, present, wrong, names, labels, spellOut, nameKey, references, tags, scale, top, height, time])
 
   return <div ref={host} className="staff" role="img" aria-label={label ?? 'Music staff'} style={{ height: height * scale }} />
 }
@@ -225,6 +231,9 @@ function leftText(ctx: RenderContext, text: string, x: number, y: number, size: 
   ctx.restore()
 }
 
+/** The height of a tag. Staff lines are 10 apart and 1 thick, so a tag in a space must stay under 9 to leave both lines clear. */
+const TAG = 8.5
+
 /** A letter in a small round tag, which can't be mistaken for a note to play. */
 function drawReference(ctx: RenderContext, text: string, x: number, y: number, ledgers: number[]) {
   const line = (half: number, width: number, colour: string, at = y) => {
@@ -236,14 +245,14 @@ function drawReference(ctx: RenderContext, text: string, x: number, y: number, l
     ctx.stroke()
   }
   ctx.save()
-  for (const at of ledgers) line(12, 1, colours.line, at)
+  const half = text.length > 1 ? 3 : 0.75
+  for (const at of ledgers) line(half + 6, 1, colours.line, at)
   ctx.setLineCap('round')
-  const half = text.length > 1 ? 3 : 0.01
-  line(half, 12, colours.felt)
-  line(half, 10.5, colours.tint)
+  line(half, TAG, colours.felt)
+  line(half, TAG - 1, colours.tint)
   ctx.restore()
   // Lower by half the height of a capital.
-  centredText(ctx, text, x, y + 3.8, 8, colours.ink)
+  centredText(ctx, text, x, y + 2.9, 6.25, colours.ink)
 }
 
 export function drawNote(...args: Parameters<typeof placeNote>) {
